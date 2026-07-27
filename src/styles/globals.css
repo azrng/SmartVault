@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 设计 token 的语义层映射。数值来源 design-system.yaml，集中在此，组件不得再硬编码 */
+@layer base {
+  :root {
+    --background: 248 250 252; /* gray-50 */
+    --foreground: 15 23 42; /* gray-900 */
+    --card: 255 255 255;
+    --card-foreground: 15 23 42;
+    --muted: 241 245 249; /* gray-100 */
+    --muted-foreground: 100 116 139; /* gray-500 */
+    --border: 226 232 240; /* gray-200 */
+    --input: 226 232 240;
+    --ring: 37 99 235; /* primary-500 */
+    --primary: 37 99 235; /* primary-500 */
+    --primary-foreground: 255 255 255;
+  }
+
+  .dark {
+    --background: 15 23 42; /* gray-900 */
+    --foreground: 248 250 252; /* gray-50 */
+    --card: 30 41 59; /* gray-800 */
+    --card-foreground: 248 250 252;
+    --muted: 30 41 59; /* gray-800 */
+    --muted-foreground: 148 163 184; /* gray-400 */
+    --border: 51 65 85; /* gray-700 */
+    --input: 51 65 85;
+    --ring: 37 99 235;
+    --primary: 37 99 235;
+    --primary-foreground: 255 255 255;
+  }
+
+  * {
+    border-color: rgb(var(--border));
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: rgb(var(--background));
+    color: rgb(var(--foreground));
+    font-family: theme('fontFamily.sans');
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 桌面端细滚动条 */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--muted-foreground) / 0.3);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(var(--muted-foreground) / 0.5);
+    background-clip: padding-box;
+  }
+}

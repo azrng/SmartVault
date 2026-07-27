@@ -1,0 +1,105 @@
+import { NavLink } from 'react-router-dom'
+import { Inbox, LayoutGrid, FolderKanban, Settings, Plus, Sun, Moon } from 'lucide-react'
+import { useCategories } from '@/lib/query/taxonomy'
+import { useUiStore } from '@/stores/uiStore'
+import { useThemeStore } from '@/stores/themeStore'
+import { cn } from '@/lib/utils/cn'
+
+const NAV = [
+  { to: '/today', label: '今日', icon: Sun, end: false },
+  { to: '/inbox', label: '收件箱', icon: Inbox, end: false },
+  { to: '/matrix', label: '四象限', icon: LayoutGrid, end: false },
+  { to: '/categories', label: '分类', icon: FolderKanban, end: true },
+  { to: '/settings', label: '设置', icon: Settings, end: false }
+]
+
+export function SidebarNav() {
+  const { data: categories = [] } = useCategories()
+  const openCapture = useUiStore((s) => s.openCapture)
+  const theme = useThemeStore((s) => s.theme)
+  const toggleTheme = useThemeStore((s) => s.toggleTheme)
+
+  return (
+    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-card">
+      <div className="flex h-14 items-center justify-between px-4">
+        <span className="text-base font-semibold text-foreground">我的任务</span>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title="切换亮 / 暗主题"
+          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
+      </div>
+
+      <div className="px-3">
+        <button
+          type="button"
+          onClick={openCapture}
+          className="flex w-full items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          <Plus className="h-4 w-4" />
+          快速记录
+          <span className="ml-auto rounded bg-primary-foreground/20 px-1.5 py-0.5 text-[10px] font-normal">
+            Ctrl K
+          </span>
+        </button>
+      </div>
+
+      <nav className="mt-3 flex-1 overflow-y-auto px-2 pb-4">
+        <ul className="space-y-0.5">
+          {NAV.map((item) => {
+            const Icon = item.icon
+            return (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-muted text-foreground'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </NavLink>
+              </li>
+            )
+          })}
+        </ul>
+
+        <div className="mb-1 mt-5 px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          分类
+        </div>
+        <ul className="space-y-0.5">
+          {categories.map((c) => (
+            <li key={c.id}>
+              <NavLink
+                to={`/categories/${c.id}`}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm transition-colors',
+                    isActive
+                      ? 'bg-muted text-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  )
+                }
+              >
+                <span className="text-base leading-none">{c.icon}</span>
+                <span className="truncate">{c.name}</span>
+              </NavLink>
+            </li>
+          ))}
+          {categories.length === 0 ? (
+            <li className="px-3 py-1.5 text-xs text-muted-foreground">暂无分类</li>
+          ) : null}
+        </ul>
+      </nav>
+    </aside>
+  )
+}

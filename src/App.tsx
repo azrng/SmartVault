@@ -1,0 +1,27 @@
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+// HashRouter：Electron 生产环境以 file:// 加载，hash 路由避免子路径刷新 404
+import { AppShell } from '@/components/layout/AppShell'
+import { TodayPage } from '@/features/today/TodayPage'
+import { InboxPage } from '@/features/inbox/InboxPage'
+import { MatrixPage } from '@/features/matrix/MatrixPage'
+import { CategoriesPage } from '@/features/categories/CategoriesPage'
+import { CategoryDetailPage } from '@/features/categories/CategoryDetailPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
+
+export default function App() {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="/today" element={<TodayPage />} />
+          <Route path="/inbox" element={<InboxPage />} />
+          <Route path="/matrix" element={<MatrixPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/categories/:id" element={<CategoryDetailPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/inbox" replace />} />
+        </Route>
+      </Routes>
+    </HashRouter>
+  )
+}

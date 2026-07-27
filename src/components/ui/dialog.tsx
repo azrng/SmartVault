@@ -1,0 +1,55 @@
+import type { ReactNode } from 'react'
+import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { X } from 'lucide-react'
+import { cn } from '@/lib/utils/cn'
+
+export const Dialog = DialogPrimitive.Root
+export const DialogTrigger = DialogPrimitive.Trigger
+export const DialogClose = DialogPrimitive.Close
+
+export function DialogContent({
+  children,
+  className,
+  title,
+  description
+}: {
+  children: ReactNode
+  className?: string
+  title?: string
+  description?: string
+}) {
+  return (
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-gray-900/40 backdrop-blur-sm animate-fade-in" />
+      <DialogPrimitive.Content
+        className={cn(
+          'fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-card p-5 shadow-lg animate-slide-up',
+          className
+        )}
+      >
+        {(title || description) && (
+          <div className="mb-4 pr-6">
+            {title ? (
+              <DialogPrimitive.Title className="text-base font-semibold text-foreground">
+                {title}
+              </DialogPrimitive.Title>
+            ) : null}
+            {description ? (
+              <DialogPrimitive.Description className="mt-1 text-sm text-muted-foreground">
+                {description}
+              </DialogPrimitive.Description>
+            ) : null}
+          </div>
+        )}
+        {children}
+        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <X className="h-4 w-4" />
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
+  )
+}
+
+export function DialogFooter({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('mt-5 flex justify-end gap-2', className)}>{children}</div>
+}

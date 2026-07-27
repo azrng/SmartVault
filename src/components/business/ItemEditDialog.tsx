@@ -1,0 +1,175 @@
+import { useEffect, useState } from 'react'
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { useTags, useCategories } from '@/lib/query/taxonomy'
+import { useUpdateItem, useMoveQuadrant, isIpcError } from '@/lib/query/items'
+import { toast } from '@/stores/toastStore'
+import { TagBadge } from './TagBadge'
+import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
+import { cn } from '@/lib/utils/cn'
+import type { Item, Quadrant } from '@/types'
+
+interface Props {
+  item: Item
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function ItemEditDialog({ item, open, onOpenChange }: Props) {
+  const { data: tags = [] } = useTags()
+  const { data: categories = [] } = useCategories()
+  const update = useUpdateItem()
+  const moveQuadrant = useMoveQuadrant()
+
+  const [content, setContent] = useState(item.content)
+  const [tagIds, setTagIds] = useState<string[]>(item.tagIds)
+  const [categoryIds, setCategoryIds] = useState<string[]>(item.categoryIds)
+  const [dueAt, setDueAt] = useState('')
+  const [quadrant, setQuadrant] = useState<Quadrant>(item.quadrant ?? 'q2')
+
+  // 每次打开以最新 item 重置
+  useEffect(() => {
+    if (open) {
+      setContent(item.content)
+      setTagIds(item.tagIds)
+      setCategoryIds(item.categoryIds)
+      setDueAt(item.dueAt ? item.dueAt.slice(0, 10) : '')
+      setQuadrant(item.quadrant ?? 'q2')
+    }
+  }, [open, item])
+
+  const toggle = (list: string[], id: string): string[] =>
+    list.includes(id) ? list.filter((x) => x !== id) : [...list, id]
+
+  const handleSave = () => {
+    const trimmed = content.trim()
+    if (!trimmed) {
+      toast.error('内容不能为空')
+      return
+    }
+    update.mutate(
+      {
+        id: item.id,
+        patch: {
+          content: trimmed,
+          dueAt: dueAt ? new Date(`${dueAt}T09:00:00`).toISOString() : null,
+          tagIds,
+          categoryIds
+        }
+      },
+      {
+        onSuccess: () => {
+          if (item.kind === 'todo' && quadrant !== item.quadrant) {
+            moveQuadrant.mutate({ id: item.id, quadrant })
+          }
+          toast.success('已保存')
+          onOpenChange(false)
+        },
+        onError: (error: unknown) => {
+          toast.error('保存失败', isIpcError(error) ? error.message : undefined)
+        }
+      }
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent title="编辑事项" className="max-w-lg">
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>内容</Label>
+            <Textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="min-h-[96px]"
+            />
+          </div>
+
+          {item.kind === 'todo' ? (
+            <div className="flex items-center gap-2">
+              <Label className="w-12 text-muted-foreground">象限</Label>
+              <Select value={quadrant} onValueChange={(v) => setQuadrant(v as Quadrant)}>
+                <SelectTrigger className="w-44">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {QUADRANT_ORDER.map((q) => (
+                    <SelectItem key={q} value={q}>
+                      <span className="flex items-center gap-2">
+                        <span className={cn('h-2 w-2 rounded-full', QUADRANTS[q].dotClass)} />
+                        {QUADRANTS[q].label}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Label className="ml-4 w-12 text-muted-foreground">截止</Label>
+              <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-40" />
+            </div>
+          ) : null}
+
+          <div className="space-y-1.5">
+            <Label>标签</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
+                <TagBadge
+                  key={tag.id}
+                  tag={tag}
+                  active={tagIds.includes(tag.id)}
+                  onClick={() => setTagIds((prev) => toggle(prev, tag.id))}
+                />
+              ))}
+              {tags.length === 0 ? <span className="text-xs text-muted-foreground">暂无标签，可在设置中添加</span> : null}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>分类</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {categories.map((c) => {
+                const active = categoryIds.includes(c.id)
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setCategoryIds((prev) => toggle(prev, c.id))}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                      active
+                        ? 'border-transparent text-white'
+                        : 'border-border text-muted-foreground hover:bg-muted'
+                    )}
+                    style={active ? { backgroundColor: c.color } : undefined}
+                  >
+                    <span>{c.icon}</span>
+                    {c.name}
+                  </button>
+                )
+              })}
+              {categories.length === 0 ? <span className="text-xs text-muted-foreground">暂无分类</span> : null}
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            取消
+          </Button>
+          <Button onClick={handleSave} disabled={update.isPending}>
+            保存
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
