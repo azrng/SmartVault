@@ -35,7 +35,7 @@ function DraggableTodo({ item }: { item: Item }) {
   const style = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined
-  const done = item.doneAt !== null
+  const done = Boolean(item.doneAt)
 
   return (
     <div

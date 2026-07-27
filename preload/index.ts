@@ -6,6 +6,7 @@ import { contextBridge, ipcRenderer } from 'electron'
  *         主进程转发到 .NET sidecar。此处契约提前暴露，便于平滑切换。
  */
 contextBridge.exposeInMainWorld('ipc', {
-  invoke: (method: string, payload?: unknown) => ipcRenderer.invoke(method, payload),
+  // 统一经主进程转发到 .NET sidecar（JSON-RPC over stdio）
+  invoke: (method: string, payload?: unknown) => ipcRenderer.invoke('sidecar:invoke', method, payload),
   notify: (payload: { title?: string; body?: string }) => ipcRenderer.invoke('notify', payload)
 })

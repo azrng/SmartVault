@@ -1,0 +1,65 @@
+using MyTask.Sidecar.Errors;
+using MyTask.Sidecar.Models;
+using MyTask.Sidecar.Repositories;
+
+namespace MyTask.Sidecar.Services;
+
+public sealed class CategoryService
+{
+    private readonly CategoryRepository _categories;
+    private readonly ItemRepository _items;
+    private readonly TagRepository _tags;
+
+    public CategoryService(CategoryRepository categories, ItemRepository items, TagRepository tags)
+    {
+        _categories = categories;
+        _items = items;
+        _tags = tags;
+    }
+
+    public List<CategoryDto> List() => _categories.List();
+
+    public CategoryDto Create(CreateCategoryRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            throw new DomainException("invalid", "名称不能为空");
+        }
+
+        var category = new CategoryDto
+        {
+            Id = $"cat_{Guid.NewGuid():N}",
+            Name = request.Name.Trim(),
+            Color = string.IsNullOrEmpty(request.Color) ? "#2563eb" : request.Color,
+            Icon = string.IsNullOrEmpty(request.Icon) ? "📂" : request.Icon,
+            Description = request.Description ?? string.Empty,
+            SortOrder = _categories.Count()
+        };
+        _categories.Insert(category);
+        return category;
+    }
+
+    public CategoryDto Update(UpdateCategoryRequest request)
+    {
+        _ = _categories.FindById(request.Id) ?? throw new DomainException("not_found", "分类不存在");
+        _categories.Update(request.Id, request.Name, request.Color, request.Icon, request.Description);
+        return _categories.FindById(request.Id)!;
+    }
+
+    public void Delete(string id)
+    {
+        _categories.Delete(id);
+    }
+
+    /// <summary>聚合：分类 + 其下未归档事项 + 用到的标签（用于二次筛选）。</summary>
+    public CategoryDetailDto GetDetail(string id)
+    {
+        var category = _categories.FindById(id) ?? throw new DomainException("not_found", "分类不存在");
+
+        var items = _items.List(new ItemListQuery { CategoryId = id, Archived = false });
+        var usedTagIds = items.SelectMany(i => i.TagIds).Distinct().ToHashSet();
+        var tags = _tags.List().Where(t => usedTagIds.Contains(t.Id)).ToList();
+
+        return new CategoryDetailDto { Category = category, Items = items, Tags = tags };
+    }
+}

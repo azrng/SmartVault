@@ -11,3 +11,8 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 coverage
+
+# .NET 构建产物
+bin/
+obj/
+*.user

@@ -1,0 +1,34 @@
+using System.Text;
+using MyTask.Sidecar.Db;
+using MyTask.Sidecar.Handlers;
+using MyTask.Sidecar.JsonRpc;
+using MyTask.Sidecar.Repositories;
+using MyTask.Sidecar.Services;
+
+// stdout/stdin 强制 UTF-8，保证与 Electron 端 JSON-RPC 编码一致（Windows 默认是系统代码页）
+Console.OutputEncoding = Encoding.UTF8;
+Console.InputEncoding = Encoding.UTF8;
+
+// 初始化 SQLite（建表 + 种子），复用连接
+Database.Initialize();
+
+var itemRepo = new ItemRepository();
+var tagRepo = new TagRepository();
+var categoryRepo = new CategoryRepository();
+
+var dispatcher = new Dispatcher(
+    new ItemHandler(new ItemService(itemRepo)),
+    new TagHandler(new TagService(tagRepo)),
+    new CategoryHandler(new CategoryService(categoryRepo, itemRepo, tagRepo)));
+
+var protocol = new JsonRpcProtocol(dispatcher);
+
+using var cts = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = true;
+    cts.Cancel();
+};
+
+// stdin/stdout JSON-RPC 主循环；日志走 stderr
+await protocol.RunAsync(cts.Token);

@@ -38,8 +38,9 @@ export function ItemCard({ item }: { item: Item }) {
     .filter((c): c is Category => Boolean(c))
 
   const isTodo = item.kind === 'todo'
-  const done = item.doneAt !== null
-  const archived = item.archivedAt !== null
+  // 后端省略 null 字段，故用真值判断（兼容 undefined）
+  const done = Boolean(item.doneAt)
+  const archived = Boolean(item.archivedAt)
   const q = item.quadrant ? QUADRANTS[item.quadrant] : null
 
   return (

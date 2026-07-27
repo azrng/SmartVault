@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, Notification, shell } from 'electron'
 import { join } from 'node:path'
+import { sidecar } from './sidecar'
 
 const isDev = Boolean(process.env['ELECTRON_RENDERER_URL'])
 
@@ -22,6 +23,11 @@ ipcMain.handle('notify', (_event, payload: { title?: string; body?: string }) =>
   notification.show()
   return true
 })
+
+// 渲染层 → 主进程 → .NET sidecar 的 JSON-RPC 调用
+ipcMain.handle('sidecar:invoke', (_event, method: string, params?: unknown) =>
+  sidecar.invoke(method, params)
+)
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -57,12 +63,15 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  sidecar.start()
   createWindow()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
+
+app.on('before-quit', () => sidecar.stop())
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
