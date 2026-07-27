@@ -8,10 +8,43 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "build:sidecar": "dotnet publish src-dotnet/MyTask.Sidecar.csproj -c Release -r win-x64 --self-contained -o release/sidecar",
+    "dist": "npm run build:sidecar && npm run build && node scripts/dist.mjs --win",
     "preview": "electron-vite preview",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
+  },
+  "build": {
+    "appId": "com.mytask.app",
+    "productName": "我的任务",
+    "directories": {
+      "output": "release/dist"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "release/sidecar",
+        "to": "sidecar",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "MyTask-${version}-${arch}-setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
@@ -48,6 +81,7 @@
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.20",
     "electron": "^31.4.0",
+    "electron-builder": "^25.1.8",
     "electron-vite": "^2.3.0",
     "jsdom": "^24.1.1",
     "postcss": "^8.4.41",
