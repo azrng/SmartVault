@@ -1,19 +1,5 @@
 namespace SmartVault.Sidecar.Models;
 
-public enum ItemKind
-{
-    Note,
-    Todo
-}
-
-public enum Quadrant
-{
-    Q1,
-    Q2,
-    Q3,
-    Q4
-}
-
 /// <summary>事项（note/todo 统一模型）。与前端 src/types 的 Item 一一对应。</summary>
 public sealed class ItemDto
 {

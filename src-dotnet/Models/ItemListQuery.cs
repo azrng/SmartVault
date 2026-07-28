@@ -1,12 +1,5 @@
 namespace SmartVault.Sidecar.Models;
 
-public enum DoneFilter
-{
-    All,
-    Open,
-    Done
-}
-
 /// <summary>item.list 查询参数。kind/quadrant/done 用字符串以兼容 "all"。</summary>
 public sealed class ItemListQuery
 {
