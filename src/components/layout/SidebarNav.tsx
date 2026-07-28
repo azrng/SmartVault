@@ -3,6 +3,7 @@ import { Inbox, LayoutGrid, FolderKanban, Settings, Plus, Sun, Moon } from 'luci
 import { useCategories } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
 import { useThemeStore } from '@/stores/themeStore'
+import { BrandMark } from '@/components/brand/BrandMark'
 import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils/cn'
 
@@ -23,10 +24,13 @@ export function SidebarNav() {
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-card">
       <div className="flex h-14 items-center justify-between gap-2 px-4">
-        <div className="min-w-0">
-          <div className="text-base font-semibold leading-tight text-foreground">{BRAND.nameZh}</div>
-          <div className="truncate text-[11px] leading-tight text-muted-foreground" title={BRAND.slogan}>
-            {BRAND.tagline}
+        <div className="flex min-w-0 items-center gap-2">
+          <BrandMark />
+          <div className="min-w-0">
+            <div className="text-base font-semibold leading-tight text-foreground">{BRAND.nameZh}</div>
+            <div className="truncate text-[11px] leading-tight text-muted-foreground" title={BRAND.slogan}>
+              {BRAND.tagline}
+            </div>
           </div>
         </div>
         <button

@@ -13,6 +13,7 @@ import { isIpcError } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useThemeStore } from '@/stores/themeStore'
+import { BrandMark } from '@/components/brand/BrandMark'
 import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils/cn'
 import type { Tag } from '@/types'
@@ -204,15 +205,18 @@ export function SettingsPage() {
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-foreground">关于</h2>
         <div className="space-y-3 rounded-md border border-border bg-card p-3">
-          <div>
-            <div className="text-base font-semibold text-foreground">
-              {BRAND.nameZh}
-              <span className="ml-2 text-sm font-normal text-muted-foreground">{BRAND.nameEn}</span>
+          <div className="flex items-start gap-3">
+            <BrandMark className="h-10 w-10" />
+            <div className="min-w-0">
+              <div className="text-base font-semibold text-foreground">
+                {BRAND.nameZh}
+                <span className="ml-2 text-sm font-normal text-muted-foreground">{BRAND.nameEn}</span>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{BRAND.slogan}</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                版本 {appVersion || '…'} · 更新通道 GitHub Releases
+              </p>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{BRAND.slogan}</p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              版本 {appVersion || '…'} · 更新通道 GitHub Releases
-            </p>
           </div>
           <p className="text-sm text-muted-foreground">{updateStatusText}</p>
           <div className="flex flex-wrap gap-2">
