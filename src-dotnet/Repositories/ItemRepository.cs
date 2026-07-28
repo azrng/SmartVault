@@ -116,14 +116,15 @@ public sealed class ItemRepository
         tx.Commit();
     }
 
-    public void Update(string id, string? content, string? dueAt, List<string>? tagIds, List<string>? categoryIds)
+    public void Update(string id, string? content, string? dueAt, string? remindAt, List<string>? tagIds, List<string>? categoryIds)
     {
         using var tx = Database.Connection.BeginTransaction();
-        // dueAt 由编辑表单始终提供（字符串或 null=清空），故总是写入，避免"清空截止时间"不生效
-        var sets = new List<string> { "due_at = $due", "updated_at = $updated" };
+        // dueAt/remindAt 由编辑表单始终提供（字符串或 null=清空），故总是写入；改提醒时重置 reminded 以便重新触发
+        var sets = new List<string> { "due_at = $due", "remind_at = $remind", "reminded_at = NULL", "updated_at = $updated" };
         using var cmd = Database.Connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.Parameters.AddWithValue("$due", (object?)dueAt ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$remind", (object?)remindAt ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$updated", DateTime.UtcNow.ToString("o"));
         if (content != null)
         {
@@ -152,7 +153,7 @@ public sealed class ItemRepository
         }
         else
         {
-            cmd.CommandText = "UPDATE items SET kind='note', quadrant=NULL, due_at=NULL, done_at=NULL, updated_at=$u WHERE id=$id";
+            cmd.CommandText = "UPDATE items SET kind='note', quadrant=NULL, due_at=NULL, done_at=NULL, remind_at=NULL, reminded_at=NULL, updated_at=$u WHERE id=$id";
         }
         cmd.Parameters.AddWithValue("$u", DateTime.UtcNow.ToString("o"));
         cmd.Parameters.AddWithValue("$id", id);
@@ -196,6 +197,44 @@ public sealed class ItemRepository
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>已到点且未提醒过的事项（未完成、未归档），按提醒时间升序。</summary>
+    public List<ItemDto> ListDueReminders()
+    {
+        var items = new List<ItemDto>();
+        using var cmd = Database.Connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT * FROM items
+            WHERE remind_at IS NOT NULL
+              AND reminded_at IS NULL
+              AND remind_at <= $now
+              AND done_at IS NULL
+              AND archived_at IS NULL
+            ORDER BY remind_at ASC
+            """;
+        cmd.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("o"));
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                items.Add(ReadItemBase(reader));
+            }
+        }
+        foreach (var item in items)
+        {
+            AttachLinks(item);
+        }
+        return items;
+    }
+
+    public void MarkReminded(string id)
+    {
+        using var cmd = Database.Connection.CreateCommand();
+        cmd.CommandText = "UPDATE items SET reminded_at = $now WHERE id = $id";
+        cmd.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("o"));
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
     public List<string> CategoryIdsOf(string id)
     {
         return LinkIds(id, "item_categories", "category_id");
@@ -218,7 +257,9 @@ public sealed class ItemRepository
             UpdatedAt = reader.GetString(reader.GetOrdinal("updated_at")),
             ArchivedAt = reader.IsDBNull(reader.GetOrdinal("archived_at"))
                 ? null
-                : reader.GetString(reader.GetOrdinal("archived_at"))
+                : reader.GetString(reader.GetOrdinal("archived_at")),
+            RemindAt = reader.IsDBNull(reader.GetOrdinal("remind_at")) ? null : reader.GetString(reader.GetOrdinal("remind_at")),
+            RemindedAt = reader.IsDBNull(reader.GetOrdinal("reminded_at")) ? null : reader.GetString(reader.GetOrdinal("reminded_at"))
         };
     }
 
@@ -232,8 +273,8 @@ public sealed class ItemRepository
     {
         using var cmd = Database.Connection.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, created_at, updated_at, archived_at)
-            VALUES ($id, $content, $kind, $q, $due, $done, $created, $created, NULL)
+            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at)
+            VALUES ($id, $content, $kind, $q, $due, $done, $remind, $created, $created, NULL)
             """;
         cmd.Parameters.AddWithValue("$id", item.Id);
         cmd.Parameters.AddWithValue("$content", item.Content);
@@ -241,6 +282,7 @@ public sealed class ItemRepository
         cmd.Parameters.AddWithValue("$q", (object?)(item.Quadrant?.ToString().ToLowerInvariant()) ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$due", (object?)item.DueAt ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$done", (object?)item.DoneAt ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$remind", (object?)item.RemindAt ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$created", item.CreatedAt);
         cmd.ExecuteNonQuery();
     }

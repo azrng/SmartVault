@@ -58,6 +58,16 @@ public sealed class ItemHandler
                 result = _service.SetArchived(r.Id, r);
                 break;
             }
+            case "item.listDueReminders":
+                result = _service.ListDueReminders();
+                break;
+            case "item.markReminded":
+            {
+                var r = HandlerParams.Parse<IdRequest>(p);
+                _service.MarkReminded(r.Id);
+                result = null;
+                break;
+            }
             default:
                 throw new DomainException("method_not_found", $"未知方法: {method}");
         }

@@ -31,6 +31,7 @@ public sealed class ItemService
             Quadrant = request.Kind == ItemKind.Todo ? request.Quadrant : null,
             DueAt = request.DueAt,
             DoneAt = null,
+            RemindAt = request.Kind == ItemKind.Todo ? request.RemindAt : null,
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -44,7 +45,7 @@ public sealed class ItemService
     public ItemDto Update(string id, UpdateItemRequest request)
     {
         Require(id);
-        _items.Update(id, request.Content, request.DueAt, request.TagIds, request.CategoryIds);
+        _items.Update(id, request.Content, request.DueAt, request.RemindAt, request.TagIds, request.CategoryIds);
         return Require(id);
     }
 
@@ -75,6 +76,10 @@ public sealed class ItemService
         _items.SetArchived(id, request.Archived);
         return Require(id);
     }
+
+    public List<ItemDto> ListDueReminders() => _items.ListDueReminders();
+
+    public void MarkReminded(string id) => _items.MarkReminded(id);
 
     private ItemDto Require(string id)
     {

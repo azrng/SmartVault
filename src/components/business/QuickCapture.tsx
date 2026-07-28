@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { captureItemSchema, type CaptureItemInput } from '@/schemas/item'
@@ -6,7 +6,9 @@ import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
+import { REMIND_LEADS, computeRemindAt } from '@/lib/utils/date'
 import {
   Select,
   SelectContent,
@@ -48,10 +50,17 @@ export function QuickCapture() {
   })
 
   const kind = watch('kind')
+  const dueAtVal = watch('dueAt') ?? ''
+  const [reminderEnabled, setReminderEnabled] = useState(false)
+  const [lead, setLead] = useState(0)
 
   // 弹窗打开时重置为默认值
   useEffect(() => {
-    if (open) reset(DEFAULT_VALUES)
+    if (open) {
+      reset(DEFAULT_VALUES)
+      setReminderEnabled(false)
+      setLead(0)
+    }
   }, [open, reset])
 
   const onSubmit = handleSubmit((values) => {
@@ -63,6 +72,10 @@ export function QuickCapture() {
         dueAt:
           values.kind === 'todo' && values.dueAt
             ? new Date(`${values.dueAt}T09:00:00`).toISOString()
+            : null,
+        remindAt:
+          values.kind === 'todo' && reminderEnabled && values.dueAt
+            ? computeRemindAt(values.dueAt, lead)
             : null,
         categoryIds: values.categoryId ? [values.categoryId] : []
       },
@@ -156,6 +169,32 @@ export function QuickCapture() {
               </div>
             ) : null}
           </div>
+
+          {kind === 'todo' && dueAtVal ? (
+            <div className="flex items-center gap-2">
+              <Label className="text-muted-foreground">提醒</Label>
+              <Checkbox
+                checked={reminderEnabled}
+                onCheckedChange={(v) => setReminderEnabled(Boolean(v))}
+              />
+              <Select
+                value={String(lead)}
+                onValueChange={(v) => setLead(Number(v))}
+                disabled={!reminderEnabled}
+              >
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REMIND_LEADS.map((opt) => (
+                    <SelectItem key={opt.value} value={String(opt.value)}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
           {/* 归类 */}
           <div className="flex items-center gap-2">

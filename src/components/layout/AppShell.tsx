@@ -5,18 +5,24 @@ import { QuickCapture } from '@/components/business/QuickCapture'
 import { useUiStore } from '@/stores/uiStore'
 
 export function AppShell() {
-  // 应用内全局快捷键 Ctrl/Cmd+K 唤起快速记录
-  // OS 级全局快捷键（任意应用前置时唤起）留待阶段 2/3 通过 electron globalShortcut 接入
+  const openCapture = useUiStore((s) => s.openCapture)
+
+  // 应用内 Ctrl/Cmd+K 唤起快速记录（全局快捷键的兜底；只开不关，避免与全局双重触发抵消）
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        useUiStore.getState().toggleCapture()
+        useUiStore.getState().openCapture()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  // OS 级全局快捷键（Ctrl+Shift+N）由主进程触发，此处订阅打开记录框
+  useEffect(() => {
+    return window.ipc.onOpenCapture(() => openCapture())
+  }, [openCapture])
 
   return (
     <div className="flex h-full">

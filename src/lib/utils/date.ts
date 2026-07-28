@@ -50,6 +50,30 @@ export function isOverdue(iso: string | null): boolean {
   return d.getTime() < startOfToday.getTime()
 }
 
+/** 提醒提前量预设（分钟） */
+export const REMIND_LEADS = [
+  { label: '准时', value: 0 },
+  { label: '提前 5 分钟', value: 5 },
+  { label: '提前 15 分钟', value: 15 },
+  { label: '提前 30 分钟', value: 30 },
+  { label: '提前 1 小时', value: 60 },
+  { label: '提前 1 天', value: 1440 }
+] as const
+
+/** 由截止日期(YYYY-MM-DD, 按 09:00)与提前分钟数计算提醒时间(ISO) */
+export function computeRemindAt(dueDate: string, leadMinutes: number): string {
+  const due = new Date(`${dueDate}T09:00:00`)
+  return new Date(due.getTime() - leadMinutes * 60_000).toISOString()
+}
+
+/** 由截止与提醒时间反推提前分钟数（用于回填编辑表单） */
+export function deriveLeadMinutes(dueAt: string | null | undefined, remindAt: string | null | undefined): number {
+  if (!dueAt || !remindAt) return 0
+  const diff = new Date(dueAt).getTime() - new Date(remindAt).getTime()
+  if (!Number.isFinite(diff) || diff < 0) return 0
+  return Math.round(diff / 60_000)
+}
+
 /** 按天分组，保留入参顺序 */
 export function groupByDay<T extends { createdAt: string }>(items: T[]): Array<{ label: string; items: T[] }> {
   const groups: Array<{ label: string; items: T[] }> = []

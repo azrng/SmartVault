@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -12,6 +13,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useTags, useCategories } from '@/lib/query/taxonomy'
+import { REMIND_LEADS, computeRemindAt, deriveLeadMinutes } from '@/lib/utils/date'
 import { useUpdateItem, useMoveQuadrant, isIpcError } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { TagBadge } from './TagBadge'
@@ -36,6 +38,8 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
   const [categoryIds, setCategoryIds] = useState<string[]>(item.categoryIds)
   const [dueAt, setDueAt] = useState('')
   const [quadrant, setQuadrant] = useState<Quadrant>(item.quadrant ?? 'q2')
+  const [reminderEnabled, setReminderEnabled] = useState(false)
+  const [lead, setLead] = useState(0)
 
   // 每次打开以最新 item 重置
   useEffect(() => {
@@ -45,6 +49,8 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
       setCategoryIds(item.categoryIds)
       setDueAt(item.dueAt ? item.dueAt.slice(0, 10) : '')
       setQuadrant(item.quadrant ?? 'q2')
+      setReminderEnabled(Boolean(item.remindAt))
+      setLead(deriveLeadMinutes(item.dueAt, item.remindAt))
     }
   }, [open, item])
 
@@ -63,6 +69,10 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
         patch: {
           content: trimmed,
           dueAt: dueAt ? new Date(`${dueAt}T09:00:00`).toISOString() : null,
+          remindAt:
+            item.kind === 'todo' && reminderEnabled && dueAt
+              ? computeRemindAt(dueAt, lead)
+              : null,
           tagIds,
           categoryIds
         }
@@ -115,6 +125,32 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
               </Select>
               <Label className="ml-4 w-12 text-muted-foreground">截止</Label>
               <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-40" />
+            </div>
+          ) : null}
+
+          {item.kind === 'todo' && dueAt ? (
+            <div className="flex items-center gap-2">
+              <Label className="w-12 text-muted-foreground">提醒</Label>
+              <Checkbox
+                checked={reminderEnabled}
+                onCheckedChange={(v) => setReminderEnabled(Boolean(v))}
+              />
+              <Select
+                value={String(lead)}
+                onValueChange={(v) => setLead(Number(v))}
+                disabled={!reminderEnabled}
+              >
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {REMIND_LEADS.map((opt) => (
+                    <SelectItem key={opt.value} value={String(opt.value)}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           ) : null}
 

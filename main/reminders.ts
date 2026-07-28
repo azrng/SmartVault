@@ -1,0 +1,52 @@
+import { BrowserWindow, Notification } from 'electron'
+import { sidecar } from './sidecar'
+
+const POLL_MS = 30_000
+const FIRST_CHECK_MS = 3_000
+
+interface DueItem {
+  id: string
+  content: string
+}
+
+let timer: NodeJS.Timeout | null = null
+
+/**
+ * 定时扫描「到点且未提醒过」的待办，逐条发 Windows 原生通知并标记已提醒。
+ * 点击通知可唤起主窗口。精确提醒独立于全局通知开关（按任务显式开启）。
+ */
+export function startReminderScheduler(getWindow: () => BrowserWindow | null): void {
+  stopReminderScheduler()
+
+  const tick = async () => {
+    try {
+      const items = (await sidecar.invoke('item.listDueReminders')) as DueItem[] | null
+      if (!items || items.length === 0) return
+      for (const item of items) {
+        const notification = new Notification({ title: '待办提醒', body: item.content })
+        notification.on('click', () => {
+          const win = getWindow()
+          if (win) {
+            if (win.isMinimized()) win.restore()
+            win.show()
+            win.focus()
+          }
+        })
+        notification.show()
+        await sidecar.invoke('item.markReminded', { id: item.id })
+      }
+    } catch (error) {
+      console.error('[reminders] 检查失败', error)
+    }
+  }
+
+  timer = setInterval(tick, POLL_MS)
+  setTimeout(tick, FIRST_CHECK_MS)
+}
+
+export function stopReminderScheduler(): void {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+}

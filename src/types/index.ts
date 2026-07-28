@@ -32,6 +32,8 @@ export interface Item {
   createdAt: string
   updatedAt: string
   archivedAt: string | null
+  remindAt?: string | null
+  remindedAt?: string | null
   tagIds: string[]
   categoryIds: string[]
 }

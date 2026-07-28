@@ -26,6 +26,8 @@ public sealed class ItemDto
     public string CreatedAt { get; set; } = string.Empty;
     public string UpdatedAt { get; set; } = string.Empty;
     public string? ArchivedAt { get; set; }
+    public string? RemindAt { get; set; }
+    public string? RemindedAt { get; set; }
     public List<string> TagIds { get; set; } = new();
     public List<string> CategoryIds { get; set; } = new();
 }

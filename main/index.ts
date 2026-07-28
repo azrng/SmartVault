@@ -1,8 +1,10 @@
-import { app, BrowserWindow, ipcMain, Notification, shell } from 'electron'
-import { join } from 'node:path'
+import { app, BrowserWindow, globalShortcut, ipcMain, Notification, shell } from 'electron'
+import { join, resolve } from 'node:path'
 import { sidecar } from './sidecar'
+import { startReminderScheduler, stopReminderScheduler } from './reminders'
 
 const isDev = Boolean(process.env['ELECTRON_RENDERER_URL'])
+const root = resolve(__dirname, '..', '..')
 
 // Windows 原生通知归属标识（影响 toast 显示归属）
 app.setAppUserModelId('com.mytask.app')
@@ -38,6 +40,7 @@ function createWindow(): void {
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#f8fafc',
+    icon: isDev ? join(root, 'build', 'icon.png') : undefined,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -66,12 +69,33 @@ app.whenReady().then(() => {
   sidecar.start()
   createWindow()
 
+  // OS 级全局快捷键：Ctrl+K 任意应用前置时唤起记录框
+  const accelerator = 'CommandOrControl+K'
+  const registered = globalShortcut.register(accelerator, () => {
+    const win = mainWindow
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+    win.webContents.send('open-capture')
+  })
+  if (!registered) {
+    console.error(`[shortcut] 注册全局快捷键失败（可能被占用）: ${accelerator}`)
+  }
+
+  // 精确提醒调度
+  startReminderScheduler(() => mainWindow)
+
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 
 app.on('before-quit', () => sidecar.stop())
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll()
+  stopReminderScheduler()
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

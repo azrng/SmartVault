@@ -43,6 +43,21 @@ public static class Database
         {
             Execute(sql);
         }
+        // 兼容已存在的数据库：补充提醒相关列
+        AddColumnIfMissing("items", "remind_at", "TEXT");
+        AddColumnIfMissing("items", "reminded_at", "TEXT");
+    }
+
+    private static void AddColumnIfMissing(string table, string column, string type)
+    {
+        try
+        {
+            Execute($"ALTER TABLE {table} ADD COLUMN {column} {type}");
+        }
+        catch (SqliteException)
+        {
+            // 列已存在，忽略
+        }
     }
 
     private static void Seed()

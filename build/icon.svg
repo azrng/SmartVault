@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" ry="200" fill="url(#bg)"/>
+  <!-- 四象限十字（呼应产品概念） -->
+  <g stroke="#ffffff" stroke-opacity="0.20" stroke-width="14" stroke-linecap="round">
+    <line x1="512" y1="250" x2="512" y2="774"/>
+    <line x1="250" y1="512" x2="774" y2="512"/>
+  </g>
+  <!-- 勾选 -->
+  <path d="M332 528 L458 656 L706 372" fill="none" stroke="#ffffff" stroke-width="98" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

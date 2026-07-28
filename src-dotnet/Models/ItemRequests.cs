@@ -6,6 +6,7 @@ public sealed class CreateItemRequest
     public ItemKind Kind { get; set; } = ItemKind.Note;
     public Quadrant? Quadrant { get; set; }
     public string? DueAt { get; set; }
+    public string? RemindAt { get; set; }
     public List<string> TagIds { get; set; } = new();
     public List<string> CategoryIds { get; set; } = new();
 }
@@ -15,6 +16,7 @@ public sealed class UpdateItemRequest
     public string Id { get; set; } = string.Empty;
     public string? Content { get; set; }
     public string? DueAt { get; set; }
+    public string? RemindAt { get; set; }
     public List<string>? TagIds { get; set; }
     public List<string>? CategoryIds { get; set; }
 }

@@ -20,6 +20,7 @@ export interface CreateItemPayload {
   kind: 'note' | 'todo'
   quadrant?: Quadrant | null
   dueAt?: string | null
+  remindAt?: string | null
   tagIds?: string[]
   categoryIds?: string[]
 }
@@ -30,7 +31,13 @@ export const ipc = {
     create: (payload: CreateItemPayload): Promise<Item> => call('item.create', payload) as Promise<Item>,
     update: (
       id: string,
-      patch: { content?: string; dueAt?: string | null; tagIds?: string[]; categoryIds?: string[] }
+      patch: {
+        content?: string
+        dueAt?: string | null
+        remindAt?: string | null
+        tagIds?: string[]
+        categoryIds?: string[]
+      }
     ): Promise<Item> => call('item.update', { id, ...patch }) as Promise<Item>,
     convert: (id: string, targetKind: 'note' | 'todo', quadrant?: Quadrant | null): Promise<Item> =>
       call('item.convert', { id, targetKind, quadrant: quadrant ?? null }) as Promise<Item>,
@@ -39,7 +46,10 @@ export const ipc = {
     toggleDone: (id: string, done: boolean): Promise<Item> =>
       call('item.toggleDone', { id, done }) as Promise<Item>,
     archive: (id: string, archived: boolean): Promise<Item> =>
-      call('item.archive', { id, archived }) as Promise<Item>
+      call('item.archive', { id, archived }) as Promise<Item>,
+    listDueReminders: (): Promise<Item[]> => call('item.listDueReminders') as Promise<Item[]>,
+    markReminded: (id: string): Promise<void> =>
+      call('item.markReminded', { id }) as unknown as Promise<void>
   },
   tag: {
     list: (): Promise<Tag[]> => call('tag.list') as Promise<Tag[]>,
