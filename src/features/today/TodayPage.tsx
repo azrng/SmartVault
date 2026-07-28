@@ -45,7 +45,7 @@ function Section({
 }
 
 export function TodayPage() {
-  const { data: items = [], isLoading } = useItems({
+  const { items = [], isLoading } = useItems({
     kind: 'todo',
     done: 'open',
     archived: false

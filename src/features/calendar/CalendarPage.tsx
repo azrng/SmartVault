@@ -40,7 +40,7 @@ const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
 export function CalendarPage() {
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()))
   const [selected, setSelected] = useState(() => new Date())
-  const { data: items = [], isLoading } = useItems({
+  const { items = [], isLoading } = useItems({
     kind: 'todo',
     done: 'all',
     archived: false

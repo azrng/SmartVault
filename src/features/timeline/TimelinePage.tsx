@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react'
 import { GitCommitHorizontal } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty } from '@/components/ui/empty'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ItemCard } from '@/components/business/ItemCard'
-import { useItems } from '@/lib/query/items'
+import { useInfiniteItems } from '@/lib/query/items'
 import { formatDateTime } from '@/lib/utils/date'
 import type { Item } from '@/types'
 
@@ -20,22 +21,24 @@ interface EventRow {
 
 export function TimelinePage() {
   const [mode, setMode] = useState<Mode>('created')
-  const { data: active = [], isLoading: loadingA } = useItems({
+  const {
+    data,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  } = useInfiniteItems({
     kind: 'all',
     done: 'all',
-    archived: false
+    archiveScope: 'all',
+    sortBy: mode
   })
-  const { data: archived = [], isLoading: loadingB } = useItems({
-    kind: 'all',
-    done: 'all',
-    archived: true
-  })
-  const isLoading = loadingA || loadingB
-  const all = useMemo(() => [...active, ...archived], [active, archived])
+  const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
+  const total = data?.pages[0]?.total ?? 0
 
   const events = useMemo(() => {
     const rows: EventRow[] = []
-    for (const item of all) {
+    for (const item of items) {
       if (mode === 'created') {
         rows.push({ at: item.createdAt, label: '创建', item })
       } else if (mode === 'due' && item.dueAt) {
@@ -46,7 +49,7 @@ export function TimelinePage() {
     }
     rows.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
     return rows
-  }, [all, mode])
+  }, [items, mode])
 
   return (
     <PageContainer className="mx-auto max-w-3xl">
@@ -76,17 +79,34 @@ export function TimelinePage() {
           description="还没有符合当前视角的事件。"
         />
       ) : (
-        <ol className="relative space-y-4 border-l border-border pl-4">
-          {events.map((ev) => (
-            <li key={`${ev.item.id}-${ev.label}-${ev.at}`} className="relative">
-              <span className="absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-primary bg-background" />
-              <div className="mb-1 text-xs text-muted-foreground">
-                {ev.label} · {formatDateTime(ev.at)}
-              </div>
-              <ItemCard item={ev.item} />
-            </li>
-          ))}
-        </ol>
+        <div className="space-y-4">
+          <ol className="relative space-y-4 border-l border-border pl-4">
+            {events.map((ev) => (
+              <li key={`${ev.item.id}-${ev.label}-${ev.at}`} className="relative">
+                <span className="absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-primary bg-background" />
+                <div className="mb-1 text-xs text-muted-foreground">
+                  {ev.label} · {formatDateTime(ev.at)}
+                </div>
+                <ItemCard item={ev.item} />
+              </li>
+            ))}
+          </ol>
+          {hasNextPage ? (
+            <div className="flex flex-col items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? '加载中…' : '加载更多'}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                已加载 {items.length} / 共 {total} 项
+              </span>
+            </div>
+          ) : null}
+        </div>
       )}
     </PageContainer>
   )

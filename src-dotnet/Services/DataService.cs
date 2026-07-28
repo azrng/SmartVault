@@ -27,10 +27,13 @@ public sealed class DataService
     /// <summary>导出逻辑备份对象（含活跃与归档事项、标签、分类）。</summary>
     public BackupDto Export()
     {
-        // 导出全部（含归档），用两次 list 合并
-        var active = _items.List(new ItemListQuery { Archived = false, Kind = "all", Done = "all" });
-        var archived = _items.List(new ItemListQuery { Archived = true, Kind = "all", Done = "all" });
-        var all = active.Concat(archived).OrderByDescending(i => i.CreatedAt).ToList();
+        var all = _items.ListAll(new ItemListQuery
+        {
+            ArchiveScope = "all",
+            Kind = "all",
+            Done = "all",
+            Limit = 0
+        });
 
         return new BackupDto
         {
@@ -234,8 +237,8 @@ public sealed class DataService
         var todayEnd = todayStart.AddDays(1);
         var weekAgo = todayStart.AddDays(-7);
 
-        var active = _items.List(new ItemListQuery { Archived = false, Kind = "all", Done = "all" });
-        var archived = _items.List(new ItemListQuery { Archived = true, Kind = "all", Done = "all" });
+        var active = _items.List(new ItemListQuery { Archived = false, Kind = "all", Done = "all" }).Items;
+        var archived = _items.List(new ItemListQuery { Archived = true, Kind = "all", Done = "all" }).Items;
         var all = active.Concat(archived).ToList();
 
         var notes = active.Count(i => i.Kind == ItemKind.Note);

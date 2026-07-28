@@ -62,8 +62,8 @@ export function StatsPage() {
     queryKey: queryKeys.stats(),
     queryFn: () => ipc.stats.summary()
   })
-  const { data: active = [] } = useItems({ kind: 'all', done: 'all', archived: false })
-  const { data: archived = [] } = useItems({ kind: 'all', done: 'all', archived: true })
+  const { items: active = [] } = useItems({ kind: 'all', done: 'all', archived: false })
+  const { items: archived = [] } = useItems({ kind: 'all', done: 'all', archived: true })
 
   const maxQ = data
     ? Math.max(1, ...QUADRANT_ORDER.map((q) => data.byQuadrant[q] ?? 0))
