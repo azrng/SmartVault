@@ -94,20 +94,48 @@ npm run dist
 
 ---
 
-## 自动更新
+## 自动更新与 CI 发版
 
-对齐 ApixPress 的发布思路：以 **GitHub Releases** 为更新源，安装包启动后自动检查，也可在「设置 → 关于」手动检查。
+对齐 ApixPress 的发布思路：以 **GitHub Releases** 为更新源，**不需要人工本地发版**。推送到 `master` / `main`（或手动 `workflow_dispatch`）后，CI 自动打包并发布；安装包启动后自动检查更新，也可在「设置 → 关于」手动检查。
 
 | 项 | 说明 |
 | --- | --- |
 | 客户端 | `electron-updater`（主进程 `main/updater.ts`） |
 | 更新通道 | `https://github.com/azrng/SmartVault/releases/latest` |
 | 元数据 | Release 资产中的 `latest.yml` + 安装包 / blockmap |
-| CI 发版 | `.github/workflows/release.yml`：先 `npm run dist`（`--publish never`），再用 `GITHUB_TOKEN` + softprops 上传 Release |
-| 版本号 | CI 将 `package.json` 的 patch 设为 `github.run_number`（如 `0.1.12`），保证 semver 递增 |
-| `GH_TOKEN` | **仅可选**：本地想用 `npm run dist:publish` 让 electron-builder 自己上传时才需要；CI / 日常打包不需要 |
+| CI 发版 | `.github/workflows/release.yml`：先 `npm run dist`（`--publish never`），再用 Actions 自带 `GITHUB_TOKEN` + softprops 上传 Release（`make_latest`） |
+| `GH_TOKEN` | **不需要用于 CI**。仅当你本地想跑 `npm run dist:publish`（让 electron-builder 自己上传）时才可选配置 |
 | 开发模式 | 不检查远程更新；需安装正式包验证完整链路 |
 | 签名 | 当前未代码签名；正式分发建议补证书 |
+
+### 版本号如何定义
+
+采用 **CI 自动递增** 的 semver，日常发版无需手改版本号。
+
+```text
+正式版本 = package.json 的 major.minor  +  github.run_number（作为 patch）
+```
+
+| 部分 | 来源 | 示例（仓库基准 `0.1.0`） |
+| --- | --- | --- |
+| major | 仓库 `package.json` → `version` 第一段 | `0` |
+| minor | 同上第二段 | `1` |
+| patch | 本次 workflow 的 `github.run_number` | 第 12 次运行 → `12` → 版本 `0.1.12` |
+
+- **CI 行为**：构建前把当次 `package.json` 的 `version` 临时改成 `major.minor.run_number`，再打包；该改写只影响当次构建产物，不会回写你本地仓库。
+- **Git Tag / Release 名**：`v{version}`，例如 `v0.1.12`；Release 标题形如 `智匣 SmartVault 0.1.12 (yyyyMMdd-HHmmss)`。
+- **大版本 / 小版本**：需要升到 `0.2.x` 或 `1.0.x` 时，只需改仓库里 `package.json` 的 major/minor；之后 patch 仍由 `run_number` 自动填。
+- **跳号正常**：`run_number` 是仓库级 Actions 运行序号（含失败 run），不是「仅成功发版次数」，因此 patch 可能不连续。
+- **开发模式**：`npm run dev` 显示的仍是本地 `package.json` 版本（如 `0.1.0`），与用户安装的 CI 正式版不是同一套号码。
+- **自动更新比较**：客户端用 semver 比较当前安装版本与 latest Release 的 `latest.yml`；只要 CI 持续发布且 `make_latest`，用户即可收到更新。
+
+### CI 发版流程（摘要）
+
+1. push 到 `master` / `main`，或在 Actions 里手动 `workflow_dispatch`
+2. 计算版本 `major.minor.run_number`，写入当次 `package.json`
+3. `npm run dist`（`--publish never`，只产出安装包与 `latest.yml`，不要求 `GH_TOKEN`）
+4. `softprops/action-gh-release` 用 `GITHUB_TOKEN` 上传 `*.exe` / `*.blockmap` / `latest.yml`，并设为 Latest
+5. 已安装客户端通过 `electron-updater` 检查 latest Release 并下载安装
 
 ---
 
