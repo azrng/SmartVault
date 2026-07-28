@@ -72,8 +72,8 @@ npm run dev
 | `npm run build` | 构建渲染层与主/preload（electron-vite，输出 `out/`） |
 | `npm run build:sidecar` | 发布自包含 sidecar（`dotnet publish -r win-x64 --self-contained`） |
 | `npm run gen:icon` | 由 `build/icon.svg` 生成 1024 图标 PNG（需 sharp） |
-| `npm run dist` | 一键打包 Windows 安装包（sidecar + 前端 + electron-builder） |
-| `npm run dist:publish` | 本地打包并发布到 GitHub Releases（需 `GH_TOKEN`） |
+| `npm run dist` | 一键打包 Windows 安装包（不上传，不需要 Token） |
+| `npm run dist:publish` | 本地打包并由 electron-builder 上传 Release（可选，需个人 `GH_TOKEN`） |
 
 ---
 
@@ -103,9 +103,9 @@ npm run dist
 | 客户端 | `electron-updater`（主进程 `main/updater.ts`） |
 | 更新通道 | `https://github.com/azrng/SmartVault/releases/latest` |
 | 元数据 | Release 资产中的 `latest.yml` + 安装包 / blockmap |
-| CI | `.github/workflows/release.yml`：推送 `master`/`main` 或手动 `workflow_dispatch` 时构建并 `make_latest` 发布 |
+| CI 发版 | `.github/workflows/release.yml`：先 `npm run dist`（`--publish never`），再用 `GITHUB_TOKEN` + softprops 上传 Release |
 | 版本号 | CI 将 `package.json` 的 patch 设为 `github.run_number`（如 `0.1.12`），保证 semver 递增 |
-| 本地发布 | 配置 `GH_TOKEN` 后执行 `npm run dist:publish`（示例见 `.env.example`） |
+| `GH_TOKEN` | **仅可选**：本地想用 `npm run dist:publish` 让 electron-builder 自己上传时才需要；CI / 日常打包不需要 |
 | 开发模式 | 不检查远程更新；需安装正式包验证完整链路 |
 | 签名 | 当前未代码签名；正式分发建议补证书 |
 

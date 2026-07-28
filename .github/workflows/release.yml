@@ -71,9 +71,10 @@ jobs:
 
       - name: Build sidecar + app + installer
         shell: pwsh
+        # dist 固定 --publish never：只产出安装包与 latest.yml，不走 electron-builder 的 GitHub 上传
+        # 发版由下方 softprops/action-gh-release + GITHUB_TOKEN 完成，无需配置 GH_TOKEN 仓库密钥
         run: npm run dist
         env:
-          # 国内镜像在 GitHub-hosted runner 上通常不需要；保留可被覆盖
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
       - name: Upload build artifacts
