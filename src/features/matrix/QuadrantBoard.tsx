@@ -129,7 +129,7 @@ function QuadrantColumn({ quadrant, items }: { quadrant: Quadrant; items: Item[]
 }
 
 export function QuadrantBoard() {
-  const { data: items = [], isLoading } = useItems({
+  const { items = [], isLoading } = useItems({
     kind: 'todo',
     done: 'open',
     archived: false

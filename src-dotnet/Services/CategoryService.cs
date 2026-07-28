@@ -61,10 +61,18 @@ public sealed class CategoryService
     {
         var category = _categories.FindById(id) ?? throw new DomainException("not_found", "分类不存在");
 
-        var items = _items.List(new ItemListQuery { CategoryId = id, Archived = false });
-        var usedTagIds = items.SelectMany(i => i.TagIds).Distinct().ToHashSet();
+        // 分类详情限制单页规模，避免超大分类一次拉爆
+        var page = _items.List(new ItemListQuery
+        {
+            CategoryId = id,
+            ArchiveScope = "active",
+            Limit = 200,
+            Offset = 0,
+            SortBy = "created"
+        });
+        var usedTagIds = page.Items.SelectMany(i => i.TagIds).Distinct().ToHashSet();
         var tags = _tags.List().Where(t => usedTagIds.Contains(t.Id)).ToList();
 
-        return new CategoryDetailDto { Category = category, Items = items, Tags = tags };
+        return new CategoryDetailDto { Category = category, Items = page.Items, Tags = tags };
     }
 }

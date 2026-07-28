@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ipc, type IpcError } from '@/lib/ipc'
 import { queryKeys } from './keys'
 import type { Item, ItemQuery, Quadrant } from '@/types'
@@ -14,9 +14,30 @@ const DEFAULT_QUERY: ItemQuery = {
 }
 
 export function useItems(query: Partial<ItemQuery> = {}) {
-  return useQuery({
+  const r = useQuery({
     queryKey: queryKeys.items({ ...DEFAULT_QUERY, ...query }),
     queryFn: () => ipc.item.list({ ...DEFAULT_QUERY, ...query })
+  })
+  // 后端返回分页对象，此处解包为数组以兼容既有调用方
+  return { ...r, items: r.data?.items ?? [] }
+}
+
+/** 默认分页大小；后端单页硬上限 200 兜底。 */
+const PAGE_SIZE = 50
+
+/**
+ * 分页加载事项（收件箱 / 时间轴用）。
+ * - 缓存键不含 offset：useInfiniteQuery 自身按 pageParam 管理多页；
+ *   换筛选条件（queryKey 变）会自动回到第 1 页。
+ * - 用法：const items = data?.pages.flatMap((p) => p.items) ?? []
+ */
+export function useInfiniteItems(query: Partial<ItemQuery> = {}) {
+  const merged = { ...DEFAULT_QUERY, ...query, limit: PAGE_SIZE }
+  return useInfiniteQuery({
+    queryKey: queryKeys.items(merged),
+    queryFn: ({ pageParam }) => ipc.item.list({ ...merged, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.hasMore ? last.offset + last.limit : undefined)
   })
 }
 

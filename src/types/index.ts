@@ -53,6 +53,27 @@ export interface ItemQuery {
   keyword: string
   done: ItemDoneFilter
   archived: boolean
+  /** 优先于 archived 布尔；空则回退 archived。active|archived|all */
+  archiveScope?: 'active' | 'archived' | 'all' | ''
+  /** default|created|due|done */
+  sortBy?: 'default' | 'created' | 'due' | 'done'
+  /** 分页大小；0 表示不限制。最大 200（后端兜底） */
+  limit?: number
+  /** 分页偏移 */
+  offset?: number
+  /** 截止日起始（含），ISO 或 YYYY-MM-DD */
+  dueFrom?: string
+  /** 截止日结束（含），ISO 或 YYYY-MM-DD */
+  dueTo?: string
+}
+
+/** item.list 分页结果。与后端 ItemListResultDto 对齐。 */
+export interface ItemListResult {
+  items: Item[]
+  total: number
+  limit: number
+  offset: number
+  hasMore: boolean
 }
 
 export interface CategoryDetail {

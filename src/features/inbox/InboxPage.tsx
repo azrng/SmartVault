@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select'
 import { ItemCard } from '@/components/business/ItemCard'
 import { InboxFilterBar, type InboxTab } from '@/components/business/InboxFilterBar'
-import { useItems, useBatchItems } from '@/lib/query/items'
+import { useInfiniteItems, useBatchItems } from '@/lib/query/items'
 import { useTags } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
 import { toast } from '@/stores/toastStore'
@@ -67,7 +67,17 @@ export function InboxPage() {
     tagId,
     categoryId
   }
-  const { data: items = [], isLoading, isError, refetch } = useItems(query)
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  } = useInfiniteItems(query)
+  const items = data?.pages.flatMap((p) => p.items) ?? []
+  const total = data?.pages[0]?.total ?? 0
   const groups = groupByDay(items)
 
   const runBatch = (action: string, extra?: { quadrant?: string; tagIds?: string[] }) => {
@@ -226,6 +236,21 @@ export function InboxPage() {
               </div>
             </section>
           ))}
+          {hasNextPage ? (
+            <div className="flex flex-col items-center gap-1 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? '加载中…' : '加载更多'}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                已加载 {items.length} / 共 {total} 项
+              </span>
+            </div>
+          ) : null}
         </div>
       )}
     </PageContainer>

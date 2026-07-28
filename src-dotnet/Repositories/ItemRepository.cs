@@ -7,72 +7,53 @@ namespace SmartVault.Sidecar.Repositories;
 /// <summary>事项表数据访问：查询、写入与关联标签/分类。</summary>
 public sealed class ItemRepository
 {
-    /// <summary>按条件列出事项（时间倒序）。筛选逻辑与前端 mock listItems 对齐。</summary>
-    public List<ItemDto> List(ItemListQuery query)
+    /// <summary>
+    /// 按条件列出事项，支持分页与多种排序。
+    /// Limit&gt;0 时分页（单页最大 200）；Limit=0 表示不限制（导出等场景）。
+    /// </summary>
+    public ItemListResultDto List(ItemListQuery query)
     {
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.CommandText = "SELECT * FROM items WHERE 1=1";
+        var where = new List<string> { "1=1" };
+        var parameters = new List<(string Name, object Value)>();
 
-        void Add(string clause)
+        void Add(string clause, string? name = null, object? value = null)
         {
-            cmd.CommandText += " AND " + clause;
+            where.Add(clause);
+            if (name != null && value != null) parameters.Add((name, value));
         }
-        void Param(string name, object value)
+
+        ApplyFilters(query, Add);
+
+        var whereSql = string.Join(" AND ", where);
+        var orderSql = BuildOrderBy(query.SortBy);
+
+        // total
+        int total;
+        using (var countCmd = Database.Connection.CreateCommand())
+        {
+            countCmd.CommandText = $"SELECT COUNT(*) FROM items WHERE {whereSql}";
+            foreach (var (name, value) in parameters)
+            {
+                countCmd.Parameters.AddWithValue(name, value);
+            }
+            total = System.Convert.ToInt32(countCmd.ExecuteScalar());
+        }
+
+        var limit = query.Limit <= 0 ? 0 : Math.Min(query.Limit, 200);
+        var offset = Math.Max(0, query.Offset);
+
+        using var cmd = Database.Connection.CreateCommand();
+        cmd.CommandText = $"SELECT * FROM items WHERE {whereSql} {orderSql}";
+        if (limit > 0)
+        {
+            cmd.CommandText += " LIMIT $limit OFFSET $offset";
+            cmd.Parameters.AddWithValue("$limit", limit);
+            cmd.Parameters.AddWithValue("$offset", offset);
+        }
+        foreach (var (name, value) in parameters)
         {
             cmd.Parameters.AddWithValue(name, value);
         }
-
-        if (query.Archived)
-        {
-            Add("archived_at IS NOT NULL");
-        }
-        else
-        {
-            Add("archived_at IS NULL");
-        }
-
-        if (query.Kind is "note" or "todo")
-        {
-            Add("kind = $kind");
-            Param("$kind", query.Kind);
-        }
-
-        if (query.Quadrant is "q1" or "q2" or "q3" or "q4")
-        {
-            Add("quadrant = $q");
-            Param("$q", query.Quadrant);
-        }
-
-        if (!string.IsNullOrEmpty(query.CategoryId) && query.CategoryId != "all")
-        {
-            Add("EXISTS (SELECT 1 FROM item_categories ic WHERE ic.item_id = items.id AND ic.category_id = $cat)");
-            Param("$cat", query.CategoryId);
-        }
-
-        if (!string.IsNullOrEmpty(query.TagId) && query.TagId != "all")
-        {
-            Add("EXISTS (SELECT 1 FROM item_tags it WHERE it.item_id = items.id AND it.tag_id = $tag)");
-            Param("$tag", query.TagId);
-        }
-
-        var keyword = query.Keyword?.Trim() ?? string.Empty;
-        if (keyword.Length > 0)
-        {
-            Add("content LIKE $kw");
-            Param("$kw", $"%{keyword}%");
-        }
-
-        if (query.Done == "open")
-        {
-            Add("done_at IS NULL");
-        }
-        else if (query.Done == "done")
-        {
-            Add("done_at IS NOT NULL");
-        }
-
-        // 置顶优先，再按象限内 sort_order，最后创建时间倒序
-        cmd.CommandText += " ORDER BY CASE WHEN pinned_at IS NULL THEN 1 ELSE 0 END, pinned_at DESC, sort_order ASC, created_at DESC";
 
         var items = new List<ItemDto>();
         using (var reader = cmd.ExecuteReader())
@@ -82,12 +63,133 @@ public sealed class ItemRepository
                 items.Add(ReadItemBase(reader));
             }
         }
-        // 读取者已关闭，再装载关联（共享连接上不能嵌套 DataReader）
         foreach (var item in items)
         {
             AttachLinks(item);
         }
-        return items;
+
+        return new ItemListResultDto
+        {
+            Items = items,
+            Total = total,
+            Limit = limit,
+            Offset = offset,
+            HasMore = limit > 0 && offset + items.Count < total
+        };
+    }
+
+    /// <summary>仅取 items 列表（兼容内部调用）。</summary>
+    public List<ItemDto> ListAll(ItemListQuery query)
+    {
+        query.Limit = 0;
+        query.Offset = 0;
+        return List(query).Items;
+    }
+
+    private static void ApplyFilters(
+        ItemListQuery query,
+        Action<string, string?, object?> add)
+    {
+        var scope = (query.ArchiveScope ?? string.Empty).Trim().ToLowerInvariant();
+        if (scope is "all")
+        {
+            // 不限制归档
+        }
+        else if (scope is "archived" || (string.IsNullOrEmpty(scope) && query.Archived))
+        {
+            add("archived_at IS NOT NULL", null, null);
+        }
+        else
+        {
+            add("archived_at IS NULL", null, null);
+        }
+
+        if (query.Kind is "note" or "todo")
+        {
+            add("kind = $kind", "$kind", query.Kind);
+        }
+
+        if (query.Quadrant is "q1" or "q2" or "q3" or "q4")
+        {
+            add("quadrant = $q", "$q", query.Quadrant);
+        }
+
+        if (!string.IsNullOrEmpty(query.CategoryId) && query.CategoryId != "all")
+        {
+            add(
+                "EXISTS (SELECT 1 FROM item_categories ic WHERE ic.item_id = items.id AND ic.category_id = $cat)",
+                "$cat",
+                query.CategoryId);
+        }
+
+        if (!string.IsNullOrEmpty(query.TagId) && query.TagId != "all")
+        {
+            add(
+                "EXISTS (SELECT 1 FROM item_tags it WHERE it.item_id = items.id AND it.tag_id = $tag)",
+                "$tag",
+                query.TagId);
+        }
+
+        var keyword = query.Keyword?.Trim() ?? string.Empty;
+        if (keyword.Length > 0)
+        {
+            add("content LIKE $kw", "$kw", $"%{keyword}%");
+        }
+
+        if (query.Done == "open")
+        {
+            add("done_at IS NULL", null, null);
+        }
+        else if (query.Done == "done")
+        {
+            add("done_at IS NOT NULL", null, null);
+        }
+
+        // 时间轴「按截止 / 按完成」时排除空值
+        var sort = (query.SortBy ?? "default").Trim().ToLowerInvariant();
+        if (sort == "due")
+        {
+            add("due_at IS NOT NULL", null, null);
+        }
+        else if (sort == "done")
+        {
+            add("done_at IS NOT NULL", null, null);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.DueFrom))
+        {
+            add("due_at IS NOT NULL AND due_at >= $dueFrom", "$dueFrom", NormalizeBound(query.DueFrom, endOfDay: false));
+        }
+        if (!string.IsNullOrWhiteSpace(query.DueTo))
+        {
+            add("due_at IS NOT NULL AND due_at <= $dueTo", "$dueTo", NormalizeBound(query.DueTo, endOfDay: true));
+        }
+    }
+
+    private static string BuildOrderBy(string? sortBy)
+    {
+        return (sortBy ?? "default").Trim().ToLowerInvariant() switch
+        {
+            "created" => "ORDER BY created_at DESC",
+            "due" => "ORDER BY due_at DESC",
+            "done" => "ORDER BY done_at DESC",
+            _ => "ORDER BY CASE WHEN pinned_at IS NULL THEN 1 ELSE 0 END, pinned_at DESC, sort_order ASC, created_at DESC"
+        };
+    }
+
+    private static string NormalizeBound(string raw, bool endOfDay)
+    {
+        if (DateTime.TryParse(raw, out var dt))
+        {
+            if (raw.Length <= 10)
+            {
+                dt = endOfDay
+                    ? new DateTime(dt.Year, dt.Month, dt.Day, 23, 59, 59, DateTimeKind.Local)
+                    : new DateTime(dt.Year, dt.Month, dt.Day, 0, 0, 0, DateTimeKind.Local);
+            }
+            return dt.ToUniversalTime().ToString("o");
+        }
+        return raw;
     }
 
     /// <summary>按主键查找事项；不存在返回 null。</summary>

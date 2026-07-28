@@ -14,8 +14,8 @@ public sealed class ItemService
         _items = items;
     }
 
-    /// <summary>按条件列出事项（含筛选与排序）。</summary>
-    public List<ItemDto> List(ItemListQuery query) => _items.List(query);
+    /// <summary>按条件列出事项（含筛选、排序与分页）。</summary>
+    public ItemListResultDto List(ItemListQuery query) => _items.List(query);
 
     /// <summary>创建事项；内容不能为空，todo 可带象限、提醒与重复规则。</summary>
     public ItemDto Create(CreateItemRequest request)

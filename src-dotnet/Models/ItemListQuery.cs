@@ -1,6 +1,10 @@
 namespace SmartVault.Sidecar.Models;
 
-/// <summary>item.list 查询参数。kind/quadrant/done 用字符串以兼容 "all"。</summary>
+/// <summary>
+/// item.list 查询参数。
+/// kind/quadrant/done 用字符串以兼容 "all"。
+/// Limit&gt;0 时分页；ArchiveScope 控制归档范围。
+/// </summary>
 public sealed class ItemListQuery
 {
     public string Kind { get; set; } = "all"; // all | note | todo
@@ -9,5 +13,18 @@ public sealed class ItemListQuery
     public string TagId { get; set; } = "all";
     public string Keyword { get; set; } = string.Empty;
     public string Done { get; set; } = "all"; // all | open | done
+    /// <summary>兼容旧字段：true=仅归档，false=仅未归档。当 ArchiveScope 有值时优先生效。</summary>
     public bool Archived { get; set; } = false;
+    /// <summary>active | archived | all。空则回退 Archived 布尔。</summary>
+    public string ArchiveScope { get; set; } = string.Empty;
+    /// <summary>default | created | due | done</summary>
+    public string SortBy { get; set; } = "default";
+    /// <summary>分页大小；0 表示不限制（调用方应自行约束）。最大 200。</summary>
+    public int Limit { get; set; } = 0;
+    /// <summary>分页偏移。</summary>
+    public int Offset { get; set; } = 0;
+    /// <summary>截止日起始（含），ISO 或 YYYY-MM-DD。</summary>
+    public string? DueFrom { get; set; }
+    /// <summary>截止日结束（含），ISO 或 YYYY-MM-DD。</summary>
+    public string? DueTo { get; set; }
 }

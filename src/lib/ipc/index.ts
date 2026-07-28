@@ -5,6 +5,7 @@ import type {
   CategoryDetail,
   ImportResult,
   Item,
+  ItemListResult,
   ItemQuery,
   Quadrant,
   StatsSummary,
@@ -39,7 +40,7 @@ export interface CreateItemPayload {
 
 export const ipc = {
   item: {
-    list: (query: ItemQuery): Promise<Item[]> => call('item.list', query) as Promise<Item[]>,
+    list: (query: ItemQuery): Promise<ItemListResult> => call('item.list', query) as Promise<ItemListResult>,
     create: (payload: CreateItemPayload): Promise<Item> => call('item.create', payload) as Promise<Item>,
     update: (
       id: string,

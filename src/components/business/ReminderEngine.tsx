@@ -11,7 +11,7 @@ const CHECK_INTERVAL = 10 * 60 * 1000
 
 export function ReminderEngine() {
   const enabled = useSettingsStore((s) => s.notificationsEnabled)
-  const { data: items = [] } = useItems({ kind: 'todo', done: 'open', archived: false })
+  const { items = [] } = useItems({ kind: 'todo', done: 'open', archived: false })
   const lastKey = useRef<string>('')
 
   useEffect(() => {
