@@ -1,0 +1,155 @@
+# 我的任务（MyTask）
+
+一个面向 PC 桌面端的个人任务工具：随手记录想法、一键转为待办、按「重要 / 紧急」四象限排程、用标签和分类把跨象限的同一主题事项串起来，并在到点时通过 Windows 通知提醒。
+
+> 技术栈：Electron（渲染层 React + TypeScript + Vite + Tailwind + Radix）+ .NET 8 自包含 sidecar + SQLite，进程间走 stdin/stdout JSON-RPC。
+
+---
+
+## 核心特性
+
+- **统一事项模型**：记录（note）与待办（todo）是同一实体的两种状态，可随时互转。
+- **四象限看板**：拖拽即可在「重要紧急 / 重要不紧急 / 紧急不重要 / 不重要不紧急」之间切换；拖普通记录进象限会自动转为待办。
+- **今日视图**：聚合今天到期与已逾期的待办。
+- **标签 + 分类（事件）**：给事项打标签、纳入分类；点击分类即聚合该主题下全部记录与待办，并可按标签二次筛选。
+- **快速记录**：系统级全局快捷键 `Ctrl+K` 任意应用前置时唤起记录框。
+- **精确提醒**：按任务设置「是否提醒 + 提前量」，到点发 Windows 原生通知。
+- **Windows 通知**：今日 / 逾期待办汇总提醒（可在设置中开关）。
+- **亮 / 暗主题**、**归档**、本地全文搜索。
+- **数据持久化**于本地 SQLite，关闭重开不丢。
+
+---
+
+## 架构
+
+```text
+┌─────────────────────────────┐   window.ipc    ┌──────────────────────┐  stdio   ┌──────────────────┐
+│ 渲染进程（React + Vite）     │ ──────────────▶ │ Electron 主进程       │ JSON-RPC │ .NET sidecar     │
+│ 页面 / 交互 / 表单 / 拖拽    │  (preload 桥)   │ 拉起子进程 / 通知     │ ◀──────▶ │ Handlers→Service │
+└─────────────────────────────┘                 │ 全局快捷键 / 提醒调度 │          │ →Repository→SQLite│
+                                                └──────────────────────┘          └──────────────────┘
+```
+
+- 渲染层不直接访问数据库，所有数据经 .NET sidecar 提供。
+- stdout 仅承载 JSON-RPC 协议，诊断日志走 stderr，stdin/stdout 强制 UTF-8。
+- 分层：`IPC Handler → Service → Repository → SQLite`（详见 `backend-AGENTS.md`）。
+
+---
+
+## 前置要求
+
+- [Node.js](https://nodejs.org/) 18+（开发使用 24）
+- [.NET 8 SDK](https://dotnet.microsoft.com/download)（构建 sidecar）
+
+---
+
+## 快速开始
+
+```bash
+# 1. 安装前端依赖
+npm install
+
+# 2. 构建后端 sidecar（dev 会运行其 Debug 产物，首次必做）
+dotnet build src-dotnet
+
+# 3. 启动开发（Electron + Vite HMR + 自动拉起 sidecar）
+npm run dev
+```
+
+应用窗口弹出后，数据落在 `%LOCALAPPDATA%\MyTask\mytask.db`（首次启动自动建表并写入示例数据）。
+
+---
+
+## 常用脚本
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm run dev` | 启动开发模式（Electron + HMR + sidecar） |
+| `npm run typecheck` | TypeScript 类型检查（web + node） |
+| `npm run test` | 运行单元测试（Vitest） |
+| `npm run build` | 构建渲染层与主/preload（electron-vite，输出 `out/`） |
+| `npm run build:sidecar` | 发布自包含 sidecar（`dotnet publish -r win-x64 --self-contained`） |
+| `npm run gen:icon` | 由 `build/icon.svg` 生成 1024 图标 PNG（需 sharp） |
+| `npm run dist` | 一键打包 Windows 安装包（sidecar + 前端 + electron-builder） |
+
+---
+
+## 打包安装包
+
+```bash
+npm run dist
+```
+
+产出：`release/dist/MyTask-<version>-x64-setup.exe`（NSIS 安装包，未签名）。
+
+**国内网络**：`scripts/dist.mjs` 已默认将 electron 与 electron-builder 二进制下载指向 npmmirror 镜像，规避 GitHub releases 超时；如非国内或已设置同名环境变量则不覆盖。
+
+**Windows 首次打包的符号链接坑**：electron-builder 解压 `winCodeSign` 时含 macOS 符号链接，非管理员 / 未开启「开发者模式」的 Windows 会因无符号链接权限失败。任选其一：
+- 以**管理员身份**运行 `npm run dist`；
+- 或在 Windows 设置中开启**开发者模式**；
+- 或一次性把已解压内容放入缓存 `%LOCALAPPDATA%\electron-builder\Cache\winCodeSign\winCodeSign-2.6.0\`（之后构建自动跳过）。
+
+---
+
+## 快捷键
+
+| 快捷键 | 作用 |
+| --- | --- |
+| `Ctrl + K` | 系统级全局唤起快速记录框（任意应用前置时可用） |
+| `Esc` | 关闭弹窗 |
+
+> `Ctrl+K` 为系统级拦截，如与其他软件冲突，可在 `main/index.ts` 修改 `accelerator`。
+
+---
+
+## 项目结构
+
+```text
+MyTask/
+├─ src/                # 渲染层（React + TS）
+│  ├─ features/        #   inbox / matrix / today / categories / settings 页面
+│  ├─ components/      #   ui（基础组件）/ layout / business
+│  ├─ lib/             #   ipc（调用层）/ query（TanStack）/ utils
+│  ├─ stores/          #   Zustand（UI / 主题 / 设置 / toast）
+│  ├─ schemas/         #   Zod 契约
+│  └─ types/           #   类型
+├─ main/               # Electron 主进程（窗口 / sidecar 拉起 / 通知 / 快捷键 / 提醒调度）
+├─ preload/            # contextBridge 暴露 window.ipc
+├─ src-dotnet/         # .NET sidecar
+│  ├─ Handlers/ Services/ Repositories/ Db/ Models/ JsonRpc/ Errors/
+│  └─ Program.cs       # stdin/stdout JSON-RPC 主循环
+├─ build/              # 图标源与 PNG
+├─ scripts/            # dist.mjs（镜像）/ gen-icon.mjs
+├─ doc/                # requirement.md（需求）/ design/设计文档.md（设计基准）
+├─ design-system.yaml  # 设计 token 与 UI 规范（唯一事实来源）
+└─ AGENTS.md           # 协作规范（含 frontend/backend/doc/infra 子规则）
+```
+
+---
+
+## 开发流程
+
+项目采用四阶段门控（详见 `AGENTS.md`）：
+
+```text
+阶段 0 设计文档  →  阶段 1 前端实现  →  阶段 2 Electron/.NET 实现  →  阶段 3 联调与交付
+```
+
+- `doc/requirement.md`：业务需求基准。
+- `doc/design/设计文档.md`：架构 / 功能 / 界面原型 / 交互 / 各阶段实现记录。
+- `TASK.md`：活动任务与最近完成记录。
+
+---
+
+## 数据与隐私
+
+- 所有数据本地存储于 `%LOCALAPPDATA%\MyTask\mytask.db`，不联网上传。
+- 清除数据：删除该文件即可（下次启动自动重建并写入示例）。
+
+---
+
+## 已知事项 / 后续
+
+- 安装包未签名（个人使用可接受；正式分发需配置代码签名）。
+- 精确提醒在**应用运行时**触发；关闭应用不会响（未接入 OS 任务计划）。
+- `Ctrl+K` 为系统级全局快捷键，可按需改为自定义键。
