@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, shell } from 'electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { loadAppConfig, resolveDataDir, saveAppConfig } from './config'
+import { loadAppConfig, migrateDataDirectory, resolveDataDir, saveAppConfig } from './config'
 import { sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
 import { setupUpdater } from './updater'
@@ -192,14 +192,43 @@ ipcMain.handle('app:getConfig', () => {
 ipcMain.handle(
   'app:setConfig',
   (_event, patch: { globalShortcut?: string; dataDir?: string }) => {
-    const next = saveAppConfig(patch)
-    if (patch.globalShortcut) {
-      const ok = registerCaptureShortcut(patch.globalShortcut)
-      if (!ok) {
-        return { ...next, resolvedDataDir: resolveDataDir(next), shortcutOk: false }
+    const prev = loadAppConfig()
+    const prevDir = resolveDataDir(prev)
+    let migrate:
+      | ReturnType<typeof migrateDataDirectory>
+      | undefined
+
+    // 数据目录变更：先停 sidecar 释放 DB 锁，再复制库文件，最后写配置
+    if (patch.dataDir !== undefined) {
+      const nextDir =
+        patch.dataDir.trim() === ''
+          ? resolveDataDir({ ...prev, dataDir: '' })
+          : patch.dataDir.trim()
+      try {
+        sidecar.stop()
+        migrate = migrateDataDirectory(prevDir, nextDir)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return {
+          ...prev,
+          resolvedDataDir: prevDir,
+          shortcutOk: true,
+          migrateError: message
+        }
       }
     }
-    return { ...next, resolvedDataDir: resolveDataDir(next), shortcutOk: true }
+
+    const next = saveAppConfig(patch)
+    let shortcutOk = true
+    if (patch.globalShortcut) {
+      shortcutOk = registerCaptureShortcut(patch.globalShortcut)
+    }
+    return {
+      ...next,
+      resolvedDataDir: resolveDataDir(next),
+      shortcutOk,
+      migrate
+    }
   }
 )
 

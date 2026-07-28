@@ -273,22 +273,36 @@ export function SettingsPage() {
               variant="outline"
               onClick={() => {
                 void window.ipc.setAppConfig({ dataDir: dataDirDraft }).then((c) => {
+                  if (c.migrateError) {
+                    toast.error('迁移失败', c.migrateError)
+                    return
+                  }
                   setAppConfig(c)
-                  toast.success('已保存，将重启应用以生效')
+                  toast.success(
+                    '数据目录已更新',
+                    c.migrate?.message || '将重启以加载新目录'
+                  )
                   void window.ipc.relaunchApp()
                 })
               }}
             >
-              保存并重启
+              保存并迁移重启
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => {
                 void window.ipc.setAppConfig({ dataDir: '' }).then((c) => {
+                  if (c.migrateError) {
+                    toast.error('迁移失败', c.migrateError)
+                    return
+                  }
                   setAppConfig(c)
                   setDataDirDraft(c.resolvedDataDir)
-                  toast.success('已恢复默认目录，将重启')
+                  toast.success(
+                    '已恢复默认目录',
+                    c.migrate?.message || '将重启以加载默认目录'
+                  )
                   void window.ipc.relaunchApp()
                 })
               }}
@@ -297,7 +311,7 @@ export function SettingsPage() {
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            修改后需重启；请先备份。当前：{appConfig?.resolvedDataDir || '…'}
+            保存时会自动把现有数据库复制到新目录（目标若已有库会先备份为 .bak）。完成后自动重启。
           </p>
         </div>
       </section>

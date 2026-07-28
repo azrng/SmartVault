@@ -11,12 +11,23 @@ export type UpdateStatus =
   | { state: 'downloaded'; version: string }
   | { state: 'error'; message: string }
 
+export interface MigrateDataDirResult {
+  migrated: boolean
+  fromDir: string
+  toDir: string
+  copied: string[]
+  backedUp: string[]
+  message: string
+}
+
 export interface AppConfigDto {
   globalShortcut: string
   dataDir: string
   resolvedDataDir: string
   currentShortcut?: string
   shortcutOk?: boolean
+  migrate?: MigrateDataDirResult
+  migrateError?: string
 }
 
 declare global {
