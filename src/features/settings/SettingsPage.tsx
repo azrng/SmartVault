@@ -311,7 +311,8 @@ export function SettingsPage() {
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            保存时会自动把现有数据库复制到新目录（目标若已有库会先备份为 .bak）。完成后自动重启。
+            当前：{appConfig?.resolvedDataDir || '…'}。保存时会自动把现有数据库复制到新目录（目标若已有库会先备份为
+            .bak），完成后自动重启。
           </p>
         </div>
       </section>
