@@ -7,7 +7,7 @@ const isDev = Boolean(process.env['ELECTRON_RENDERER_URL'])
 const root = resolve(__dirname, '..', '..')
 
 // Windows 原生通知归属标识（影响 toast 显示归属）
-app.setAppUserModelId('com.mytask.app')
+app.setAppUserModelId('com.smartvault.app')
 
 let mainWindow: BrowserWindow | null = null
 
@@ -15,7 +15,7 @@ let mainWindow: BrowserWindow | null = null
 ipcMain.handle('notify', (_event, payload: { title?: string; body?: string }) => {
   if (!Notification.isSupported()) return false
   const notification = new Notification({
-    title: payload?.title ?? '我的任务',
+    title: payload?.title ?? '智匣',
     body: payload?.body ?? ''
   })
   notification.on('click', () => {

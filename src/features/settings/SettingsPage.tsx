@@ -13,6 +13,7 @@ import { isIpcError } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useThemeStore } from '@/stores/themeStore'
+import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils/cn'
 import type { Tag } from '@/types'
 
@@ -132,6 +133,17 @@ export function SettingsPage() {
         <p className="text-xs text-muted-foreground">
           应用启动及每 10 分钟检查今日与逾期待办，通过 Windows 通知中心提醒。
         </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold text-foreground">关于</h2>
+        <div className="rounded-md border border-border bg-card p-3">
+          <div className="text-base font-semibold text-foreground">
+            {BRAND.nameZh}
+            <span className="ml-2 text-sm font-normal text-muted-foreground">{BRAND.nameEn}</span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">{BRAND.slogan}</p>
+        </div>
       </section>
 
       <section className="space-y-3">

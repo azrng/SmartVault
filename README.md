@@ -1,6 +1,8 @@
-# 我的任务（MyTask）
+# 智匣（SmartVault）
 
-一个面向 PC 桌面端的个人任务工具：随手记录想法、一键转为待办、按「重要 / 紧急」四象限排程、用标签和分类把跨象限的同一主题事项串起来，并在到点时通过 Windows 通知提醒。
+> **智匣 —— 把念头收好，让事情发生。**
+
+面向 PC 桌面端的个人任务工具：随手记录想法、一键转为待办、按「重要 / 紧急」四象限排程、用标签和分类把跨象限的同一主题事项串起来，并在到点时通过 Windows 通知提醒。
 
 > 技术栈：Electron（渲染层 React + TypeScript + Vite + Tailwind + Radix）+ .NET 8 自包含 sidecar + SQLite，进程间走 stdin/stdout JSON-RPC。
 
@@ -80,7 +82,7 @@ npm run dev
 npm run dist
 ```
 
-产出：`release/dist/MyTask-<version>-x64-setup.exe`（NSIS 安装包，未签名）。
+产出：`release/dist/SmartVault-<version>-x64-setup.exe`（NSIS 安装包，未签名）。
 
 **国内网络**：`scripts/dist.mjs` 已默认将 electron 与 electron-builder 二进制下载指向 npmmirror 镜像，规避 GitHub releases 超时；如非国内或已设置同名环境变量则不覆盖。
 

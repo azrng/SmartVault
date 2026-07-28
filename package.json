@@ -1,7 +1,7 @@
 {
-  "name": "mytask",
+  "name": "smartvault",
   "version": "0.1.0",
-  "description": "个人任务工具 - 桌面端",
+  "description": "智匣（SmartVault）—— 把念头收好，让事情发生。",
   "private": true,
   "author": "",
   "main": "out/main/index.js",
@@ -17,8 +17,8 @@
     "test:watch": "vitest"
   },
   "build": {
-    "appId": "com.mytask.app",
-    "productName": "我的任务",
+    "appId": "com.smartvault.app",
+    "productName": "智匣",
     "directories": {
       "output": "release/dist"
     },
@@ -40,7 +40,7 @@
         "nsis"
       ],
       "icon": "build/icon.png",
-      "artifactName": "MyTask-${version}-${arch}-setup.exe"
+      "artifactName": "SmartVault-${version}-${arch}-setup.exe"
     },
     "nsis": {
       "oneClick": false,

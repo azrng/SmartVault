@@ -23,7 +23,7 @@ export function startReminderScheduler(getWindow: () => BrowserWindow | null): v
       const items = (await sidecar.invoke('item.listDueReminders')) as DueItem[] | null
       if (!items || items.length === 0) return
       for (const item of items) {
-        const notification = new Notification({ title: '待办提醒', body: item.content })
+        const notification = new Notification({ title: '智匣 · 待办提醒', body: item.content })
         notification.on('click', () => {
           const win = getWindow()
           if (win) {

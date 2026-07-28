@@ -3,6 +3,7 @@ import { Inbox, LayoutGrid, FolderKanban, Settings, Plus, Sun, Moon } from 'luci
 import { useCategories } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
 import { useThemeStore } from '@/stores/themeStore'
+import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils/cn'
 
 const NAV = [
@@ -21,13 +22,18 @@ export function SidebarNav() {
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-card">
-      <div className="flex h-14 items-center justify-between px-4">
-        <span className="text-base font-semibold text-foreground">我的任务</span>
+      <div className="flex h-14 items-center justify-between gap-2 px-4">
+        <div className="min-w-0">
+          <div className="text-base font-semibold leading-tight text-foreground">{BRAND.nameZh}</div>
+          <div className="truncate text-[11px] leading-tight text-muted-foreground" title={BRAND.slogan}>
+            {BRAND.tagline}
+          </div>
+        </div>
         <button
           type="button"
           onClick={toggleTheme}
           title="切换亮 / 暗主题"
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
