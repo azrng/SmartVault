@@ -19,7 +19,9 @@ public sealed class DataHandler
         object? result = method switch
         {
             "data.export" => _service.Export(),
+            "data.exportZip" => _service.ExportZip(),
             "data.import" => Import(p),
+            "data.importZip" => ImportZip(p),
             "stats.summary" => _service.GetStats(),
             _ => throw new DomainException("method_not_found", $"未知方法: {method}")
         };
@@ -34,5 +36,15 @@ public sealed class DataHandler
             throw new DomainException("invalid_params", "目前仅支持 mode=replace 全量覆盖导入");
         }
         return _service.ImportReplace(req.Backup);
+    }
+
+    private ImportResultDto ImportZip(JsonElement? p)
+    {
+        var req = HandlerParams.Parse<ImportZipRequest>(p);
+        if (!string.Equals(req.Mode, "replace", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new DomainException("invalid_params", "目前仅支持 mode=replace 全量覆盖导入");
+        }
+        return _service.ImportFromZip(req.Base64);
     }
 }

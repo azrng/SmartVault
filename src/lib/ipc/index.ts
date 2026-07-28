@@ -1,5 +1,6 @@
 import type {
   BackupFile,
+  BackupZipPackage,
   Category,
   CategoryDetail,
   ImportResult,
@@ -87,8 +88,11 @@ export const ipc = {
   },
   data: {
     export: (): Promise<BackupFile> => call('data.export') as Promise<BackupFile>,
+    exportZip: (): Promise<BackupZipPackage> => call('data.exportZip') as Promise<BackupZipPackage>,
     importReplace: (backup: BackupFile): Promise<ImportResult> =>
-      call('data.import', { mode: 'replace', backup }) as Promise<ImportResult>
+      call('data.import', { mode: 'replace', backup }) as Promise<ImportResult>,
+    importZipReplace: (base64: string): Promise<ImportResult> =>
+      call('data.importZip', { mode: 'replace', base64 }) as Promise<ImportResult>
   },
   stats: {
     summary: (): Promise<StatsSummary> => call('stats.summary') as Promise<StatsSummary>

@@ -32,5 +32,12 @@ contextBridge.exposeInMainWorld('ipc', {
     filters?: { name: string; extensions: string[] }[]
   }) => ipcRenderer.invoke('dialog:saveText', payload) as Promise<string | null>,
   openTextFile: (payload?: { filters?: { name: string; extensions: string[] }[] }) =>
-    ipcRenderer.invoke('dialog:openText', payload) as Promise<{ filePath: string; content: string } | null>
+    ipcRenderer.invoke('dialog:openText', payload) as Promise<{ filePath: string; content: string } | null>,
+  saveBase64File: (payload: {
+    defaultPath?: string
+    base64: string
+    filters?: { name: string; extensions: string[] }[]
+  }) => ipcRenderer.invoke('dialog:saveBase64', payload) as Promise<string | null>,
+  openBase64File: (payload?: { filters?: { name: string; extensions: string[] }[] }) =>
+    ipcRenderer.invoke('dialog:openBase64', payload) as Promise<{ filePath: string; base64: string } | null>
 })

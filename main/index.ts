@@ -65,6 +65,42 @@ ipcMain.handle(
   }
 )
 
+/** 保存二进制文件（base64 → 磁盘），用于 ZIP 备份 */
+ipcMain.handle(
+  'dialog:saveBase64',
+  async (
+    _event,
+    payload: {
+      defaultPath?: string
+      base64: string
+      filters?: { name: string; extensions: string[] }[]
+    }
+  ) => {
+    const result = await dialog.showSaveDialog({
+      defaultPath: payload.defaultPath,
+      filters: payload.filters ?? [{ name: 'ZIP', extensions: ['zip'] }]
+    })
+    if (result.canceled || !result.filePath) return null
+    await writeFile(result.filePath, Buffer.from(payload.base64, 'base64'))
+    return result.filePath
+  }
+)
+
+/** 打开并读取二进制文件 → base64 */
+ipcMain.handle(
+  'dialog:openBase64',
+  async (_event, payload?: { filters?: { name: string; extensions: string[] }[] }) => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: payload?.filters ?? [{ name: 'ZIP', extensions: ['zip'] }]
+    })
+    if (result.canceled || result.filePaths.length === 0) return null
+    const filePath = result.filePaths[0]
+    const buf = await readFile(filePath)
+    return { filePath, base64: buf.toString('base64') }
+  }
+)
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1280,

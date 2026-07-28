@@ -30,6 +30,14 @@ declare global {
       openTextFile: (payload?: {
         filters?: { name: string; extensions: string[] }[]
       }) => Promise<{ filePath: string; content: string } | null>
+      saveBase64File: (payload: {
+        defaultPath?: string
+        base64: string
+        filters?: { name: string; extensions: string[] }[]
+      }) => Promise<string | null>
+      openBase64File: (payload?: {
+        filters?: { name: string; extensions: string[] }[]
+      }) => Promise<{ filePath: string; base64: string } | null>
     }
   }
 }

@@ -57,7 +57,7 @@ export interface CategoryDetail {
   tags: Tag[]
 }
 
-/** 单文件备份格式 */
+/** 逻辑备份内容（ZIP 内各 JSON 汇总） */
 export interface BackupFile {
   format: 'smartvault-backup' | string
   version: number
@@ -65,6 +65,16 @@ export interface BackupFile {
   tags: Tag[]
   categories: Category[]
   items: Item[]
+}
+
+/** data.exportZip 返回：ZIP 的 base64 与计数 */
+export interface BackupZipPackage {
+  fileName: string
+  mimeType: string
+  base64: string
+  tagCount: number
+  categoryCount: number
+  itemCount: number
 }
 
 export interface ImportResult {
