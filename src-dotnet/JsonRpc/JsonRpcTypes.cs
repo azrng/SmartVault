@@ -2,7 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace MyTask.Sidecar.JsonRpc;
+namespace SmartVault.Sidecar.JsonRpc;
 
 /// <summary>JSON-RPC 请求（每行一个 JSON 对象）。</summary>
 public sealed class JsonRpcRequest

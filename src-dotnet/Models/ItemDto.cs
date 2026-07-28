@@ -1,4 +1,4 @@
-namespace MyTask.Sidecar.Models;
+namespace SmartVault.Sidecar.Models;
 
 public enum ItemKind
 {

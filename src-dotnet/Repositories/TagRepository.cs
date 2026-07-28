@@ -1,8 +1,8 @@
 using Microsoft.Data.Sqlite;
-using MyTask.Sidecar.Db;
-using MyTask.Sidecar.Models;
+using SmartVault.Sidecar.Db;
+using SmartVault.Sidecar.Models;
 
-namespace MyTask.Sidecar.Repositories;
+namespace SmartVault.Sidecar.Repositories;
 
 public sealed class TagRepository
 {

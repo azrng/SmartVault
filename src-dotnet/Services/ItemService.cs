@@ -1,8 +1,8 @@
-using MyTask.Sidecar.Errors;
-using MyTask.Sidecar.Models;
-using MyTask.Sidecar.Repositories;
+using SmartVault.Sidecar.Errors;
+using SmartVault.Sidecar.Models;
+using SmartVault.Sidecar.Repositories;
 
-namespace MyTask.Sidecar.Services;
+namespace SmartVault.Sidecar.Services;
 
 public sealed class ItemService
 {

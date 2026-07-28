@@ -1,8 +1,8 @@
 using System.Text.Json;
-using MyTask.Sidecar.Errors;
-using MyTask.Sidecar.Handlers;
+using SmartVault.Sidecar.Errors;
+using SmartVault.Sidecar.Handlers;
 
-namespace MyTask.Sidecar.JsonRpc;
+namespace SmartVault.Sidecar.JsonRpc;
 
 /// <summary>按方法前缀路由到对应域 handler。</summary>
 public sealed class Dispatcher

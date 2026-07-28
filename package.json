@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "build:sidecar": "dotnet publish src-dotnet/MyTask.Sidecar.csproj -c Release -r win-x64 --self-contained -o release/sidecar",
+    "build:sidecar": "dotnet publish src-dotnet/SmartVault.Sidecar.csproj -c Release -r win-x64 --self-contained -o release/sidecar",
     "gen:icon": "node scripts/gen-icon.mjs",
     "dist": "npm run build:sidecar && npm run build && node scripts/dist.mjs --win",
     "preview": "electron-vite preview",

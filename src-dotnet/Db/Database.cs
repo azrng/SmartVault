@@ -1,6 +1,6 @@
 using Microsoft.Data.Sqlite;
 
-namespace MyTask.Sidecar.Db;
+namespace SmartVault.Sidecar.Db;
 
 /// <summary>
 /// SQLite 初始化、迁移与种子。连接在进程内复用（sidecar 串行处理请求，无并发）。

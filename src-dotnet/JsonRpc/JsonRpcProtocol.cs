@@ -1,7 +1,7 @@
 using System.Text.Json;
-using MyTask.Sidecar.Errors;
+using SmartVault.Sidecar.Errors;
 
-namespace MyTask.Sidecar.JsonRpc;
+namespace SmartVault.Sidecar.JsonRpc;
 
 /// <summary>
 /// stdin/stdout 的 JSON-RPC 主循环。

@@ -1,9 +1,9 @@
 using System.Text;
-using MyTask.Sidecar.Db;
-using MyTask.Sidecar.Handlers;
-using MyTask.Sidecar.JsonRpc;
-using MyTask.Sidecar.Repositories;
-using MyTask.Sidecar.Services;
+using SmartVault.Sidecar.Db;
+using SmartVault.Sidecar.Handlers;
+using SmartVault.Sidecar.JsonRpc;
+using SmartVault.Sidecar.Repositories;
+using SmartVault.Sidecar.Services;
 
 // stdout/stdin 强制 UTF-8，保证与 Electron 端 JSON-RPC 编码一致（Windows 默认是系统代码页）
 Console.OutputEncoding = Encoding.UTF8;

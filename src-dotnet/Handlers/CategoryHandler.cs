@@ -1,9 +1,9 @@
 using System.Text.Json;
-using MyTask.Sidecar.Errors;
-using MyTask.Sidecar.Models;
-using MyTask.Sidecar.Services;
+using SmartVault.Sidecar.Errors;
+using SmartVault.Sidecar.Models;
+using SmartVault.Sidecar.Services;
 
-namespace MyTask.Sidecar.Handlers;
+namespace SmartVault.Sidecar.Handlers;
 
 public sealed class CategoryHandler
 {

@@ -1,4 +1,4 @@
-namespace MyTask.Sidecar.Models;
+namespace SmartVault.Sidecar.Models;
 
 /// <summary>category.detail 返回：分类 + 其下聚合事项 + 用到的标签。</summary>
 public sealed class CategoryDetailDto

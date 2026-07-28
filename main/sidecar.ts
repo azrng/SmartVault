@@ -109,10 +109,10 @@ class SidecarClient {
 /** dev 取构建产物；打包后取 resources/sidecar。 */
 function resolveExe(): string {
   if (app.isPackaged) {
-    return join(process.resourcesPath, 'sidecar', 'mytask-sidecar.exe')
+    return join(process.resourcesPath, 'sidecar', 'smartvault-sidecar.exe')
   }
   const root = resolve(__dirname, '..', '..')
-  return join(root, 'src-dotnet', 'bin', 'Debug', 'net8.0', 'mytask-sidecar.exe')
+  return join(root, 'src-dotnet', 'bin', 'Debug', 'net8.0', 'smartvault-sidecar.exe')
 }
 
 export const sidecar = new SidecarClient()

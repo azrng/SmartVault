@@ -4,8 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>mytask-sidecar</AssemblyName>
-    <RootNamespace>MyTask.Sidecar</RootNamespace>
+    <AssemblyName>smartvault-sidecar</AssemblyName>
+    <RootNamespace>SmartVault.Sidecar</RootNamespace>
     <!-- 生产用 dotnet publish 自包含部署；默认不启用 PublishAot -->
   </PropertyGroup>
   <ItemGroup>

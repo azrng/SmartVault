@@ -1,8 +1,8 @@
 using System.Text.Json;
-using MyTask.Sidecar.Errors;
-using MyTask.Sidecar.JsonRpc;
+using SmartVault.Sidecar.Errors;
+using SmartVault.Sidecar.JsonRpc;
 
-namespace MyTask.Sidecar.Handlers;
+namespace SmartVault.Sidecar.Handlers;
 
 public static class HandlerParams
 {
