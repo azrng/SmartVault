@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Inbox, LayoutGrid, FolderKanban, Settings, Plus, Sun, Moon } from 'lucide-react'
+import { Inbox, LayoutGrid, FolderKanban, Tag, Settings, Plus, Sun, Moon } from 'lucide-react'
 import { useCategories } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
 import { useThemeStore } from '@/stores/themeStore'
@@ -12,6 +12,7 @@ const NAV = [
   { to: '/inbox', label: '收件箱', icon: Inbox, end: false },
   { to: '/matrix', label: '四象限', icon: LayoutGrid, end: false },
   { to: '/categories', label: '分类', icon: FolderKanban, end: true },
+  { to: '/tags', label: '标签', icon: Tag, end: false },
   { to: '/settings', label: '设置', icon: Settings, end: false }
 ]
 
@@ -23,13 +24,16 @@ export function SidebarNav() {
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-card">
-      <div className="flex h-14 items-center justify-between gap-2 px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <BrandMark />
-          <div className="min-w-0">
-            <div className="text-base font-semibold leading-tight text-foreground">{BRAND.nameZh}</div>
-            <div className="truncate text-[11px] leading-tight text-muted-foreground" title={BRAND.slogan}>
-              {BRAND.tagline}
+      <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <BrandMark className="h-9 w-9" />
+          <div className="min-w-0 space-y-1">
+            <div className="text-base font-semibold leading-none text-foreground">{BRAND.nameZh}</div>
+            <div
+              className="text-[11px] leading-snug text-muted-foreground"
+              title={BRAND.slogan}
+            >
+              {BRAND.nameEn}
             </div>
           </div>
         </div>
@@ -37,13 +41,13 @@ export function SidebarNav() {
           type="button"
           onClick={toggleTheme}
           title="切换亮 / 暗主题"
-          className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="mt-0.5 shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
       </div>
 
-      <div className="px-3">
+      <div className="px-3 pt-1">
         <button
           type="button"
           onClick={openCapture}

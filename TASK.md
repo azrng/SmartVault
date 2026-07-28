@@ -12,9 +12,9 @@
 
 | ID | 任务名称 | 状态 | 更新时间 |
 |----|----------|------|----------|
+| T014 | 标签管理独立页面并从设置移除 | DONE | 2026-07-28 |
 | T013 | 智匣应用 Logo 重设计 | DONE | 2026-07-28 |
 | T012 | 自动更新 + 推送 GitHub azrng/SmartVault | DONE | 2026-07-28 |
 | T011 | 数据路径与 localStorage 键更名为 SmartVault | DONE | 2026-07-28 |
 | T010 | .NET 命名空间更名为 SmartVault.Sidecar | DONE | 2026-07-28 |
-| T009 | 产品品牌更名：智匣 / SmartVault | DONE | 2026-07-28 |
 | T008 | 精确提醒 + 全局快捷键 + 应用图标 | DONE | 2026-07-28 |

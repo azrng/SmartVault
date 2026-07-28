@@ -6,6 +6,7 @@ import { InboxPage } from '@/features/inbox/InboxPage'
 import { MatrixPage } from '@/features/matrix/MatrixPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { CategoryDetailPage } from '@/features/categories/CategoryDetailPage'
+import { TagsPage } from '@/features/tags/TagsPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="/matrix" element={<MatrixPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/categories/:id" element={<CategoryDetailPage />} />
+          <Route path="/tags" element={<TagsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/inbox" replace />} />
         </Route>
