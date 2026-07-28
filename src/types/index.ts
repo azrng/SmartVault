@@ -1,10 +1,12 @@
 // 前端契约类型。与 src/schemas 的 Zod 定义、doc/design/设计文档.md 的 IPC DTO 一一对应。
-// 阶段 2 接通 .NET sidecar 后，这些类型应与 src-dotnet 的 DTO（camelCase）保持一致。
 
 export type ItemKind = 'note' | 'todo'
 
 /** 四象限：q1 重要紧急 / q2 重要不紧急 / q3 紧急不重要 / q4 不重要不紧急 */
 export type Quadrant = 'q1' | 'q2' | 'q3' | 'q4'
+
+/** 重复规则 */
+export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly'
 
 export interface Tag {
   id: string
@@ -34,6 +36,9 @@ export interface Item {
   archivedAt: string | null
   remindAt?: string | null
   remindedAt?: string | null
+  pinnedAt?: string | null
+  sortOrder?: number
+  recurrence?: Recurrence | string
   tagIds: string[]
   categoryIds: string[]
 }

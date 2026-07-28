@@ -21,7 +21,7 @@ class SidecarClient {
   private nextId = 1
   private pending = new Map<number, Pending>()
 
-  start(): void {
+  start(env?: Record<string, string>): void {
     if (this.proc) return
     const exe = resolveExe()
     if (!existsSync(exe)) {
@@ -31,7 +31,8 @@ class SidecarClient {
 
     this.proc = spawn(exe, [], {
       stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true
+      windowsHide: true,
+      env: { ...process.env, ...env }
     })
 
     this.proc.stdout?.setEncoding('utf8')

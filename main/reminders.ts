@@ -13,7 +13,7 @@ let timer: NodeJS.Timeout | null = null
 
 /**
  * 定时扫描「到点且未提醒过」的待办，逐条发 Windows 原生通知并标记已提醒。
- * 点击通知可唤起主窗口。精确提醒独立于全局通知开关（按任务显式开启）。
+ * 点击通知唤起主窗口并定位到该事项。
  */
 export function startReminderScheduler(getWindow: () => BrowserWindow | null): void {
   stopReminderScheduler()
@@ -30,6 +30,7 @@ export function startReminderScheduler(getWindow: () => BrowserWindow | null): v
             if (win.isMinimized()) win.restore()
             win.show()
             win.focus()
+            win.webContents.send('open-item', { id: item.id })
           }
         })
         notification.show()

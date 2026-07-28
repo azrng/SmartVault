@@ -1,41 +1,48 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   DndContext,
   PointerSensor,
+  closestCenter,
   useSensor,
   useSensors,
-  useDraggable,
   useDroppable,
   type DragEndEvent
 } from '@dnd-kit/core'
-import { Pencil } from 'lucide-react'
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { Pencil, Pin } from 'lucide-react'
 import type { Item, Quadrant, Tag } from '@/types'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TagBadge } from '@/components/business/TagBadge'
 import { ItemEditDialog } from '@/components/business/ItemEditDialog'
-import { useItems, useMoveQuadrant, useToggleDone } from '@/lib/query/items'
+import { useItems, useMoveQuadrant, useToggleDone, useReorderItems } from '@/lib/query/items'
 import { useTags } from '@/lib/query/taxonomy'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
 
-function DraggableTodo({ item }: { item: Item }) {
+function SortableTodo({ item }: { item: Item }) {
   const { data: tags = [] } = useTags()
   const toggleDone = useToggleDone()
   const [editing, setEditing] = useState(false)
   const tagMap = new Map<string, Tag>(tags.map((t) => [t.id, t]))
-  const itemTags = item.tagIds
-    .map((id) => tagMap.get(id))
-    .filter((t): t is Tag => Boolean(t))
+  const itemTags = item.tagIds.map((id) => tagMap.get(id)).filter((t): t is Tag => Boolean(t))
 
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
     data: { quadrant: item.quadrant }
   })
-  const style = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
-    : undefined
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition
+  }
   const done = Boolean(item.doneAt)
+  const pinned = Boolean(item.pinnedAt)
 
   return (
     <div
@@ -45,7 +52,8 @@ function DraggableTodo({ item }: { item: Item }) {
       {...listeners}
       className={cn(
         'flex cursor-grab gap-2 rounded-md border border-border bg-card p-2.5 text-sm shadow-sm transition-shadow active:cursor-grabbing',
-        isDragging && 'z-10 opacity-60 shadow-md'
+        isDragging && 'z-10 opacity-60 shadow-md',
+        pinned && 'border-primary/40'
       )}
     >
       <div className="pt-0.5" onPointerDown={(e) => e.stopPropagation()}>
@@ -56,6 +64,7 @@ function DraggableTodo({ item }: { item: Item }) {
       </div>
       <div className="min-w-0 flex-1">
         <p className={cn('break-words', done && 'text-muted-foreground line-through')}>
+          {pinned ? <Pin className="mr-1 inline h-3 w-3 text-primary" /> : null}
           {item.content}
         </p>
         {itemTags.length > 0 ? (
@@ -82,6 +91,7 @@ function DraggableTodo({ item }: { item: Item }) {
 function QuadrantColumn({ quadrant, items }: { quadrant: Quadrant; items: Item[] }) {
   const { setNodeRef, isOver } = useDroppable({ id: quadrant })
   const meta = QUADRANTS[quadrant]
+  const ids = items.map((i) => i.id)
   return (
     <div
       ref={setNodeRef}
@@ -102,16 +112,18 @@ function QuadrantColumn({ quadrant, items }: { quadrant: Quadrant; items: Item[]
           {items.length}
         </span>
       </div>
-      <div className="flex-1 space-y-2">
-        {items.map((item) => (
-          <DraggableTodo key={item.id} item={item} />
-        ))}
-        {items.length === 0 ? (
-          <div className="flex h-24 items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground">
-            拖入待办
-          </div>
-        ) : null}
-      </div>
+      <SortableContext items={ids} strategy={verticalListSortingStrategy} id={quadrant}>
+        <div className="flex-1 space-y-2">
+          {items.map((item) => (
+            <SortableTodo key={item.id} item={item} />
+          ))}
+          {items.length === 0 ? (
+            <div className="flex h-24 items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground">
+              拖入待办
+            </div>
+          ) : null}
+        </div>
+      </SortableContext>
     </div>
   )
 }
@@ -123,19 +135,49 @@ export function QuadrantBoard() {
     archived: false
   })
   const move = useMoveQuadrant()
+  const reorder = useReorderItems()
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
-  const byQuadrant = (q: Quadrant): Item[] => items.filter((i) => i.quadrant === q)
+  const grouped = useMemo(() => {
+    const map: Record<Quadrant, Item[]> = { q1: [], q2: [], q3: [], q4: [] }
+    for (const item of items) {
+      if (item.quadrant && map[item.quadrant]) map[item.quadrant].push(item)
+    }
+    return map
+  }, [items])
 
   const onDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
     if (!over) return
-    if (!QUADRANT_ORDER.includes(over.id as Quadrant)) return
-    const target = over.id as Quadrant
-    const current = active.data.current?.quadrant as Quadrant | undefined
-    if (current !== target) {
-      move.mutate({ id: String(active.id), quadrant: target })
+    const activeId = String(active.id)
+    const overId = String(over.id)
+    const fromQ = active.data.current?.quadrant as Quadrant | undefined
+
+    // 拖到象限容器
+    if (QUADRANT_ORDER.includes(overId as Quadrant)) {
+      const target = overId as Quadrant
+      if (fromQ !== target) {
+        move.mutate({ id: activeId, quadrant: target })
+      }
+      return
     }
+
+    // 拖到另一事项上：同象限重排或跨象限移动
+    const overItem = items.find((i) => i.id === overId)
+    if (!overItem?.quadrant || !fromQ) return
+    const toQ = overItem.quadrant
+
+    if (fromQ !== toQ) {
+      move.mutate({ id: activeId, quadrant: toQ })
+      return
+    }
+
+    const list = grouped[fromQ]
+    const oldIndex = list.findIndex((i) => i.id === activeId)
+    const newIndex = list.findIndex((i) => i.id === overId)
+    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return
+    const next = arrayMove(list, oldIndex, newIndex).map((i) => i.id)
+    reorder.mutate({ quadrant: fromQ, orderedIds: next })
   }
 
   if (isLoading) {
@@ -149,10 +191,10 @@ export function QuadrantBoard() {
   }
 
   return (
-    <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {QUADRANT_ORDER.map((q) => (
-          <QuadrantColumn key={q} quadrant={q} items={byQuadrant(q)} />
+          <QuadrantColumn key={q} quadrant={q} items={grouped[q]} />
         ))}
       </div>
     </DndContext>

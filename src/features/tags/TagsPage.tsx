@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Plus, Tag as TagIcon, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Plus, Tag as TagIcon, Trash2, ExternalLink } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
@@ -50,6 +51,11 @@ function TagRow({ tag, onRequestDelete }: { tag: Tag; onRequestDelete: (id: stri
         className="h-8 w-9 cursor-pointer rounded border border-border bg-card p-0.5"
         title="标签颜色"
       />
+      <Button variant="ghost" size="icon-sm" asChild title="查看该标签下事项">
+        <Link to={`/inbox?tagId=${encodeURIComponent(tag.id)}`}>
+          <ExternalLink className="h-4 w-4" />
+        </Link>
+      </Button>
       <Button
         variant="ghost"
         size="icon-sm"

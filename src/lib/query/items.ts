@@ -96,6 +96,36 @@ export function useArchiveItem() {
   })
 }
 
+export function useSetPinned() {
+  const invalidate = useInvalidateItems()
+  return useMutation({
+    mutationFn: ({ id, pinned }: { id: string; pinned: boolean }) => ipc.item.setPinned(id, pinned),
+    onSuccess: invalidate
+  })
+}
+
+export function useReorderItems() {
+  const invalidate = useInvalidateItems()
+  return useMutation({
+    mutationFn: ({ quadrant, orderedIds }: { quadrant: string; orderedIds: string[] }) =>
+      ipc.item.reorder(quadrant, orderedIds),
+    onSuccess: invalidate
+  })
+}
+
+export function useBatchItems() {
+  const invalidate = useInvalidateItems()
+  return useMutation({
+    mutationFn: (payload: {
+      ids: string[]
+      action: string
+      quadrant?: string
+      tagIds?: string[]
+    }) => ipc.item.batch(payload),
+    onSuccess: invalidate
+  })
+}
+
 export function isIpcError(e: unknown): e is IpcError {
   return typeof e === 'object' && e !== null && 'code' in e && 'message' in e
 }

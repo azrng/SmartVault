@@ -40,6 +40,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
   const [quadrant, setQuadrant] = useState<Quadrant>(item.quadrant ?? 'q2')
   const [reminderEnabled, setReminderEnabled] = useState(false)
   const [lead, setLead] = useState(0)
+  const [recurrence, setRecurrence] = useState('none')
 
   // 每次打开以最新 item 重置
   useEffect(() => {
@@ -51,6 +52,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
       setQuadrant(item.quadrant ?? 'q2')
       setReminderEnabled(Boolean(item.remindAt))
       setLead(deriveLeadMinutes(item.dueAt, item.remindAt))
+      setRecurrence(item.recurrence && item.recurrence !== 'none' ? item.recurrence : 'none')
     }
   }, [open, item])
 
@@ -73,6 +75,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
             item.kind === 'todo' && reminderEnabled && dueAt
               ? computeRemindAt(dueAt, lead)
               : null,
+          recurrence: item.kind === 'todo' ? recurrence : 'none',
           tagIds,
           categoryIds
         }
@@ -154,6 +157,24 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
             </div>
           ) : null}
 
+          {item.kind === 'todo' ? (
+            <div className="flex items-center gap-2">
+              <Label className="w-12 text-muted-foreground">重复</Label>
+              <Select value={recurrence} onValueChange={setRecurrence}>
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">不重复</SelectItem>
+                  <SelectItem value="daily">每天</SelectItem>
+                  <SelectItem value="weekly">每周</SelectItem>
+                  <SelectItem value="monthly">每月</SelectItem>
+                </SelectContent>
+              </Select>
+              <span className="text-xs text-muted-foreground">完成后自动生成下一次</span>
+            </div>
+          ) : null}
+
           <div className="space-y-1.5">
             <Label>标签</Label>
             <div className="flex flex-wrap gap-1.5">
@@ -165,7 +186,9 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
                   onClick={() => setTagIds((prev) => toggle(prev, tag.id))}
                 />
               ))}
-              {tags.length === 0 ? <span className="text-xs text-muted-foreground">暂无标签，可在设置中添加</span> : null}
+              {tags.length === 0 ? (
+                <span className="text-xs text-muted-foreground">暂无标签，可在「标签」页添加</span>
+              ) : null}
             </div>
           </div>
 

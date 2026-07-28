@@ -19,6 +19,7 @@ import {
 import { useCreateItem, isIpcError } from '@/lib/query/items'
 import { useCategories, useTags } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { toast } from '@/stores/toastStore'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
@@ -35,6 +36,8 @@ const DEFAULT_VALUES: CaptureItemInput = {
 export function QuickCapture() {
   const open = useUiStore((s) => s.captureOpen)
   const closeCapture = useUiStore((s) => s.closeCapture)
+  const continueCapture = useSettingsStore((s) => s.continueCapture)
+  const setContinueCapture = useSettingsStore((s) => s.setContinueCapture)
   const { data: categories = [] } = useCategories()
   const { data: tags = [] } = useTags()
   const createItem = useCreateItem()
@@ -93,7 +96,13 @@ export function QuickCapture() {
       {
         onSuccess: () => {
           toast.success('已记录')
-          closeCapture()
+          if (continueCapture) {
+            reset(DEFAULT_VALUES)
+            setReminderEnabled(false)
+            setLead(0)
+          } else {
+            closeCapture()
+          }
         },
         onError: (error: unknown) => {
           toast.error('创建失败', isIpcError(error) ? error.message : '请稍后重试')
@@ -260,6 +269,14 @@ export function QuickCapture() {
               </div>
             </div>
           ) : null}
+
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+            <Checkbox
+              checked={continueCapture}
+              onCheckedChange={(v) => setContinueCapture(Boolean(v))}
+            />
+            创建后继续下一条
+          </label>
 
           <DialogFooter>
             <p className="mr-auto hidden text-xs text-muted-foreground sm:block">Ctrl + Enter 提交</p>

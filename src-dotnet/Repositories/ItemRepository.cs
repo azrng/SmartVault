@@ -71,7 +71,8 @@ public sealed class ItemRepository
             Add("done_at IS NOT NULL");
         }
 
-        cmd.CommandText += " ORDER BY created_at DESC";
+        // 置顶优先，再按象限内 sort_order，最后创建时间倒序
+        cmd.CommandText += " ORDER BY CASE WHEN pinned_at IS NULL THEN 1 ELSE 0 END, pinned_at DESC, sort_order ASC, created_at DESC";
 
         var items = new List<ItemDto>();
         using (var reader = cmd.ExecuteReader())
@@ -120,7 +121,14 @@ public sealed class ItemRepository
     }
 
     /// <summary>更新字段与可选关联；改提醒时清空 reminded_at 以便重新触发。</summary>
-    public void Update(string id, string? content, string? dueAt, string? remindAt, List<string>? tagIds, List<string>? categoryIds)
+    public void Update(
+        string id,
+        string? content,
+        string? dueAt,
+        string? remindAt,
+        List<string>? tagIds,
+        List<string>? categoryIds,
+        string? recurrence = null)
     {
         using var tx = Database.Connection.BeginTransaction();
         // dueAt/remindAt 由编辑表单始终提供（字符串或 null=清空），故总是写入；改提醒时重置 reminded 以便重新触发
@@ -135,6 +143,11 @@ public sealed class ItemRepository
             sets.Add("content = $content");
             cmd.Parameters.AddWithValue("$content", content);
         }
+        if (recurrence != null)
+        {
+            sets.Add("recurrence = $recurrence");
+            cmd.Parameters.AddWithValue("$recurrence", recurrence);
+        }
         cmd.CommandText = $"UPDATE items SET {string.Join(", ", sets)} WHERE id = $id";
         cmd.Parameters.AddWithValue("$id", id);
         cmd.ExecuteNonQuery();
@@ -143,6 +156,57 @@ public sealed class ItemRepository
         {
             ReplaceLinks(id, tagIds, categoryIds, tx);
         }
+        tx.Commit();
+    }
+
+    /// <summary>设置或取消置顶。</summary>
+    public void SetPinned(string id, bool pinned)
+    {
+        using var cmd = Database.Connection.CreateCommand();
+        cmd.CommandText = "UPDATE items SET pinned_at=$p, updated_at=$u WHERE id=$id";
+        cmd.Parameters.AddWithValue("$p", pinned ? DateTime.UtcNow.ToString("o") : (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("$u", DateTime.UtcNow.ToString("o"));
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>按给定 id 顺序重写同一象限内的 sort_order。</summary>
+    public void Reorder(string quadrant, List<string> orderedIds)
+    {
+        using var tx = Database.Connection.BeginTransaction();
+        for (var i = 0; i < orderedIds.Count; i++)
+        {
+            using var cmd = Database.Connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "UPDATE items SET sort_order=$s, updated_at=$u WHERE id=$id AND quadrant=$q";
+            cmd.Parameters.AddWithValue("$s", i);
+            cmd.Parameters.AddWithValue("$u", DateTime.UtcNow.ToString("o"));
+            cmd.Parameters.AddWithValue("$id", orderedIds[i]);
+            cmd.Parameters.AddWithValue("$q", quadrant);
+            cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
+    }
+
+    /// <summary>为事项追加标签（批量打标）。</summary>
+    public void AddTags(string id, List<string> tagIds)
+    {
+        using var tx = Database.Connection.BeginTransaction();
+        foreach (var tagId in tagIds)
+        {
+            using var cmd = Database.Connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "INSERT OR IGNORE INTO item_tags (item_id, tag_id) VALUES ($item, $tag)";
+            cmd.Parameters.AddWithValue("$item", id);
+            cmd.Parameters.AddWithValue("$tag", tagId);
+            cmd.ExecuteNonQuery();
+        }
+        using var touch = Database.Connection.CreateCommand();
+        touch.Transaction = tx;
+        touch.CommandText = "UPDATE items SET updated_at=$u WHERE id=$id";
+        touch.Parameters.AddWithValue("$u", DateTime.UtcNow.ToString("o"));
+        touch.Parameters.AddWithValue("$id", id);
+        touch.ExecuteNonQuery();
         tx.Commit();
     }
 
@@ -266,9 +330,38 @@ public sealed class ItemRepository
             ArchivedAt = reader.IsDBNull(reader.GetOrdinal("archived_at"))
                 ? null
                 : reader.GetString(reader.GetOrdinal("archived_at")),
-            RemindAt = reader.IsDBNull(reader.GetOrdinal("remind_at")) ? null : reader.GetString(reader.GetOrdinal("remind_at")),
-            RemindedAt = reader.IsDBNull(reader.GetOrdinal("reminded_at")) ? null : reader.GetString(reader.GetOrdinal("reminded_at"))
+            RemindAt = OptionalText(reader, "remind_at"),
+            RemindedAt = OptionalText(reader, "reminded_at"),
+            PinnedAt = OptionalText(reader, "pinned_at"),
+            SortOrder = OptionalInt(reader, "sort_order"),
+            Recurrence = OptionalText(reader, "recurrence") ?? "none"
         };
+    }
+
+    private static string? OptionalText(SqliteDataReader reader, string column)
+    {
+        try
+        {
+            var ord = reader.GetOrdinal(column);
+            return reader.IsDBNull(ord) ? null : reader.GetString(ord);
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return null;
+        }
+    }
+
+    private static int OptionalInt(SqliteDataReader reader, string column)
+    {
+        try
+        {
+            var ord = reader.GetOrdinal(column);
+            return reader.IsDBNull(ord) ? 0 : System.Convert.ToInt32(reader.GetValue(ord));
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return 0;
+        }
     }
 
     private static void AttachLinks(ItemDto item)
@@ -281,8 +374,8 @@ public sealed class ItemRepository
     {
         using var cmd = Database.Connection.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at)
-            VALUES ($id, $content, $kind, $q, $due, $done, $remind, $created, $created, NULL)
+            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence)
+            VALUES ($id, $content, $kind, $q, $due, $done, $remind, $created, $created, $archived, $pinned, $sort, $recurrence)
             """;
         cmd.Parameters.AddWithValue("$id", item.Id);
         cmd.Parameters.AddWithValue("$content", item.Content);
@@ -292,6 +385,10 @@ public sealed class ItemRepository
         cmd.Parameters.AddWithValue("$done", (object?)item.DoneAt ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$remind", (object?)item.RemindAt ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$created", item.CreatedAt);
+        cmd.Parameters.AddWithValue("$archived", (object?)item.ArchivedAt ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$pinned", (object?)item.PinnedAt ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$sort", item.SortOrder);
+        cmd.Parameters.AddWithValue("$recurrence", string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence);
         cmd.ExecuteNonQuery();
     }
 

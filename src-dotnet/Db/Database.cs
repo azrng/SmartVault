@@ -11,17 +11,27 @@ public static class Database
     /// <summary>进程内复用的 SQLite 连接（sidecar 串行处理，无并发）。</summary>
     public static SqliteConnection Connection { get; private set; } = null!;
 
+    /// <summary>当前数据库文件完整路径。</summary>
+    public static string DbPath { get; private set; } = string.Empty;
+
     /// <summary>打开数据库、执行迁移与首次种子数据。</summary>
+    /// <remarks>
+    /// 数据目录优先级：环境变量 SMARTVAULT_DATA_DIR → 默认 %LOCALAPPDATA%\SmartVault。
+    /// </remarks>
     public static void Initialize()
     {
-        var dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SmartVault");
+        var dir = Environment.GetEnvironmentVariable("SMARTVAULT_DATA_DIR");
+        if (string.IsNullOrWhiteSpace(dir))
+        {
+            dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SmartVault");
+        }
         Directory.CreateDirectory(dir);
-        var dbPath = Path.Combine(dir, "smartvault.db");
+        DbPath = Path.Combine(dir, "smartvault.db");
         var connStr = new SqliteConnectionStringBuilder
         {
-            DataSource = dbPath,
+            DataSource = DbPath,
             Mode = SqliteOpenMode.ReadWriteCreate
         }.ToString();
 
@@ -45,9 +55,12 @@ public static class Database
         {
             Execute(sql);
         }
-        // 兼容已存在的数据库：补充提醒相关列
+        // 兼容已存在的数据库：增量列
         AddColumnIfMissing("items", "remind_at", "TEXT");
         AddColumnIfMissing("items", "reminded_at", "TEXT");
+        AddColumnIfMissing("items", "pinned_at", "TEXT");
+        AddColumnIfMissing("items", "sort_order", "INTEGER NOT NULL DEFAULT 0");
+        AddColumnIfMissing("items", "recurrence", "TEXT NOT NULL DEFAULT 'none'");
     }
 
     private static void AddColumnIfMissing(string table, string column, string type)

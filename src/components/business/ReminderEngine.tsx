@@ -30,8 +30,9 @@ export function ReminderEngine() {
       const key = `${todayCount}-${overdueCount}`
       if (key === lastKey.current) return
       lastKey.current = key
+      // 汇总提醒不带单条 id；精确提醒在主进程 reminders 里带 itemId
       void notify({
-        title: '待办提醒',
+        title: '智匣 · 待办提醒',
         body: `今日 ${todayCount} 项${overdueCount ? `，逾期 ${overdueCount} 项` : ''}待处理`
       })
     }

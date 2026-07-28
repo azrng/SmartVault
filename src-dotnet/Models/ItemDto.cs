@@ -14,6 +14,12 @@ public sealed class ItemDto
     public string? ArchivedAt { get; set; }
     public string? RemindAt { get; set; }
     public string? RemindedAt { get; set; }
+    /// <summary>置顶时间；非空表示置顶。</summary>
+    public string? PinnedAt { get; set; }
+    /// <summary>象限内排序，越小越靠前。</summary>
+    public int SortOrder { get; set; }
+    /// <summary>重复规则：none / daily / weekly / monthly。</summary>
+    public string Recurrence { get; set; } = "none";
     public List<string> TagIds { get; set; } = new();
     public List<string> CategoryIds { get; set; } = new();
 }

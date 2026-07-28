@@ -8,6 +8,7 @@ public sealed class CreateItemRequest
     public Quadrant? Quadrant { get; set; }
     public string? DueAt { get; set; }
     public string? RemindAt { get; set; }
+    public string? Recurrence { get; set; }
     public List<string> TagIds { get; set; } = new();
     public List<string> CategoryIds { get; set; } = new();
 }

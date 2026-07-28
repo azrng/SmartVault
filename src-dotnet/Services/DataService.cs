@@ -490,8 +490,8 @@ public sealed class DataService
         {
             cmd.Transaction = tx;
             cmd.CommandText = """
-                INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at)
-                VALUES ($id, $content, $kind, $q, $due, $done, $remind, $reminded, $created, $updated, $archived)
+                INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence)
+                VALUES ($id, $content, $kind, $q, $due, $done, $remind, $reminded, $created, $updated, $archived, $pinned, $sort, $recurrence)
                 """;
             cmd.Parameters.AddWithValue("$id", item.Id);
             cmd.Parameters.AddWithValue("$content", item.Content.Trim());
@@ -504,6 +504,9 @@ public sealed class DataService
             cmd.Parameters.AddWithValue("$created", created);
             cmd.Parameters.AddWithValue("$updated", updated);
             cmd.Parameters.AddWithValue("$archived", (object?)item.ArchivedAt ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$pinned", (object?)item.PinnedAt ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$sort", item.SortOrder);
+            cmd.Parameters.AddWithValue("$recurrence", string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence);
             cmd.ExecuteNonQuery();
         }
 

@@ -11,13 +11,29 @@ export type UpdateStatus =
   | { state: 'downloaded'; version: string }
   | { state: 'error'; message: string }
 
+export interface AppConfigDto {
+  globalShortcut: string
+  dataDir: string
+  resolvedDataDir: string
+  currentShortcut?: string
+  shortcutOk?: boolean
+}
+
 declare global {
   interface Window {
     ipc: {
       invoke: (method: string, payload?: unknown) => Promise<unknown>
-      notify: (payload: { title?: string; body?: string }) => Promise<boolean>
+      notify: (payload: { title?: string; body?: string; itemId?: string }) => Promise<boolean>
       onOpenCapture: (cb: () => void) => () => void
+      onOpenItem: (cb: (payload: { id: string }) => void) => () => void
       getAppVersion: () => Promise<string>
+      getAppConfig: () => Promise<AppConfigDto>
+      setAppConfig: (patch: {
+        globalShortcut?: string
+        dataDir?: string
+      }) => Promise<AppConfigDto>
+      pickDataDir: () => Promise<string | null>
+      relaunchApp: () => Promise<void>
       checkForUpdates: () => Promise<UpdateStatus>
       downloadUpdate: () => Promise<UpdateStatus>
       installUpdate: () => Promise<boolean>

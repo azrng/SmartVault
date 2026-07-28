@@ -1,13 +1,16 @@
 import { useEffect } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useNavigate } from 'react-router-dom'
 import { SidebarNav } from './SidebarNav'
 import { QuickCapture } from '@/components/business/QuickCapture'
+import { Onboarding } from '@/components/business/Onboarding'
 import { useUiStore } from '@/stores/uiStore'
 
 export function AppShell() {
   const openCapture = useUiStore((s) => s.openCapture)
+  const focusItem = useUiStore((s) => s.focusItem)
+  const navigate = useNavigate()
 
-  // 应用内 Ctrl/Cmd+K 唤起快速记录（全局快捷键的兜底；只开不关，避免与全局双重触发抵消）
+  // 应用内兜底：Ctrl/Cmd+K（全局快捷键由主进程按配置注册）
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -19,10 +22,17 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // OS 级全局快捷键（Ctrl+Shift+N）由主进程触发，此处订阅打开记录框
   useEffect(() => {
     return window.ipc.onOpenCapture(() => openCapture())
   }, [openCapture])
+
+  // 通知点击：跳转收件箱并打开对应事项
+  useEffect(() => {
+    return window.ipc.onOpenItem(({ id }) => {
+      focusItem(id)
+      navigate('/inbox')
+    })
+  }, [focusItem, navigate])
 
   return (
     <div className="flex h-full">
@@ -33,6 +43,7 @@ export function AppShell() {
         </main>
       </div>
       <QuickCapture />
+      <Onboarding />
     </div>
   )
 }

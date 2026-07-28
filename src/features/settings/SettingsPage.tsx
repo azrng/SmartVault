@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Upload } from 'lucide-react'
+import { Download, Upload, FolderOpen, Keyboard } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { ConfirmDialog } from '@/components/business/ConfirmDialog'
 import { toast } from '@/stores/toastStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -13,7 +15,7 @@ import { BRAND } from '@/lib/brand'
 import { ipc } from '@/lib/ipc'
 import { isIpcError, useInvalidateAllData } from '@/lib/query/items'
 import { cn } from '@/lib/utils/cn'
-import type { UpdateStatus } from '@/types/electron'
+import type { AppConfigDto, UpdateStatus } from '@/types/electron'
 
 function formatUpdateStatus(status: UpdateStatus, currentVersion: string): string {
   switch (status.state) {
@@ -48,15 +50,26 @@ export function SettingsPage() {
     base64: string
     filePath: string
   } | null>(null)
+  const [appConfig, setAppConfig] = useState<AppConfigDto | null>(null)
+  const [shortcutDraft, setShortcutDraft] = useState('CommandOrControl+K')
+  const [dataDirDraft, setDataDirDraft] = useState('')
   const invalidateAll = useInvalidateAllData()
 
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled)
+  const continueCapture = useSettingsStore((s) => s.continueCapture)
+  const setContinueCapture = useSettingsStore((s) => s.setContinueCapture)
+  const setLastBackupAt = useSettingsStore((s) => s.setLastBackupAt)
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
 
   useEffect(() => {
     void window.ipc.getAppVersion().then(setAppVersion).catch(() => setAppVersion(''))
+    void window.ipc.getAppConfig().then((c) => {
+      setAppConfig(c)
+      setShortcutDraft(c.globalShortcut || 'CommandOrControl+K')
+      setDataDirDraft(c.dataDir || c.resolvedDataDir || '')
+    })
     return window.ipc.onUpdateStatus((status) => {
       setUpdateStatus(status)
       if (status.state !== 'checking') setCheckingUpdate(false)
@@ -104,9 +117,10 @@ export function SettingsPage() {
         filters: [{ name: '智匣备份包', extensions: ['zip'] }]
       })
       if (path) {
+        setLastBackupAt(new Date().toISOString())
         toast.success(
           '已导出 ZIP 备份',
-          `事项 ${pack.itemCount} · 标签 ${pack.tagCount} · 分类 ${pack.categoryCount} · ${path}`
+          `事项 ${pack.itemCount} · 标签 ${pack.tagCount} · 分类 ${pack.categoryCount}`
         )
       }
     } catch (e: unknown) {
@@ -178,7 +192,7 @@ export function SettingsPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">通知</h2>
+        <h2 className="text-sm font-semibold text-foreground">通知与记录</h2>
         <label className="flex cursor-pointer items-center gap-2.5">
           <Checkbox
             checked={notificationsEnabled}
@@ -186,9 +200,106 @@ export function SettingsPage() {
           />
           <span className="text-sm text-foreground">启用 Windows 通知</span>
         </label>
+        <label className="flex cursor-pointer items-center gap-2.5">
+          <Checkbox
+            checked={continueCapture}
+            onCheckedChange={(v) => setContinueCapture(Boolean(v))}
+          />
+          <span className="text-sm text-foreground">快速记录默认「创建后继续下一条」</span>
+        </label>
         <p className="text-xs text-muted-foreground">
-          应用启动及每 10 分钟检查今日与逾期待办，通过 Windows 通知中心提醒。
+          应用启动及每 10 分钟检查今日与逾期待办；精确提醒点击可定位到对应事项。
         </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Keyboard className="h-4 w-4" /> 快捷键
+        </h2>
+        <div className="space-y-2 rounded-md border border-border bg-card p-3">
+          <Label>全局快速记录</Label>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              value={shortcutDraft}
+              onChange={(e) => setShortcutDraft(e.target.value)}
+              placeholder="CommandOrControl+K"
+              className="max-w-xs font-mono text-sm"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void window.ipc
+                  .setAppConfig({ globalShortcut: shortcutDraft.trim() })
+                  .then((c) => {
+                    setAppConfig(c)
+                    if (c.shortcutOk === false) {
+                      toast.error('快捷键注册失败', '可能与其他软件冲突，请换一组')
+                    } else {
+                      toast.success('快捷键已更新')
+                    }
+                  })
+              }}
+            >
+              应用
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            使用 Electron Accelerator 格式，例如 CommandOrControl+K、CommandOrControl+Shift+N
+          </p>
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <FolderOpen className="h-4 w-4" /> 数据目录
+        </h2>
+        <div className="space-y-2 rounded-md border border-border bg-card p-3">
+          <Input value={dataDirDraft} readOnly className="font-mono text-xs" />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void window.ipc.pickDataDir().then((dir) => {
+                  if (dir) setDataDirDraft(dir)
+                })
+              }}
+            >
+              选择目录
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void window.ipc.setAppConfig({ dataDir: dataDirDraft }).then((c) => {
+                  setAppConfig(c)
+                  toast.success('已保存，将重启应用以生效')
+                  void window.ipc.relaunchApp()
+                })
+              }}
+            >
+              保存并重启
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                void window.ipc.setAppConfig({ dataDir: '' }).then((c) => {
+                  setAppConfig(c)
+                  setDataDirDraft(c.resolvedDataDir)
+                  toast.success('已恢复默认目录，将重启')
+                  void window.ipc.relaunchApp()
+                })
+              }}
+            >
+              恢复默认
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            修改后需重启；请先备份。当前：{appConfig?.resolvedDataDir || '…'}
+          </p>
+        </div>
       </section>
 
       <section className="space-y-2">

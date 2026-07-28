@@ -7,6 +7,7 @@ public sealed class UpdateItemRequest
     public string? Content { get; set; }
     public string? DueAt { get; set; }
     public string? RemindAt { get; set; }
+    public string? Recurrence { get; set; }
     public List<string>? TagIds { get; set; }
     public List<string>? CategoryIds { get; set; }
 }

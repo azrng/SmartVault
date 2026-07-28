@@ -17,7 +17,7 @@ public sealed class ItemService
     /// <summary>按条件列出事项（含筛选与排序）。</summary>
     public List<ItemDto> List(ItemListQuery query) => _items.List(query);
 
-    /// <summary>创建事项；内容不能为空，todo 可带象限与提醒。</summary>
+    /// <summary>创建事项；内容不能为空，todo 可带象限、提醒与重复规则。</summary>
     public ItemDto Create(CreateItemRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Content))
@@ -35,6 +35,9 @@ public sealed class ItemService
             DueAt = request.DueAt,
             DoneAt = null,
             RemindAt = request.Kind == ItemKind.Todo ? request.RemindAt : null,
+            Recurrence = request.Kind == ItemKind.Todo
+                ? NormalizeRecurrence(request.Recurrence)
+                : "none",
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -45,11 +48,18 @@ public sealed class ItemService
         return Require(item.Id);
     }
 
-    /// <summary>更新内容、截止、提醒、标签与分类归属。</summary>
+    /// <summary>更新内容、截止、提醒、标签、分类与重复规则。</summary>
     public ItemDto Update(string id, UpdateItemRequest request)
     {
         Require(id);
-        _items.Update(id, request.Content, request.DueAt, request.RemindAt, request.TagIds, request.CategoryIds);
+        _items.Update(
+            id,
+            request.Content,
+            request.DueAt,
+            request.RemindAt,
+            request.TagIds,
+            request.CategoryIds,
+            request.Recurrence is null ? null : NormalizeRecurrence(request.Recurrence));
         return Require(id);
     }
 
@@ -69,11 +79,23 @@ public sealed class ItemService
         return Require(id);
     }
 
-    /// <summary>标记完成或取消完成（写入/清空 done_at）。</summary>
+    /// <summary>
+    /// 标记完成或取消完成。
+    /// 完成且配置了重复规则时：保留本条完成态，并自动生成下一条未完成待办。
+    /// </summary>
     public ItemDto SetDone(string id, SetDoneRequest request)
     {
-        Require(id);
+        var existing = Require(id);
         _items.SetDone(id, request.Done);
+
+        if (request.Done
+            && existing.Kind == ItemKind.Todo
+            && !string.Equals(existing.Recurrence, "none", StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(existing.Recurrence))
+        {
+            SpawnNextOccurrence(existing);
+        }
+
         return Require(id);
     }
 
@@ -83,6 +105,63 @@ public sealed class ItemService
         Require(id);
         _items.SetArchived(id, request.Archived);
         return Require(id);
+    }
+
+    /// <summary>置顶或取消置顶。</summary>
+    public ItemDto SetPinned(SetPinnedRequest request)
+    {
+        Require(request.Id);
+        _items.SetPinned(request.Id, request.Pinned);
+        return Require(request.Id);
+    }
+
+    /// <summary>同一象限内按 id 列表重排。</summary>
+    public object Reorder(ReorderItemsRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Quadrant) || request.OrderedIds.Count == 0)
+        {
+            throw new DomainException("invalid", "排序参数无效");
+        }
+        _items.Reorder(request.Quadrant.ToLowerInvariant(), request.OrderedIds);
+        return new { ok = true };
+    }
+
+    /// <summary>批量归档 / 恢复 / 改象限 / 追加标签。</summary>
+    public object Batch(BatchItemRequest request)
+    {
+        if (request.Ids.Count == 0)
+        {
+            throw new DomainException("invalid", "未选择事项");
+        }
+
+        switch (request.Action)
+        {
+            case "archive":
+                foreach (var id in request.Ids) _items.SetArchived(id, true);
+                break;
+            case "unarchive":
+                foreach (var id in request.Ids) _items.SetArchived(id, false);
+                break;
+            case "setQuadrant":
+                if (string.IsNullOrWhiteSpace(request.Quadrant)
+                    || !Enum.TryParse<Quadrant>(request.Quadrant, true, out var q))
+                {
+                    throw new DomainException("invalid", "象限无效");
+                }
+                foreach (var id in request.Ids) _items.MoveQuadrant(id, q);
+                break;
+            case "addTags":
+                if (request.TagIds is null || request.TagIds.Count == 0)
+                {
+                    throw new DomainException("invalid", "未选择标签");
+                }
+                foreach (var id in request.Ids) _items.AddTags(id, request.TagIds);
+                break;
+            default:
+                throw new DomainException("invalid", $"未知批量操作: {request.Action}");
+        }
+
+        return new { ok = true, count = request.Ids.Count };
     }
 
     /// <summary>列出已到提醒时间且尚未标记提醒的未完成、未归档待办。</summary>
@@ -95,5 +174,55 @@ public sealed class ItemService
     private ItemDto Require(string id)
     {
         return _items.FindById(id) ?? throw new DomainException("not_found", "事项不存在");
+    }
+
+    private static string NormalizeRecurrence(string? value)
+    {
+        var v = (value ?? "none").Trim().ToLowerInvariant();
+        return v is "daily" or "weekly" or "monthly" ? v : "none";
+    }
+
+    /// <summary>完成重复待办后生成下一次未完成副本。</summary>
+    private void SpawnNextOccurrence(ItemDto source)
+    {
+        var baseDue = source.DueAt is not null && DateTime.TryParse(source.DueAt, out var d)
+            ? d.ToUniversalTime()
+            : DateTime.UtcNow;
+        var nextDue = source.Recurrence switch
+        {
+            "daily" => baseDue.AddDays(1),
+            "weekly" => baseDue.AddDays(7),
+            "monthly" => baseDue.AddMonths(1),
+            _ => (DateTime?)null
+        };
+        if (nextDue is null) return;
+
+        string? nextRemind = null;
+        if (source.RemindAt is not null
+            && source.DueAt is not null
+            && DateTime.TryParse(source.RemindAt, out var remindAt)
+            && DateTime.TryParse(source.DueAt, out var dueAt))
+        {
+            var lead = dueAt - remindAt;
+            nextRemind = (nextDue.Value - lead).ToString("o");
+        }
+
+        var now = DateTime.UtcNow.ToString("o");
+        var next = new ItemDto
+        {
+            Id = $"item_{Guid.NewGuid():N}",
+            Content = source.Content,
+            Kind = ItemKind.Todo,
+            Quadrant = source.Quadrant,
+            DueAt = nextDue.Value.ToString("o"),
+            RemindAt = nextRemind,
+            Recurrence = source.Recurrence,
+            SortOrder = source.SortOrder,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        next.TagIds.AddRange(source.TagIds);
+        next.CategoryIds.AddRange(source.CategoryIds);
+        _items.Insert(next);
     }
 }

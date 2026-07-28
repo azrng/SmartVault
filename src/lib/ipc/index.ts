@@ -32,6 +32,7 @@ export interface CreateItemPayload {
   quadrant?: Quadrant | null
   dueAt?: string | null
   remindAt?: string | null
+  recurrence?: string | null
   tagIds?: string[]
   categoryIds?: string[]
 }
@@ -46,6 +47,7 @@ export const ipc = {
         content?: string
         dueAt?: string | null
         remindAt?: string | null
+        recurrence?: string | null
         tagIds?: string[]
         categoryIds?: string[]
       }
@@ -58,6 +60,16 @@ export const ipc = {
       call('item.toggleDone', { id, done }) as Promise<Item>,
     archive: (id: string, archived: boolean): Promise<Item> =>
       call('item.archive', { id, archived }) as Promise<Item>,
+    setPinned: (id: string, pinned: boolean): Promise<Item> =>
+      call('item.setPinned', { id, pinned }) as Promise<Item>,
+    reorder: (quadrant: string, orderedIds: string[]): Promise<unknown> =>
+      call('item.reorder', { quadrant, orderedIds }),
+    batch: (payload: {
+      ids: string[]
+      action: string
+      quadrant?: string
+      tagIds?: string[]
+    }): Promise<unknown> => call('item.batch', payload),
     listDueReminders: (): Promise<Item[]> => call('item.listDueReminders') as Promise<Item[]>,
     markReminded: (id: string): Promise<void> =>
       call('item.markReminded', { id }) as unknown as Promise<void>

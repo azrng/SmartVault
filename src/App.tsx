@@ -9,6 +9,7 @@ import { CategoryDetailPage } from '@/features/categories/CategoryDetailPage'
 import { TagsPage } from '@/features/tags/TagsPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'
 import { StatsPage } from '@/features/stats/StatsPage'
+import { TimelinePage } from '@/features/timeline/TimelinePage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/matrix" element={<MatrixPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/categories/:id" element={<CategoryDetailPage />} />

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, shell } from 'electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { loadAppConfig, resolveDataDir, saveAppConfig } from './config'
 import { sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
 import { setupUpdater } from './updater'
@@ -12,21 +13,50 @@ const root = resolve(__dirname, '..', '..')
 app.setAppUserModelId('com.smartvault.app')
 
 let mainWindow: BrowserWindow | null = null
+let currentShortcut = 'CommandOrControl+K'
 
-// 渲染层请求弹 Windows 原生通知（今日/逾期待办提醒）
-ipcMain.handle('notify', (_event, payload: { title?: string; body?: string }) => {
-  if (!Notification.isSupported()) return false
-  const notification = new Notification({
-    title: payload?.title ?? '智匣',
-    body: payload?.body ?? ''
+function focusMain(): void {
+  const win = mainWindow
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
+function registerCaptureShortcut(accelerator: string): boolean {
+  try {
+    globalShortcut.unregisterAll()
+  } catch {
+    /* ignore */
+  }
+  const ok = globalShortcut.register(accelerator, () => {
+    focusMain()
+    mainWindow?.webContents.send('open-capture')
   })
-  notification.on('click', () => {
-    mainWindow?.show()
-    mainWindow?.focus()
-  })
-  notification.show()
-  return true
-})
+  if (ok) currentShortcut = accelerator
+  else console.error(`[shortcut] 注册失败（可能被占用）: ${accelerator}`)
+  return ok
+}
+
+// 渲染层请求弹 Windows 原生通知（可带 itemId，点击定位）
+ipcMain.handle(
+  'notify',
+  (_event, payload: { title?: string; body?: string; itemId?: string }) => {
+    if (!Notification.isSupported()) return false
+    const notification = new Notification({
+      title: payload?.title ?? '智匣',
+      body: payload?.body ?? ''
+    })
+    notification.on('click', () => {
+      focusMain()
+      if (payload?.itemId) {
+        mainWindow?.webContents.send('open-item', { id: payload.itemId })
+      }
+    })
+    notification.show()
+    return true
+  }
+)
 
 // 渲染层 → 主进程 → .NET sidecar 的 JSON-RPC 调用
 ipcMain.handle('sidecar:invoke', (_event, method: string, params?: unknown) =>
@@ -136,31 +166,54 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
-  sidecar.start()
+  const config = loadAppConfig()
+  const dataDir = resolveDataDir(config)
+  sidecar.start({ SMARTVAULT_DATA_DIR: dataDir })
   createWindow()
-  // GitHub Releases 自动更新（仅 packaged；开发模式跳过）
   setupUpdater(() => mainWindow)
 
-  // OS 级全局快捷键：Ctrl+K 任意应用前置时唤起记录框
-  const accelerator = 'CommandOrControl+K'
-  const registered = globalShortcut.register(accelerator, () => {
-    const win = mainWindow
-    if (!win) return
-    if (win.isMinimized()) win.restore()
-    win.show()
-    win.focus()
-    win.webContents.send('open-capture')
-  })
-  if (!registered) {
-    console.error(`[shortcut] 注册全局快捷键失败（可能被占用）: ${accelerator}`)
-  }
-
-  // 精确提醒调度
+  registerCaptureShortcut(config.globalShortcut || 'CommandOrControl+K')
   startReminderScheduler(() => mainWindow)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
+})
+
+ipcMain.handle('app:getConfig', () => {
+  const config = loadAppConfig()
+  return {
+    ...config,
+    resolvedDataDir: resolveDataDir(config),
+    currentShortcut
+  }
+})
+
+ipcMain.handle(
+  'app:setConfig',
+  (_event, patch: { globalShortcut?: string; dataDir?: string }) => {
+    const next = saveAppConfig(patch)
+    if (patch.globalShortcut) {
+      const ok = registerCaptureShortcut(patch.globalShortcut)
+      if (!ok) {
+        return { ...next, resolvedDataDir: resolveDataDir(next), shortcutOk: false }
+      }
+    }
+    return { ...next, resolvedDataDir: resolveDataDir(next), shortcutOk: true }
+  }
+)
+
+ipcMain.handle('app:pickDataDir', async () => {
+  const result = await dialog.showOpenDialog({
+    properties: ['openDirectory', 'createDirectory']
+  })
+  if (result.canceled || result.filePaths.length === 0) return null
+  return result.filePaths[0]
+})
+
+ipcMain.handle('app:relaunch', () => {
+  app.relaunch()
+  app.exit(0)
 })
 
 app.on('before-quit', () => sidecar.stop())

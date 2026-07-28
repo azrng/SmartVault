@@ -1,5 +1,16 @@
-import { useState } from 'react'
-import { MoreHorizontal, Pencil, ArrowRightLeft, Check, RotateCcw, Archive, StickyNote } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  MoreHorizontal,
+  Pencil,
+  ArrowRightLeft,
+  Check,
+  RotateCcw,
+  Archive,
+  StickyNote,
+  Pin,
+  PinOff,
+  Repeat
+} from 'lucide-react'
 import type { Item, Tag, Category } from '@/types'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
@@ -12,13 +23,25 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTags, useCategories } from '@/lib/query/taxonomy'
-import { useConvertItem, useToggleDone, useArchiveItem } from '@/lib/query/items'
+import {
+  useConvertItem,
+  useToggleDone,
+  useArchiveItem,
+  useSetPinned
+} from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
+import { useUiStore } from '@/stores/uiStore'
 import { QUADRANTS } from '@/lib/quadrant'
 import { TagBadge } from './TagBadge'
 import { ItemEditDialog } from './ItemEditDialog'
 import { formatDateTime } from '@/lib/utils/date'
 import { cn } from '@/lib/utils/cn'
+
+const RECURRENCE_LABEL: Record<string, string> = {
+  daily: '每天',
+  weekly: '每周',
+  monthly: '每月'
+}
 
 export function ItemCard({ item }: { item: Item }) {
   const { data: tags = [] } = useTags()
@@ -26,33 +49,51 @@ export function ItemCard({ item }: { item: Item }) {
   const convert = useConvertItem()
   const toggleDone = useToggleDone()
   const archive = useArchiveItem()
+  const setPinned = useSetPinned()
   const [editing, setEditing] = useState(false)
+  const focusItemId = useUiStore((s) => s.focusItemId)
+  const focusItem = useUiStore((s) => s.focusItem)
+  const selectionMode = useUiStore((s) => s.selectionMode)
+  const selectedIds = useUiStore((s) => s.selectedIds)
+  const toggleSelected = useUiStore((s) => s.toggleSelected)
+
+  useEffect(() => {
+    if (focusItemId === item.id) {
+      setEditing(true)
+      focusItem(null)
+    }
+  }, [focusItemId, item.id, focusItem])
 
   const tagMap = new Map<string, Tag>(tags.map((t) => [t.id, t]))
   const catMap = new Map<string, Category>(categories.map((c) => [c.id, c]))
-  const itemTags = item.tagIds
-    .map((id) => tagMap.get(id))
-    .filter((t): t is Tag => Boolean(t))
+  const itemTags = item.tagIds.map((id) => tagMap.get(id)).filter((t): t is Tag => Boolean(t))
   const itemCats = item.categoryIds
     .map((id) => catMap.get(id))
     .filter((c): c is Category => Boolean(c))
 
   const isTodo = item.kind === 'todo'
-  // 后端省略 null 字段，故用真值判断（兼容 undefined）
   const done = Boolean(item.doneAt)
   const archived = Boolean(item.archivedAt)
+  const pinned = Boolean(item.pinnedAt)
+  const selected = selectedIds.includes(item.id)
   const q = item.quadrant ? QUADRANTS[item.quadrant] : null
+  const recurrence = item.recurrence && item.recurrence !== 'none' ? item.recurrence : null
 
   return (
     <div
+      id={`item-${item.id}`}
       className={cn(
         'group flex gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary/30',
         archived && 'opacity-60',
-        done && 'bg-muted/40'
+        done && 'bg-muted/40',
+        pinned && 'border-primary/40',
+        selected && 'ring-2 ring-primary/40'
       )}
     >
       <div className="pt-0.5">
-        {isTodo ? (
+        {selectionMode ? (
+          <Checkbox checked={selected} onCheckedChange={() => toggleSelected(item.id)} />
+        ) : isTodo ? (
           <Checkbox
             checked={done}
             onCheckedChange={(v) => toggleDone.mutate({ id: item.id, done: Boolean(v) })}
@@ -64,6 +105,7 @@ export function ItemCard({ item }: { item: Item }) {
 
       <div className="min-w-0 flex-1">
         <p className={cn('break-words text-sm', done && 'text-muted-foreground line-through')}>
+          {pinned ? <Pin className="mr-1 inline h-3 w-3 text-primary" /> : null}
           {item.content}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -74,6 +116,12 @@ export function ItemCard({ item }: { item: Item }) {
           ) : null}
           {item.dueAt ? (
             <span className="text-xs text-muted-foreground">截止 {formatDateTime(item.dueAt)}</span>
+          ) : null}
+          {recurrence ? (
+            <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
+              <Repeat className="h-3 w-3" />
+              {RECURRENCE_LABEL[recurrence] ?? recurrence}
+            </span>
           ) : null}
           {itemTags.map((t) => (
             <TagBadge key={t.id} tag={t} />
@@ -96,6 +144,26 @@ export function ItemCard({ item }: { item: Item }) {
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => setEditing(true)}>
               <Pencil className="h-4 w-4" /> 编辑
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() =>
+                setPinned.mutate(
+                  { id: item.id, pinned: !pinned },
+                  {
+                    onSuccess: () => toast.success(pinned ? '已取消置顶' : '已置顶')
+                  }
+                )
+              }
+            >
+              {pinned ? (
+                <>
+                  <PinOff className="h-4 w-4" /> 取消置顶
+                </>
+              ) : (
+                <>
+                  <Pin className="h-4 w-4" /> 置顶
+                </>
+              )}
             </DropdownMenuItem>
             {isTodo ? (
               <DropdownMenuItem

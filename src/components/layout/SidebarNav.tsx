@@ -9,7 +9,8 @@ import {
   Sun,
   Moon,
   CalendarDays,
-  BarChart3
+  BarChart3,
+  GitCommitHorizontal
 } from 'lucide-react'
 import { useCategories } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
@@ -23,6 +24,7 @@ const NAV = [
   { to: '/inbox', label: '收件箱', icon: Inbox, end: false },
   { to: '/matrix', label: '四象限', icon: LayoutGrid, end: false },
   { to: '/calendar', label: '日历', icon: CalendarDays, end: false },
+  { to: '/timeline', label: '时间轴', icon: GitCommitHorizontal, end: false },
   { to: '/stats', label: '统计', icon: BarChart3, end: false },
   { to: '/categories', label: '分类', icon: FolderKanban, end: true },
   { to: '/tags', label: '标签', icon: Tag, end: false },
