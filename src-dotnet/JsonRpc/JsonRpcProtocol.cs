@@ -16,6 +16,10 @@ public sealed class JsonRpcProtocol
         _dispatcher = dispatcher;
     }
 
+    /// <summary>
+    /// 启动 stdin/stdout JSON-RPC 主循环，直到 stdin 关闭或取消。
+    /// </summary>
+    /// <param name="cancellationToken">取消标记。</param>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         Console.Error.WriteLine("[sidecar] json-rpc loop ready");

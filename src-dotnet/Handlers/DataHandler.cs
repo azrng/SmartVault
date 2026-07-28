@@ -5,6 +5,7 @@ using SmartVault.Sidecar.Services;
 
 namespace SmartVault.Sidecar.Handlers;
 
+/// <summary>数据备份 / 统计 IPC Handler：data.* 与 stats.*。</summary>
 public sealed class DataHandler
 {
     private readonly DataService _service;
@@ -14,6 +15,20 @@ public sealed class DataHandler
         _service = service;
     }
 
+    /// <summary>
+    /// 处理备份与统计相关 JSON-RPC 方法。
+    /// </summary>
+    /// <param name="method">方法名。</param>
+    /// <param name="p">请求 params。</param>
+    /// <param name="ct">取消标记。</param>
+    /// <returns>导出包、导入结果或统计摘要。</returns>
+    /// <remarks>
+    /// data.export — 导出逻辑备份对象 BackupDto（含归档）；
+    /// data.exportZip — 导出 ZIP 包（base64），返回 BackupZipDto；
+    /// data.import — 全量覆盖导入，params={ mode, backup }，目前仅 mode=replace；
+    /// data.importZip — 从 ZIP base64 全量覆盖导入，params={ mode, base64 }；
+    /// stats.summary — 统计仪表盘数据，返回 StatsSummaryDto。
+    /// </remarks>
     public Task<object?> HandleAsync(string method, JsonElement? p, CancellationToken ct)
     {
         object? result = method switch
@@ -28,6 +43,7 @@ public sealed class DataHandler
         return Task.FromResult<object?>(result);
     }
 
+    /// <summary>解析 import 请求并执行全量覆盖。</summary>
     private ImportResultDto Import(JsonElement? p)
     {
         var req = HandlerParams.Parse<ImportBackupRequest>(p);
@@ -38,6 +54,7 @@ public sealed class DataHandler
         return _service.ImportReplace(req.Backup);
     }
 
+    /// <summary>解析 importZip 请求并执行全量覆盖。</summary>
     private ImportResultDto ImportZip(JsonElement? p)
     {
         var req = HandlerParams.Parse<ImportZipRequest>(p);

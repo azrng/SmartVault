@@ -1,5 +1,6 @@
 namespace SmartVault.Sidecar.Models;
 
+/// <summary>category.create 请求体。</summary>
 public sealed class CreateCategoryRequest
 {
     public string Name { get; set; } = string.Empty;

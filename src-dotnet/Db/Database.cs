@@ -8,8 +8,10 @@ namespace SmartVault.Sidecar.Db;
 /// </summary>
 public static class Database
 {
+    /// <summary>进程内复用的 SQLite 连接（sidecar 串行处理，无并发）。</summary>
     public static SqliteConnection Connection { get; private set; } = null!;
 
+    /// <summary>打开数据库、执行迁移与首次种子数据。</summary>
     public static void Initialize()
     {
         var dir = Path.Combine(

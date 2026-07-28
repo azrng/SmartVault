@@ -1,5 +1,6 @@
 namespace SmartVault.Sidecar.Models;
 
+/// <summary>分类 DTO，与前端 Category 对齐。</summary>
 public sealed class CategoryDto
 {
     public string Id { get; set; } = string.Empty;

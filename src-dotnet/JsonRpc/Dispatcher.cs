@@ -20,6 +20,12 @@ public sealed class Dispatcher
         _data = data;
     }
 
+    /// <summary>
+    /// 按 method 前缀分发到对应 Handler。
+    /// </summary>
+    /// <param name="method">完整 JSON-RPC method。</param>
+    /// <param name="p">请求 params。</param>
+    /// <param name="ct">取消标记。</param>
     public Task<object?> HandleAsync(string method, JsonElement? p, CancellationToken ct)
     {
         if (method.StartsWith("item."))

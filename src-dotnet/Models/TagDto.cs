@@ -1,5 +1,6 @@
 namespace SmartVault.Sidecar.Models;
 
+/// <summary>标签 DTO，与前端 Tag 对齐。</summary>
 public sealed class TagDto
 {
     public string Id { get; set; } = string.Empty;

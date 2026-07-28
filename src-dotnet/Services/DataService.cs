@@ -24,6 +24,7 @@ public sealed class DataService
         _categories = categories;
     }
 
+    /// <summary>导出逻辑备份对象（含活跃与归档事项、标签、分类）。</summary>
     public BackupDto Export()
     {
         // 导出全部（含归档），用两次 list 合并
@@ -225,6 +226,7 @@ public sealed class DataService
         };
     }
 
+    /// <summary>汇总统计：总量、象限、近 7 天、热门标签/分类等。</summary>
     public StatsSummaryDto GetStats()
     {
         var now = DateTime.UtcNow;

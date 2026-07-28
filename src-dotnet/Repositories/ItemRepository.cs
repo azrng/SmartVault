@@ -4,6 +4,7 @@ using SmartVault.Sidecar.Models;
 
 namespace SmartVault.Sidecar.Repositories;
 
+/// <summary>事项表数据访问：查询、写入与关联标签/分类。</summary>
 public sealed class ItemRepository
 {
     /// <summary>按条件列出事项（时间倒序）。筛选逻辑与前端 mock listItems 对齐。</summary>
@@ -88,6 +89,7 @@ public sealed class ItemRepository
         return items;
     }
 
+    /// <summary>按主键查找事项；不存在返回 null。</summary>
     public ItemDto? FindById(string id)
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -108,6 +110,7 @@ public sealed class ItemRepository
         return item;
     }
 
+    /// <summary>插入事项及其标签/分类关联（事务）。</summary>
     public void Insert(ItemDto item)
     {
         using var tx = Database.Connection.BeginTransaction();
@@ -116,6 +119,7 @@ public sealed class ItemRepository
         tx.Commit();
     }
 
+    /// <summary>更新字段与可选关联；改提醒时清空 reminded_at 以便重新触发。</summary>
     public void Update(string id, string? content, string? dueAt, string? remindAt, List<string>? tagIds, List<string>? categoryIds)
     {
         using var tx = Database.Connection.BeginTransaction();
@@ -142,7 +146,7 @@ public sealed class ItemRepository
         tx.Commit();
     }
 
-    /// <summary>note↔todo 互转。todo→note 清空象限/截止/完成。</summary>
+    /// <summary>note↔todo 互转；todo→note 时清空象限、截止、完成与提醒。</summary>
     public void Convert(string id, ItemKind targetKind, Quadrant? quadrant)
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -177,6 +181,7 @@ public sealed class ItemRepository
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>设置或清除完成时间。</summary>
     public void SetDone(string id, bool done)
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -187,6 +192,7 @@ public sealed class ItemRepository
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>设置或清除归档时间。</summary>
     public void SetArchived(string id, bool archived)
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -226,6 +232,7 @@ public sealed class ItemRepository
         return items;
     }
 
+    /// <summary>写入 reminded_at，表示已推送过提醒。</summary>
     public void MarkReminded(string id)
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -235,6 +242,7 @@ public sealed class ItemRepository
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>返回事项所属分类 id 列表。</summary>
     public List<string> CategoryIdsOf(string id)
     {
         return LinkIds(id, "item_categories", "category_id");

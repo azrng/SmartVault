@@ -1,5 +1,6 @@
 namespace SmartVault.Sidecar.Models;
 
+/// <summary>item.create 请求体。</summary>
 public sealed class CreateItemRequest
 {
     public string Content { get; set; } = string.Empty;

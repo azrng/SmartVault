@@ -4,8 +4,10 @@ using SmartVault.Sidecar.Models;
 
 namespace SmartVault.Sidecar.Repositories;
 
+/// <summary>标签表数据访问。</summary>
 public sealed class TagRepository
 {
+    /// <summary>列出全部标签（按名称排序）。</summary>
     public List<TagDto> List()
     {
         var list = new List<TagDto>();
@@ -19,6 +21,7 @@ public sealed class TagRepository
         return list;
     }
 
+    /// <summary>按名称精确查找标签（用于同名校验）。</summary>
     public TagDto? FindByName(string name)
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -28,6 +31,7 @@ public sealed class TagRepository
         return reader.Read() ? ReadTag(reader) : null;
     }
 
+    /// <summary>插入标签。</summary>
     public void Insert(TagDto tag)
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -38,6 +42,7 @@ public sealed class TagRepository
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>更新标签名称和/或颜色。</summary>
     public void Update(string id, string? name, string? color)
     {
         var sets = new List<string>();
@@ -61,6 +66,7 @@ public sealed class TagRepository
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>删除标签并清理 item_tags 关联（事务）。</summary>
     public void Delete(string id)
     {
         using var tx = Database.Connection.BeginTransaction();

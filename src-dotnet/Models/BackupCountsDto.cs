@@ -1,5 +1,6 @@
 namespace SmartVault.Sidecar.Models;
 
+/// <summary>备份包内各实体数量统计。</summary>
 public sealed class BackupCountsDto
 {
     public int Tags { get; set; }

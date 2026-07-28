@@ -1,5 +1,6 @@
 namespace SmartVault.Sidecar.Models;
 
+/// <summary>category.update 请求体。</summary>
 public sealed class UpdateCategoryRequest
 {
     public string Id { get; set; } = string.Empty;

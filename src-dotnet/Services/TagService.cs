@@ -4,6 +4,7 @@ using SmartVault.Sidecar.Repositories;
 
 namespace SmartVault.Sidecar.Services;
 
+/// <summary>标签业务服务：同名校验与增删改。</summary>
 public sealed class TagService
 {
     private readonly TagRepository _tags;
@@ -13,8 +14,10 @@ public sealed class TagService
         _tags = tags;
     }
 
+    /// <summary>列出全部标签（按名称排序）。</summary>
     public List<TagDto> List() => _tags.List();
 
+    /// <summary>创建标签；名称必填且唯一。</summary>
     public TagDto Create(CreateTagRequest request)
     {
         var name = request.Name.Trim();
@@ -37,6 +40,7 @@ public sealed class TagService
         return tag;
     }
 
+    /// <summary>更新标签名称或颜色；改名时仍校验唯一。</summary>
     public TagDto Update(UpdateTagRequest request)
     {
         var existing = _tags.List().FirstOrDefault(t => t.Id == request.Id)
@@ -52,6 +56,7 @@ public sealed class TagService
         return _tags.List().First(t => t.Id == request.Id);
     }
 
+    /// <summary>删除标签，并解除所有事项上的该标签关联。</summary>
     public void Delete(string id)
     {
         _tags.Delete(id);

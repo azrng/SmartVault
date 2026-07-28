@@ -4,8 +4,10 @@ using SmartVault.Sidecar.Models;
 
 namespace SmartVault.Sidecar.Repositories;
 
+/// <summary>分类表数据访问。</summary>
 public sealed class CategoryRepository
 {
+    /// <summary>列出全部分类（按 sort_order）。</summary>
     public List<CategoryDto> List()
     {
         var list = new List<CategoryDto>();
@@ -19,6 +21,7 @@ public sealed class CategoryRepository
         return list;
     }
 
+    /// <summary>按 id 查找分类。</summary>
     public CategoryDto? FindById(string id)
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -28,6 +31,7 @@ public sealed class CategoryRepository
         return reader.Read() ? ReadCategory(reader) : null;
     }
 
+    /// <summary>分类总数（用于新建时的 sort_order）。</summary>
     public int Count()
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -35,6 +39,7 @@ public sealed class CategoryRepository
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
+    /// <summary>插入分类。</summary>
     public void Insert(CategoryDto category)
     {
         using var cmd = Database.Connection.CreateCommand();
@@ -51,6 +56,7 @@ public sealed class CategoryRepository
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>更新分类字段（仅更新传入的非 null 项）。</summary>
     public void Update(string id, string? name, string? color, string? icon, string? description)
     {
         var sets = new List<string>();

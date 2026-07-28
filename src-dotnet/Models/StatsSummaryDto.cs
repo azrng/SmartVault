@@ -1,5 +1,6 @@
 namespace SmartVault.Sidecar.Models;
 
+/// <summary>stats.summary 返回的仪表盘汇总数据。</summary>
 public sealed class StatsSummaryDto
 {
     public int TotalItems { get; set; }

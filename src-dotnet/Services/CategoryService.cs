@@ -4,6 +4,7 @@ using SmartVault.Sidecar.Repositories;
 
 namespace SmartVault.Sidecar.Services;
 
+/// <summary>分类业务服务：增删改与详情聚合。</summary>
 public sealed class CategoryService
 {
     private readonly CategoryRepository _categories;
@@ -17,8 +18,10 @@ public sealed class CategoryService
         _tags = tags;
     }
 
+    /// <summary>列出全部分类（按 sort_order）。</summary>
     public List<CategoryDto> List() => _categories.List();
 
+    /// <summary>创建分类；名称必填，默认图标与颜色。</summary>
     public CategoryDto Create(CreateCategoryRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
@@ -39,6 +42,7 @@ public sealed class CategoryService
         return category;
     }
 
+    /// <summary>更新分类名称、颜色、图标或描述。</summary>
     public CategoryDto Update(UpdateCategoryRequest request)
     {
         _ = _categories.FindById(request.Id) ?? throw new DomainException("not_found", "分类不存在");
@@ -46,6 +50,7 @@ public sealed class CategoryService
         return _categories.FindById(request.Id)!;
     }
 
+    /// <summary>删除分类，仅解除事项归属，不删除事项本身。</summary>
     public void Delete(string id)
     {
         _categories.Delete(id);
