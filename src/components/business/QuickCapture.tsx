@@ -113,179 +113,205 @@ export function QuickCapture() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : closeCapture())}>
-      <DialogContent title="快速记录" description="随手记下想法，或直接创建待办。Ctrl+Enter 提交。">
-        <form onSubmit={onSubmit} className="space-y-4">
+      <DialogContent
+        title="快速记录"
+        description="先写下念头，需要时再补待办选项。Ctrl+Enter 提交。"
+        className="max-w-lg"
+      >
+        <form onSubmit={onSubmit} className="space-y-5">
+          {/* 1. 内容：主焦点 */}
           <div className="space-y-1.5">
             <Textarea
               {...register('content')}
               autoFocus
-              placeholder="记点什么…（Ctrl+Enter 提交，Enter 换行）"
+              placeholder="记点什么…"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault()
                   void onSubmit()
                 }
               }}
-              className="min-h-[100px]"
+              className="min-h-[120px] resize-none text-base leading-relaxed"
             />
             {errors.content ? (
               <p className="text-xs text-danger">{errors.content.message}</p>
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <Controller
-              control={control}
-              name="kind"
-              render={({ field }) => (
-                <div className="inline-flex rounded-md bg-muted p-1">
-                  {(['note', 'todo'] as const).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => field.onChange(k)}
-                      className={cn(
-                        'rounded px-3 py-1 text-sm font-medium transition-colors',
-                        field.value === k
-                          ? 'bg-card text-foreground shadow-sm'
-                          : 'text-muted-foreground hover:text-foreground'
-                      )}
-                    >
-                      {k === 'note' ? '记录' : '待办'}
-                    </button>
-                  ))}
-                </div>
-              )}
-            />
+          {/* 2. 类型切换：单独一行 */}
+          <Controller
+            control={control}
+            name="kind"
+            render={({ field }) => (
+              <div className="inline-flex w-full rounded-md bg-muted p-1 sm:w-auto">
+                {(['note', 'todo'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => field.onChange(k)}
+                    className={cn(
+                      'flex-1 rounded px-4 py-1.5 text-sm font-medium transition-colors sm:flex-none',
+                      field.value === k
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {k === 'note' ? '记录' : '待办'}
+                  </button>
+                ))}
+              </div>
+            )}
+          />
 
-            {kind === 'todo' ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Label className="text-muted-foreground">象限</Label>
-                <Controller
-                  control={control}
-                  name="quadrant"
-                  render={({ field }) => (
-                    <Select value={field.value ?? 'q2'} onValueChange={field.onChange}>
-                      <SelectTrigger className="w-40">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {QUADRANT_ORDER.map((q) => (
-                          <SelectItem key={q} value={q}>
-                            <span className="flex items-center gap-2">
-                              <span className={cn('h-2 w-2 rounded-full', QUADRANTS[q].dotClass)} />
-                              {QUADRANTS[q].label}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <Label className="text-muted-foreground">截止</Label>
-                <Input type="date" {...register('dueAt')} className="w-40" />
+          {/* 3. 待办选项：网格对齐，仅 kind=todo 时出现 */}
+          {kind === 'todo' ? (
+            <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+              <p className="text-xs font-medium text-muted-foreground">待办选项</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">象限</Label>
+                  <Controller
+                    control={control}
+                    name="quadrant"
+                    render={({ field }) => (
+                      <Select value={field.value ?? 'q2'} onValueChange={field.onChange}>
+                        <SelectTrigger className="w-full bg-card">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {QUADRANT_ORDER.map((q) => (
+                            <SelectItem key={q} value={q}>
+                              <span className="flex items-center gap-2">
+                                <span className={cn('h-2 w-2 rounded-full', QUADRANTS[q].dotClass)} />
+                                {QUADRANTS[q].label}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">截止日</Label>
+                  <Input type="date" {...register('dueAt')} className="w-full bg-card" />
+                </div>
+              </div>
+
+              {dueAtVal ? (
+                <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                    <Checkbox
+                      checked={reminderEnabled}
+                      onCheckedChange={(v) => setReminderEnabled(Boolean(v))}
+                    />
+                    到点提醒
+                  </label>
+                  <Select
+                    value={String(lead)}
+                    onValueChange={(v) => setLead(Number(v))}
+                    disabled={!reminderEnabled}
+                  >
+                    <SelectTrigger className="h-8 w-36 bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {REMIND_LEADS.map((opt) => (
+                        <SelectItem key={opt.value} value={String(opt.value)}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">设置截止日后可开启提醒</p>
+              )}
+            </div>
+          ) : null}
+
+          {/* 4. 归类：分类 + 标签同一区块 */}
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">分类（可选）</Label>
+              <Controller
+                control={control}
+                name="categoryId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? 'none'}
+                    onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="不归类" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">不归类</SelectItem>
+                      {categories.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          <span className="flex items-center gap-2">
+                            <span>{c.icon}</span>
+                            {c.name}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+
+            {tags.length > 0 ? (
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">标签（可选）</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {tags.map((t) => {
+                    const on = selectedTags.includes(t.id)
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => toggleTag(t.id)}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                          on
+                            ? 'border-primary/40 bg-primary/10 text-foreground'
+                            : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
+                        )}
+                      >
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: t.color }}
+                        />
+                        {t.name}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             ) : null}
           </div>
 
-          {kind === 'todo' && dueAtVal ? (
-            <div className="flex items-center gap-2">
-              <Label className="text-muted-foreground">提醒</Label>
+          {/* 5. 底栏：偏好 + 操作 */}
+          <DialogFooter className="mt-0 flex-col items-stretch gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground sm:mr-auto">
               <Checkbox
-                checked={reminderEnabled}
-                onCheckedChange={(v) => setReminderEnabled(Boolean(v))}
+                checked={continueCapture}
+                onCheckedChange={(v) => setContinueCapture(Boolean(v))}
               />
-              <Select
-                value={String(lead)}
-                onValueChange={(v) => setLead(Number(v))}
-                disabled={!reminderEnabled}
-              >
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {REMIND_LEADS.map((opt) => (
-                    <SelectItem key={opt.value} value={String(opt.value)}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              创建后继续下一条
+            </label>
+            <div className="flex items-center justify-end gap-2">
+              <span className="mr-1 hidden text-[11px] text-muted-foreground md:inline">
+                Ctrl+Enter
+              </span>
+              <Button type="button" variant="ghost" onClick={closeCapture}>
+                取消
+              </Button>
+              <Button type="submit" disabled={isSubmitting || createItem.isPending}>
+                {createItem.isPending ? '创建中…' : '创建'}
+              </Button>
             </div>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Label className="text-muted-foreground">分类</Label>
-            <Controller
-              control={control}
-              name="categoryId"
-              render={({ field }) => (
-                <Select
-                  value={field.value ?? 'none'}
-                  onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}
-                >
-                  <SelectTrigger className="w-48">
-                    <SelectValue placeholder="不归类" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">不归类</SelectItem>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        <span className="flex items-center gap-2">
-                          <span>{c.icon}</span>
-                          {c.name}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-
-          {tags.length > 0 ? (
-            <div className="space-y-1.5">
-              <Label className="text-muted-foreground">标签</Label>
-              <div className="flex flex-wrap gap-1.5">
-                {tags.map((t) => {
-                  const on = selectedTags.includes(t.id)
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => toggleTag(t.id)}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-                        on
-                          ? 'border-primary/40 bg-primary/10 text-foreground'
-                          : 'border-border text-muted-foreground hover:bg-muted'
-                      )}
-                    >
-                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color }} />
-                      {t.name}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          ) : null}
-
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-            <Checkbox
-              checked={continueCapture}
-              onCheckedChange={(v) => setContinueCapture(Boolean(v))}
-            />
-            创建后继续下一条
-          </label>
-
-          <DialogFooter>
-            <p className="mr-auto hidden text-xs text-muted-foreground sm:block">Ctrl + Enter 提交</p>
-            <Button type="button" variant="ghost" onClick={closeCapture}>
-              取消
-            </Button>
-            <Button type="submit" disabled={isSubmitting || createItem.isPending}>
-              {createItem.isPending ? '创建中…' : '创建'}
-            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
