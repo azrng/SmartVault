@@ -1,4 +1,5 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, Notification, shell } from 'electron'
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, shell } from 'electron'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
@@ -30,6 +31,38 @@ ipcMain.handle('notify', (_event, payload: { title?: string; body?: string }) =>
 // 渲染层 → 主进程 → .NET sidecar 的 JSON-RPC 调用
 ipcMain.handle('sidecar:invoke', (_event, method: string, params?: unknown) =>
   sidecar.invoke(method, params)
+)
+
+/** 保存文本文件（备份 / ICS 等），返回最终路径或 null（用户取消） */
+ipcMain.handle(
+  'dialog:saveText',
+  async (
+    _event,
+    payload: { defaultPath?: string; content: string; filters?: { name: string; extensions: string[] }[] }
+  ) => {
+    const result = await dialog.showSaveDialog({
+      defaultPath: payload.defaultPath,
+      filters: payload.filters ?? [{ name: 'JSON', extensions: ['json'] }]
+    })
+    if (result.canceled || !result.filePath) return null
+    await writeFile(result.filePath, payload.content, 'utf8')
+    return result.filePath
+  }
+)
+
+/** 打开并读取文本文件，返回内容或 null（用户取消） */
+ipcMain.handle(
+  'dialog:openText',
+  async (_event, payload?: { filters?: { name: string; extensions: string[] }[] }) => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: payload?.filters ?? [{ name: 'JSON', extensions: ['json'] }]
+    })
+    if (result.canceled || result.filePaths.length === 0) return null
+    const filePath = result.filePaths[0]
+    const content = await readFile(filePath, 'utf8')
+    return { filePath, content }
+  }
 )
 
 function createWindow(): void {

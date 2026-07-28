@@ -17,7 +17,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useCreateItem, isIpcError } from '@/lib/query/items'
-import { useCategories } from '@/lib/query/taxonomy'
+import { useCategories, useTags } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
 import { toast } from '@/stores/toastStore'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
@@ -28,13 +28,15 @@ const DEFAULT_VALUES: CaptureItemInput = {
   kind: 'note',
   quadrant: 'q2',
   dueAt: '',
-  categoryId: ''
+  categoryId: '',
+  tagIds: []
 }
 
 export function QuickCapture() {
   const open = useUiStore((s) => s.captureOpen)
   const closeCapture = useUiStore((s) => s.closeCapture)
   const { data: categories = [] } = useCategories()
+  const { data: tags = [] } = useTags()
   const createItem = useCreateItem()
 
   const {
@@ -43,6 +45,7 @@ export function QuickCapture() {
     control,
     reset,
     watch,
+    setValue,
     formState: { errors, isSubmitting }
   } = useForm<CaptureItemInput>({
     resolver: zodResolver(captureItemSchema),
@@ -51,10 +54,10 @@ export function QuickCapture() {
 
   const kind = watch('kind')
   const dueAtVal = watch('dueAt') ?? ''
+  const selectedTags = watch('tagIds') ?? []
   const [reminderEnabled, setReminderEnabled] = useState(false)
   const [lead, setLead] = useState(0)
 
-  // 弹窗打开时重置为默认值
   useEffect(() => {
     if (open) {
       reset(DEFAULT_VALUES)
@@ -62,6 +65,13 @@ export function QuickCapture() {
       setLead(0)
     }
   }, [open, reset])
+
+  const toggleTag = (id: string) => {
+    const next = selectedTags.includes(id)
+      ? selectedTags.filter((t) => t !== id)
+      : [...selectedTags, id]
+    setValue('tagIds', next, { shouldDirty: true })
+  }
 
   const onSubmit = handleSubmit((values) => {
     createItem.mutate(
@@ -77,7 +87,8 @@ export function QuickCapture() {
           values.kind === 'todo' && reminderEnabled && values.dueAt
             ? computeRemindAt(values.dueAt, lead)
             : null,
-        categoryIds: values.categoryId ? [values.categoryId] : []
+        categoryIds: values.categoryId ? [values.categoryId] : [],
+        tagIds: values.tagIds ?? []
       },
       {
         onSuccess: () => {
@@ -93,20 +104,20 @@ export function QuickCapture() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : closeCapture())}>
-      <DialogContent title="快速记录" description="随手记下想法，或直接创建待办。">
+      <DialogContent title="快速记录" description="随手记下想法，或直接创建待办。Ctrl+Enter 提交。">
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Textarea
               {...register('content')}
               autoFocus
-              placeholder="记点什么…（回车提交，Shift+回车换行）"
+              placeholder="记点什么…（Ctrl+Enter 提交，Enter 换行）"
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault()
                   void onSubmit()
                 }
               }}
-              className="min-h-[88px]"
+              className="min-h-[100px]"
             />
             {errors.content ? (
               <p className="text-xs text-danger">{errors.content.message}</p>
@@ -114,7 +125,6 @@ export function QuickCapture() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
-            {/* 类型切换 */}
             <Controller
               control={control}
               name="kind"
@@ -139,9 +149,8 @@ export function QuickCapture() {
               )}
             />
 
-            {/* 待办时选择象限 */}
             {kind === 'todo' ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Label className="text-muted-foreground">象限</Label>
                 <Controller
                   control={control}
@@ -196,8 +205,7 @@ export function QuickCapture() {
             </div>
           ) : null}
 
-          {/* 归类 */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Label className="text-muted-foreground">分类</Label>
             <Controller
               control={control}
@@ -226,12 +234,40 @@ export function QuickCapture() {
             />
           </div>
 
+          {tags.length > 0 ? (
+            <div className="space-y-1.5">
+              <Label className="text-muted-foreground">标签</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {tags.map((t) => {
+                  const on = selectedTags.includes(t.id)
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => toggleTag(t.id)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                        on
+                          ? 'border-primary/40 bg-primary/10 text-foreground'
+                          : 'border-border text-muted-foreground hover:bg-muted'
+                      )}
+                    >
+                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: t.color }} />
+                      {t.name}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
+
           <DialogFooter>
+            <p className="mr-auto hidden text-xs text-muted-foreground sm:block">Ctrl + Enter 提交</p>
             <Button type="button" variant="ghost" onClick={closeCapture}>
               取消
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              创建
+            <Button type="submit" disabled={isSubmitting || createItem.isPending}>
+              {createItem.isPending ? '创建中…' : '创建'}
             </Button>
           </DialogFooter>
         </form>

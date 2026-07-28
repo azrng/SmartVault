@@ -1,21 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Plus, Inbox as InboxIcon, Search, AlertCircle } from 'lucide-react'
+import { Plus, Inbox as InboxIcon, AlertCircle } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty } from '@/components/ui/empty'
 import { ItemCard } from '@/components/business/ItemCard'
+import { InboxFilterBar, type InboxTab } from '@/components/business/InboxFilterBar'
 import { useItems } from '@/lib/query/items'
 import { useUiStore } from '@/stores/uiStore'
 import { groupByDay } from '@/lib/utils/date'
 import type { ItemQuery } from '@/types'
 
-type Tab = 'all' | 'note' | 'todo' | 'done' | 'archived'
-
-const TAB_QUERY: Record<Tab, Pick<ItemQuery, 'kind' | 'done' | 'archived'>> = {
+const TAB_QUERY: Record<InboxTab, Pick<ItemQuery, 'kind' | 'done' | 'archived'>> = {
   all: { kind: 'all', done: 'all', archived: false },
   note: { kind: 'note', done: 'all', archived: false },
   todo: { kind: 'todo', done: 'all', archived: false },
@@ -24,9 +21,11 @@ const TAB_QUERY: Record<Tab, Pick<ItemQuery, 'kind' | 'done' | 'archived'>> = {
 }
 
 export function InboxPage() {
-  const [tab, setTab] = useState<Tab>('all')
+  const [tab, setTab] = useState<InboxTab>('all')
   const [keyword, setKeyword] = useState('')
   const [debounced, setDebounced] = useState('')
+  const [tagId, setTagId] = useState('all')
+  const [categoryId, setCategoryId] = useState('all')
 
   const openCapture = useUiStore((s) => s.openCapture)
 
@@ -37,10 +36,10 @@ export function InboxPage() {
 
   const query: ItemQuery = {
     quadrant: 'all',
-    categoryId: 'all',
-    tagId: 'all',
     ...TAB_QUERY[tab],
-    keyword: debounced
+    keyword: debounced,
+    tagId,
+    categoryId
   }
   const { data: items = [], isLoading, isError, refetch } = useItems(query)
   const groups = groupByDay(items)
@@ -57,26 +56,16 @@ export function InboxPage() {
         }
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
-          <TabsList>
-            <TabsTrigger value="all">全部</TabsTrigger>
-            <TabsTrigger value="note">记录</TabsTrigger>
-            <TabsTrigger value="todo">待办</TabsTrigger>
-            <TabsTrigger value="done">已完成</TabsTrigger>
-            <TabsTrigger value="archived">已归档</TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜索内容…"
-            className="pl-8"
-          />
-        </div>
-      </div>
+      <InboxFilterBar
+        tab={tab}
+        onTabChange={setTab}
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        tagId={tagId}
+        onTagIdChange={setTagId}
+        categoryId={categoryId}
+        onCategoryIdChange={setCategoryId}
+      />
 
       {isLoading ? (
         <div className="space-y-2">
@@ -98,8 +87,8 @@ export function InboxPage() {
       ) : groups.length === 0 ? (
         <Empty
           icon={<InboxIcon className="h-6 w-6" />}
-          title="还没有记录"
-          description="先随手记一条吧，普通记录也能随时转为待办。"
+          title="没有匹配的事项"
+          description="试试换个筛选条件，或随手记一条。"
           action={
             <Button onClick={openCapture}>
               <Plus className="h-4 w-4" /> 快速记录

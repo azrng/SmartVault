@@ -1,5 +1,16 @@
 import { NavLink } from 'react-router-dom'
-import { Inbox, LayoutGrid, FolderKanban, Tag, Settings, Plus, Sun, Moon } from 'lucide-react'
+import {
+  Inbox,
+  LayoutGrid,
+  FolderKanban,
+  Tag,
+  Settings,
+  Plus,
+  Sun,
+  Moon,
+  CalendarDays,
+  BarChart3
+} from 'lucide-react'
 import { useCategories } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
 import { useThemeStore } from '@/stores/themeStore'
@@ -11,6 +22,8 @@ const NAV = [
   { to: '/today', label: '今日', icon: Sun, end: false },
   { to: '/inbox', label: '收件箱', icon: Inbox, end: false },
   { to: '/matrix', label: '四象限', icon: LayoutGrid, end: false },
+  { to: '/calendar', label: '日历', icon: CalendarDays, end: false },
+  { to: '/stats', label: '统计', icon: BarChart3, end: false },
   { to: '/categories', label: '分类', icon: FolderKanban, end: true },
   { to: '/tags', label: '标签', icon: Tag, end: false },
   { to: '/settings', label: '设置', icon: Settings, end: false }

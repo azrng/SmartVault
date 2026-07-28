@@ -7,14 +7,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty } from '@/components/ui/empty'
+import { ConfirmDialog } from '@/components/business/ConfirmDialog'
 import { useTags, useCreateTag, useUpdateTag, useDeleteTag } from '@/lib/query/taxonomy'
 import { isIpcError } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import type { Tag } from '@/types'
 
-function TagRow({ tag }: { tag: Tag }) {
+function TagRow({ tag, onRequestDelete }: { tag: Tag; onRequestDelete: (id: string) => void }) {
   const update = useUpdateTag()
-  const remove = useDeleteTag()
   const [name, setName] = useState(tag.name)
 
   useEffect(() => setName(tag.name), [tag.name])
@@ -53,7 +53,7 @@ function TagRow({ tag }: { tag: Tag }) {
       <Button
         variant="ghost"
         size="icon-sm"
-        onClick={() => remove.mutate(tag.id)}
+        onClick={() => onRequestDelete(tag.id)}
         title="删除标签"
       >
         <Trash2 className="h-4 w-4 text-danger" />
@@ -65,8 +65,10 @@ function TagRow({ tag }: { tag: Tag }) {
 export function TagsPage() {
   const { data: tags = [], isLoading } = useTags()
   const create = useCreateTag()
+  const remove = useDeleteTag()
   const [name, setName] = useState('')
   const [color, setColor] = useState('#64748b')
+  const [confirmId, setConfirmId] = useState<string | undefined>()
 
   const add = () => {
     const trimmed = name.trim()
@@ -125,10 +127,28 @@ export function TagsPage() {
               description="添加标签后，可在编辑事项时为它打标。"
             />
           ) : (
-            tags.map((tag) => <TagRow key={tag.id} tag={tag} />)
+            tags.map((tag) => (
+              <TagRow key={tag.id} tag={tag} onRequestDelete={setConfirmId} />
+            ))
           )}
         </div>
       </section>
+
+      <ConfirmDialog
+        open={Boolean(confirmId)}
+        onOpenChange={(o) => !o && setConfirmId(undefined)}
+        title="删除标签"
+        description="将从所有事项上移除此标签，事项本身会保留。此操作不可撤销。"
+        confirmText="删除"
+        danger
+        onConfirm={() => {
+          if (!confirmId) return
+          remove.mutate(confirmId, {
+            onSuccess: () => toast.success('已删除标签'),
+            onError: (e: unknown) => toast.error('删除失败', isIpcError(e) ? e.message : undefined)
+          })
+        }}
+      />
     </PageContainer>
   )
 }

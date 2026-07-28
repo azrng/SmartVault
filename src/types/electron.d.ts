@@ -22,6 +22,14 @@ declare global {
       downloadUpdate: () => Promise<UpdateStatus>
       installUpdate: () => Promise<boolean>
       onUpdateStatus: (cb: (status: UpdateStatus) => void) => () => void
+      saveTextFile: (payload: {
+        defaultPath?: string
+        content: string
+        filters?: { name: string; extensions: string[] }[]
+      }) => Promise<string | null>
+      openTextFile: (payload?: {
+        filters?: { name: string; extensions: string[] }[]
+      }) => Promise<{ filePath: string; content: string } | null>
     }
   }
 }

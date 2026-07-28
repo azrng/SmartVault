@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Download, Upload } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { ConfirmDialog } from '@/components/business/ConfirmDialog'
 import { toast } from '@/stores/toastStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { BrandMark } from '@/components/brand/BrandMark'
 import { BRAND } from '@/lib/brand'
+import { ipc } from '@/lib/ipc'
+import { isIpcError, useInvalidateAllData } from '@/lib/query/items'
 import { cn } from '@/lib/utils/cn'
+import type { BackupFile } from '@/types'
 import type { UpdateStatus } from '@/types/electron'
 
 function formatUpdateStatus(status: UpdateStatus, currentVersion: string): string {
@@ -34,10 +39,20 @@ function formatUpdateStatus(status: UpdateStatus, currentVersion: string): strin
   }
 }
 
+function isBackupFile(value: unknown): value is BackupFile {
+  if (!value || typeof value !== 'object') return false
+  const v = value as Record<string, unknown>
+  return Array.isArray(v.tags) && Array.isArray(v.categories) && Array.isArray(v.items)
+}
+
 export function SettingsPage() {
   const [appVersion, setAppVersion] = useState('')
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ state: 'idle' })
   const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [pendingImport, setPendingImport] = useState<BackupFile | null>(null)
+  const invalidateAll = useInvalidateAllData()
 
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled)
@@ -83,9 +98,71 @@ export function SettingsPage() {
     }
   }
 
+  const exportBackup = async () => {
+    setExporting(true)
+    try {
+      const data = await ipc.data.export()
+      const stamp = new Date().toISOString().slice(0, 10)
+      const path = await window.ipc.saveTextFile({
+        defaultPath: `智匣备份-${stamp}.json`,
+        content: JSON.stringify(data, null, 2),
+        filters: [{ name: 'SmartVault 备份', extensions: ['json'] }]
+      })
+      if (path) {
+        toast.success('已导出备份', `${data.items.length} 条事项 · ${path}`)
+      }
+    } catch (e: unknown) {
+      toast.error('导出失败', isIpcError(e) ? e.message : e instanceof Error ? e.message : undefined)
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const pickImportFile = async () => {
+    try {
+      const file = await window.ipc.openTextFile({
+        filters: [{ name: 'SmartVault 备份', extensions: ['json'] }]
+      })
+      if (!file) return
+      const parsed: unknown = JSON.parse(file.content)
+      if (!isBackupFile(parsed)) {
+        toast.error('无效的备份文件', '需要包含 tags / categories / items 的智匣备份 JSON')
+        return
+      }
+      if (parsed.format && parsed.format !== 'smartvault-backup') {
+        toast.error('不支持的备份格式', String(parsed.format))
+        return
+      }
+      setPendingImport(parsed)
+    } catch (e: unknown) {
+      toast.error('读取备份失败', e instanceof Error ? e.message : undefined)
+    }
+  }
+
+  const confirmImport = async () => {
+    if (!pendingImport) return
+    setImporting(true)
+    try {
+      const result = await ipc.data.importReplace(pendingImport)
+      invalidateAll()
+      toast.success(
+        '导入完成（已全量覆盖）',
+        `事项 ${result.itemCount} · 标签 ${result.tagCount} · 分类 ${result.categoryCount}`
+      )
+      setPendingImport(null)
+    } catch (e: unknown) {
+      toast.error('导入失败', isIpcError(e) ? e.message : e instanceof Error ? e.message : undefined)
+    } finally {
+      setImporting(false)
+    }
+  }
+
   return (
     <PageContainer className="mx-auto max-w-2xl">
-      <PageHeader title="设置" description="外观、通知与应用信息。标签请在「标签」页管理，分类请在「分类」页管理。" />
+      <PageHeader
+        title="设置"
+        description="外观、通知、数据备份与应用信息。"
+      />
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-foreground">外观</h2>
@@ -123,6 +200,30 @@ export function SettingsPage() {
       </section>
 
       <section className="space-y-2">
+        <h2 className="text-sm font-semibold text-foreground">数据</h2>
+        <div className="space-y-3 rounded-md border border-border bg-card p-3">
+          <p className="text-sm text-muted-foreground">
+            导出为<strong className="text-foreground">单个 JSON 文件</strong>
+            （含事项、标签、分类）。导入为<strong className="text-foreground">全量覆盖</strong>
+            ：当前本地数据会被替换为备份内容（不做合并，避免 ID / 同名冲突）。
+          </p>
+          <p className="text-xs text-muted-foreground">
+            数据库目录：%LOCALAPPDATA%\SmartVault\smartvault.db
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" disabled={exporting} onClick={() => void exportBackup()}>
+              <Download className="h-4 w-4" />
+              {exporting ? '导出中…' : '导出备份'}
+            </Button>
+            <Button variant="outline" size="sm" disabled={importing} onClick={() => void pickImportFile()}>
+              <Upload className="h-4 w-4" />
+              导入备份…
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-2">
         <h2 className="text-sm font-semibold text-foreground">关于</h2>
         <div className="space-y-3 rounded-md border border-border bg-card p-3">
           <div className="flex items-start gap-3">
@@ -156,6 +257,22 @@ export function SettingsPage() {
           </div>
         </div>
       </section>
+
+      <ConfirmDialog
+        open={Boolean(pendingImport)}
+        onOpenChange={(o) => !o && !importing && setPendingImport(null)}
+        title="确认全量覆盖导入？"
+        description={
+          pendingImport
+            ? `将用备份替换当前全部数据（事项 ${pendingImport.items.length}、标签 ${pendingImport.tags.length}、分类 ${pendingImport.categories.length}）。当前数据无法自动恢复，除非你事先导出过备份。`
+            : undefined
+        }
+        confirmText={importing ? '导入中…' : '覆盖导入'}
+        danger
+        onConfirm={() => {
+          if (!importing) void confirmImport()
+        }}
+      />
     </PageContainer>
   )
 }

@@ -33,6 +33,18 @@ export function Toaster() {
               {t.description ? (
                 <p className="mt-0.5 text-xs text-muted-foreground">{t.description}</p>
               ) : null}
+              {t.action ? (
+                <button
+                  type="button"
+                  className="mt-2 text-xs font-medium text-primary hover:underline"
+                  onClick={() => {
+                    t.action?.onClick()
+                    dismiss(t.id)
+                  }}
+                >
+                  {t.action.label}
+                </button>
+              ) : null}
             </div>
             <button
               type="button"

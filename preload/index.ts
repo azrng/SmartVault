@@ -24,5 +24,13 @@ contextBridge.exposeInMainWorld('ipc', {
     const handler = (_event: Electron.IpcRendererEvent, status: unknown) => cb(status)
     ipcRenderer.on('update:status', handler)
     return () => ipcRenderer.removeListener('update:status', handler)
-  }
+  },
+  // 本地文件对话框（导入导出）
+  saveTextFile: (payload: {
+    defaultPath?: string
+    content: string
+    filters?: { name: string; extensions: string[] }[]
+  }) => ipcRenderer.invoke('dialog:saveText', payload) as Promise<string | null>,
+  openTextFile: (payload?: { filters?: { name: string; extensions: string[] }[] }) =>
+    ipcRenderer.invoke('dialog:openText', payload) as Promise<{ filePath: string; content: string } | null>
 })

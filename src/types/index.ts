@@ -56,3 +56,36 @@ export interface CategoryDetail {
   /** 该分类下事项用到的标签（用于二次筛选） */
   tags: Tag[]
 }
+
+/** 单文件备份格式 */
+export interface BackupFile {
+  format: 'smartvault-backup' | string
+  version: number
+  exportedAt: string
+  tags: Tag[]
+  categories: Category[]
+  items: Item[]
+}
+
+export interface ImportResult {
+  mode: string
+  tagCount: number
+  categoryCount: number
+  itemCount: number
+}
+
+export interface StatsSummary {
+  totalItems: number
+  noteCount: number
+  todoCount: number
+  openTodoCount: number
+  doneTodoCount: number
+  archivedCount: number
+  overdueCount: number
+  dueTodayCount: number
+  completedLast7Days: number
+  createdLast7Days: number
+  byQuadrant: Record<string, number>
+  topTags: { id: string; name: string; color: string; count: number }[]
+  topCategories: { id: string; name: string; icon: string; color: string; count: number }[]
+}

@@ -15,11 +15,13 @@ Database.Initialize();
 var itemRepo = new ItemRepository();
 var tagRepo = new TagRepository();
 var categoryRepo = new CategoryRepository();
+var dataService = new DataService(itemRepo, tagRepo, categoryRepo);
 
 var dispatcher = new Dispatcher(
     new ItemHandler(new ItemService(itemRepo)),
     new TagHandler(new TagService(tagRepo)),
-    new CategoryHandler(new CategoryService(categoryRepo, itemRepo, tagRepo)));
+    new CategoryHandler(new CategoryService(categoryRepo, itemRepo, tagRepo)),
+    new DataHandler(dataService));
 
 var protocol = new JsonRpcProtocol(dispatcher);
 

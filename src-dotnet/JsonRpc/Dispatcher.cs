@@ -10,12 +10,14 @@ public sealed class Dispatcher
     private readonly ItemHandler _items;
     private readonly TagHandler _tags;
     private readonly CategoryHandler _categories;
+    private readonly DataHandler _data;
 
-    public Dispatcher(ItemHandler items, TagHandler tags, CategoryHandler categories)
+    public Dispatcher(ItemHandler items, TagHandler tags, CategoryHandler categories, DataHandler data)
     {
         _items = items;
         _tags = tags;
         _categories = categories;
+        _data = data;
     }
 
     public Task<object?> HandleAsync(string method, JsonElement? p, CancellationToken ct)
@@ -31,6 +33,10 @@ public sealed class Dispatcher
         if (method.StartsWith("category."))
         {
             return _categories.HandleAsync(method, p, ct);
+        }
+        if (method.StartsWith("data.") || method.StartsWith("stats."))
+        {
+            return _data.HandleAsync(method, p, ct);
         }
         throw new DomainException("method_not_found", $"未知方法: {method}");
     }

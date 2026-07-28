@@ -1,4 +1,14 @@
-import type { Category, CategoryDetail, Item, ItemQuery, Quadrant, Tag } from '@/types'
+import type {
+  BackupFile,
+  Category,
+  CategoryDetail,
+  ImportResult,
+  Item,
+  ItemQuery,
+  Quadrant,
+  StatsSummary,
+  Tag
+} from '@/types'
 
 /**
  * 前端统一 IPC 调用层。方法命名与 doc/design/设计文档.md 的 JSON-RPC method 对齐。
@@ -74,6 +84,14 @@ export const ipc = {
     remove: (id: string): Promise<void> => call('category.remove', { id }) as unknown as Promise<void>,
     detail: (id: string): Promise<CategoryDetail> =>
       call('category.detail', { id }) as Promise<CategoryDetail>
+  },
+  data: {
+    export: (): Promise<BackupFile> => call('data.export') as Promise<BackupFile>,
+    importReplace: (backup: BackupFile): Promise<ImportResult> =>
+      call('data.import', { mode: 'replace', backup }) as Promise<ImportResult>
+  },
+  stats: {
+    summary: (): Promise<StatsSummary> => call('stats.summary') as Promise<StatsSummary>
   }
 }
 

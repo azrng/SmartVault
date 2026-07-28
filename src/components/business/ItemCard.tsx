@@ -135,13 +135,33 @@ export function ItemCard({ item }: { item: Item }) {
             ) : null}
             <DropdownMenuSeparator />
             {archived ? (
-              <DropdownMenuItem onClick={() => archive.mutate({ id: item.id, archived: false })}>
+              <DropdownMenuItem
+                onClick={() =>
+                  archive.mutate(
+                    { id: item.id, archived: false },
+                    { onSuccess: () => toast.success('已恢复') }
+                  )
+                }
+              >
                 <RotateCcw className="h-4 w-4" /> 恢复
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem
                 className="text-danger focus:text-danger"
-                onClick={() => archive.mutate({ id: item.id, archived: true })}
+                onClick={() =>
+                  archive.mutate(
+                    { id: item.id, archived: true },
+                    {
+                      onSuccess: () =>
+                        toast.success('已归档', undefined, {
+                          label: '撤销',
+                          onClick: () => {
+                            archive.mutate({ id: item.id, archived: false })
+                          }
+                        })
+                    }
+                  )
+                }
               >
                 <Archive className="h-4 w-4" /> 归档
               </DropdownMenuItem>

@@ -25,6 +25,15 @@ function useInvalidateItems() {
   return () => {
     qc.invalidateQueries({ queryKey: queryKeys.itemsAll() })
     qc.invalidateQueries({ queryKey: ['category'] })
+    qc.invalidateQueries({ queryKey: queryKeys.stats() })
+  }
+}
+
+/** 导入覆盖后刷新全部缓存 */
+export function useInvalidateAllData() {
+  const qc = useQueryClient()
+  return () => {
+    void qc.invalidateQueries()
   }
 }
 
