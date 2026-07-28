@@ -16,3 +16,5 @@ coverage
 bin/
 obj/
 *.user
+
+GROK.md
