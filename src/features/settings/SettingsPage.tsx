@@ -195,16 +195,8 @@ export function SettingsPage() {
         <h2 className="text-sm font-semibold text-foreground">数据</h2>
         <div className="space-y-3 rounded-md border border-border bg-card p-3">
           <p className="text-sm text-muted-foreground">
-            导出为<strong className="text-foreground"> ZIP 备份包</strong>
-            （内含 manifest / tags / categories / items 等多个文件）。导入为
-            <strong className="text-foreground">全量覆盖</strong>
-            ：当前本地数据会被替换（不做合并，避免 ID / 同名冲突）。
-          </p>
-          <p className="text-xs text-muted-foreground">
-            包内结构：manifest.json、tags.json、categories.json、items.json、README.txt
-          </p>
-          <p className="text-xs text-muted-foreground">
-            数据库目录：%LOCALAPPDATA%\SmartVault\smartvault.db
+            导出为 ZIP 备份包；导入将<strong className="text-foreground">全量覆盖</strong>
+            当前本地数据（请先自行备份）。
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={exporting} onClick={() => void exportBackup()}>
