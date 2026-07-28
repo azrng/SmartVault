@@ -14,6 +14,6 @@ export const useSettingsStore = create<SettingsState>()(
       notificationsEnabled: true,
       setNotificationsEnabled: (value) => set({ notificationsEnabled: value })
     }),
-    { name: 'mytask:settings' }
+    { name: 'smartvault:settings' }
   )
 )

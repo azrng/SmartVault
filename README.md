@@ -58,7 +58,7 @@ dotnet build src-dotnet
 npm run dev
 ```
 
-应用窗口弹出后，数据落在 `%LOCALAPPDATA%\MyTask\mytask.db`（首次启动自动建表并写入示例数据）。
+应用窗口弹出后，数据落在 `%LOCALAPPDATA%\SmartVault\smartvault.db`（首次启动自动建表并写入示例数据）。
 
 ---
 
@@ -145,7 +145,7 @@ MyTask/
 
 ## 数据与隐私
 
-- 所有数据本地存储于 `%LOCALAPPDATA%\MyTask\mytask.db`，不联网上传。
+- 所有数据本地存储于 `%LOCALAPPDATA%\SmartVault\smartvault.db`，不联网上传。
 - 清除数据：删除该文件即可（下次启动自动重建并写入示例）。
 
 ---

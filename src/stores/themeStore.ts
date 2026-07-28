@@ -16,7 +16,7 @@ export const useThemeStore = create<ThemeState>()(
       toggleTheme: () => set({ theme: get().theme === 'light' ? 'dark' : 'light' }),
       setTheme: (theme) => set({ theme })
     }),
-    { name: 'mytask:theme' }
+    { name: 'smartvault:theme' }
   )
 )
 

@@ -6,7 +6,7 @@ import { createId } from '@/lib/utils/id'
  * - 内存数组 + localStorage 持久化，刷新不丢；
  * - 形态与 doc/design/设计文档.md 的 IPC 契约一致，阶段 2 替换为真实 JSON-RPC 调用即可。
  */
-const STORAGE_KEY = 'mytask:mock:v1'
+const STORAGE_KEY = 'smartvault:mock:v1'
 
 interface DbShape {
   items: Item[]

@@ -4,7 +4,7 @@ namespace SmartVault.Sidecar.Db;
 
 /// <summary>
 /// SQLite 初始化、迁移与种子。连接在进程内复用（sidecar 串行处理请求，无并发）。
-/// 数据库文件置于用户 LocalApplicationData/MyTask 下，不硬编码绝对路径。
+/// 数据库文件置于用户 LocalApplicationData/SmartVault 下，不硬编码绝对路径。
 /// </summary>
 public static class Database
 {
@@ -14,9 +14,9 @@ public static class Database
     {
         var dir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MyTask");
+            "SmartVault");
         Directory.CreateDirectory(dir);
-        var dbPath = Path.Combine(dir, "mytask.db");
+        var dbPath = Path.Combine(dir, "smartvault.db");
         var connStr = new SqliteConnectionStringBuilder
         {
             DataSource = dbPath,
