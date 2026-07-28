@@ -14,5 +14,15 @@ contextBridge.exposeInMainWorld('ipc', {
     const handler = () => cb()
     ipcRenderer.on('open-capture', handler)
     return () => ipcRenderer.removeListener('open-capture', handler)
+  },
+  // 应用版本与自动更新
+  getAppVersion: () => ipcRenderer.invoke('app:getVersion') as Promise<string>,
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install') as Promise<boolean>,
+  onUpdateStatus: (cb: (status: unknown) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, status: unknown) => cb(status)
+    ipcRenderer.on('update:status', handler)
+    return () => ipcRenderer.removeListener('update:status', handler)
   }
 })

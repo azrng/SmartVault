@@ -2,6 +2,7 @@ import { app, BrowserWindow, globalShortcut, ipcMain, Notification, shell } from
 import { join, resolve } from 'node:path'
 import { sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
+import { setupUpdater } from './updater'
 
 const isDev = Boolean(process.env['ELECTRON_RENDERER_URL'])
 const root = resolve(__dirname, '..', '..')
@@ -68,6 +69,8 @@ function createWindow(): void {
 app.whenReady().then(() => {
   sidecar.start()
   createWindow()
+  // GitHub Releases 自动更新（仅 packaged；开发模式跳过）
+  setupUpdater(() => mainWindow)
 
   // OS 级全局快捷键：Ctrl+K 任意应用前置时唤起记录框
   const accelerator = 'CommandOrControl+K'

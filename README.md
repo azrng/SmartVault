@@ -73,6 +73,7 @@ npm run dev
 | `npm run build:sidecar` | 发布自包含 sidecar（`dotnet publish -r win-x64 --self-contained`） |
 | `npm run gen:icon` | 由 `build/icon.svg` 生成 1024 图标 PNG（需 sharp） |
 | `npm run dist` | 一键打包 Windows 安装包（sidecar + 前端 + electron-builder） |
+| `npm run dist:publish` | 本地打包并发布到 GitHub Releases（需 `GH_TOKEN`） |
 
 ---
 
@@ -82,7 +83,7 @@ npm run dev
 npm run dist
 ```
 
-产出：`release/dist/SmartVault-<version>-x64-setup.exe`（NSIS 安装包，未签名）。
+产出：`release/dist/SmartVault-<version>-x64-setup.exe`（NSIS 安装包，未签名），同目录含 `latest.yml`（供自动更新）。
 
 **国内网络**：`scripts/dist.mjs` 已默认将 electron 与 electron-builder 二进制下载指向 npmmirror 镜像，规避 GitHub releases 超时；如非国内或已设置同名环境变量则不覆盖。
 
@@ -90,6 +91,23 @@ npm run dist
 - 以**管理员身份**运行 `npm run dist`；
 - 或在 Windows 设置中开启**开发者模式**；
 - 或一次性把已解压内容放入缓存 `%LOCALAPPDATA%\electron-builder\Cache\winCodeSign\winCodeSign-2.6.0\`（之后构建自动跳过）。
+
+---
+
+## 自动更新
+
+对齐 ApixPress 的发布思路：以 **GitHub Releases** 为更新源，安装包启动后自动检查，也可在「设置 → 关于」手动检查。
+
+| 项 | 说明 |
+| --- | --- |
+| 客户端 | `electron-updater`（主进程 `main/updater.ts`） |
+| 更新通道 | `https://github.com/azrng/SmartVault/releases/latest` |
+| 元数据 | Release 资产中的 `latest.yml` + 安装包 / blockmap |
+| CI | `.github/workflows/release.yml`：推送 `master`/`main` 或手动 `workflow_dispatch` 时构建并 `make_latest` 发布 |
+| 版本号 | CI 将 `package.json` 的 patch 设为 `github.run_number`（如 `0.1.12`），保证 semver 递增 |
+| 本地发布 | 配置 `GH_TOKEN` 后执行 `npm run dist:publish`（示例见 `.env.example`） |
+| 开发模式 | 不检查远程更新；需安装正式包验证完整链路 |
+| 签名 | 当前未代码签名；正式分发建议补证书 |
 
 ---
 
