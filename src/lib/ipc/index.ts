@@ -1,4 +1,5 @@
 import type {
+  BackupEntry,
   BackupFile,
   BackupZipPackage,
   Category,
@@ -110,6 +111,21 @@ export const ipc = {
   },
   stats: {
     summary: (): Promise<StatsSummary> => call('stats.summary') as Promise<StatsSummary>
+  },
+  sync: {
+    /** 测试 WebDAV 连接（凭据由主进程注入） */
+    testConnection: (): Promise<{ ok: boolean; message: string }> =>
+      call('sync.testConnection') as Promise<{ ok: boolean; message: string }>,
+    /** 导出当前数据并上传到云端，返回新备份条目 */
+    uploadBackup: (): Promise<BackupEntry> => call('sync.uploadBackup') as Promise<BackupEntry>,
+    /** 列出云端历史备份，按时间倒序 */
+    listBackups: (): Promise<BackupEntry[]> => call('sync.listBackups') as Promise<BackupEntry[]>,
+    /** 下载指定备份并全量覆盖导入本地 */
+    restore: (name: string): Promise<ImportResult> =>
+      call('sync.restore', { name }) as Promise<ImportResult>,
+    /** 删除指定云端备份 */
+    deleteBackup: (name: string): Promise<{ ok: boolean }> =>
+      call('sync.deleteBackup', { name }) as Promise<{ ok: boolean }>
   }
 }
 

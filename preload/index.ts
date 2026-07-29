@@ -18,6 +18,14 @@ contextBridge.exposeInMainWorld('ipc', {
   getAppConfig: () => ipcRenderer.invoke('app:getConfig'),
   setAppConfig: (patch: { globalShortcut?: string; dataDir?: string }) =>
     ipcRenderer.invoke('app:setConfig', patch),
+  setSyncConfig: (patch: {
+    enabled?: boolean
+    url?: string
+    user?: string
+    token?: string
+    intervalMinutes?: number
+    keepCount?: number
+  }) => ipcRenderer.invoke('app:setSyncConfig', patch),
   pickDataDir: () => ipcRenderer.invoke('app:pickDataDir') as Promise<string | null>,
   relaunchApp: () => ipcRenderer.invoke('app:relaunch') as Promise<void>,
   checkForUpdates: () => ipcRenderer.invoke('update:check'),

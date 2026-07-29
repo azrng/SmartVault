@@ -10,6 +10,7 @@ import { TagsPage } from '@/features/tags/TagsPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'
 import { StatsPage } from '@/features/stats/StatsPage'
 import { TimelinePage } from '@/features/timeline/TimelinePage'
+import { DataPage } from '@/features/data/DataPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/categories/:id" element={<CategoryDetailPage />} />
           <Route path="/tags" element={<TagsPage />} />
+          <Route path="/data" element={<DataPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/inbox" replace />} />
         </Route>

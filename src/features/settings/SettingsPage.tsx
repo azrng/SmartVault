@@ -1,19 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Upload, FolderOpen, Keyboard } from 'lucide-react'
+import { FolderOpen, Keyboard } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ConfirmDialog } from '@/components/business/ConfirmDialog'
 import { toast } from '@/stores/toastStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { BrandMark } from '@/components/brand/BrandMark'
 import { BRAND } from '@/lib/brand'
-import { ipc } from '@/lib/ipc'
-import { isIpcError, useInvalidateAllData } from '@/lib/query/items'
 import { cn } from '@/lib/utils/cn'
 import type { AppConfigDto, UpdateStatus } from '@/types/electron'
 
@@ -44,22 +41,14 @@ export function SettingsPage() {
   const [appVersion, setAppVersion] = useState('')
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ state: 'idle' })
   const [checkingUpdate, setCheckingUpdate] = useState(false)
-  const [exporting, setExporting] = useState(false)
-  const [importing, setImporting] = useState(false)
-  const [pendingZip, setPendingZip] = useState<{
-    base64: string
-    filePath: string
-  } | null>(null)
   const [appConfig, setAppConfig] = useState<AppConfigDto | null>(null)
   const [shortcutDraft, setShortcutDraft] = useState('CommandOrControl+K')
   const [dataDirDraft, setDataDirDraft] = useState('')
-  const invalidateAll = useInvalidateAllData()
 
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled)
   const continueCapture = useSettingsStore((s) => s.continueCapture)
   const setContinueCapture = useSettingsStore((s) => s.setContinueCapture)
-  const setLastBackupAt = useSettingsStore((s) => s.setLastBackupAt)
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
 
@@ -104,62 +93,6 @@ export function SettingsPage() {
       await window.ipc.installUpdate()
     } catch (e: unknown) {
       toast.error('安装更新失败', e instanceof Error ? e.message : undefined)
-    }
-  }
-
-  const exportBackup = async () => {
-    setExporting(true)
-    try {
-      const pack = await ipc.data.exportZip()
-      const path = await window.ipc.saveBase64File({
-        defaultPath: pack.fileName || `智匣备份.zip`,
-        base64: pack.base64,
-        filters: [{ name: '智匣备份包', extensions: ['zip'] }]
-      })
-      if (path) {
-        setLastBackupAt(new Date().toISOString())
-        toast.success(
-          '已导出 ZIP 备份',
-          `事项 ${pack.itemCount} · 标签 ${pack.tagCount} · 分类 ${pack.categoryCount}`
-        )
-      }
-    } catch (e: unknown) {
-      toast.error('导出失败', isIpcError(e) ? e.message : e instanceof Error ? e.message : undefined)
-    } finally {
-      setExporting(false)
-    }
-  }
-
-  const pickImportFile = async () => {
-    try {
-      const file = await window.ipc.openBase64File({
-        filters: [
-          { name: '智匣备份包', extensions: ['zip'] },
-          { name: '所有文件', extensions: ['*'] }
-        ]
-      })
-      if (!file) return
-      setPendingZip({ base64: file.base64, filePath: file.filePath })
-    } catch (e: unknown) {
-      toast.error('读取备份失败', e instanceof Error ? e.message : undefined)
-    }
-  }
-
-  const confirmImport = async () => {
-    if (!pendingZip) return
-    setImporting(true)
-    try {
-      const result = await ipc.data.importZipReplace(pendingZip.base64)
-      invalidateAll()
-      toast.success(
-        '导入完成（已全量覆盖）',
-        `事项 ${result.itemCount} · 标签 ${result.tagCount} · 分类 ${result.categoryCount}`
-      )
-      setPendingZip(null)
-    } catch (e: unknown) {
-      toast.error('导入失败', isIpcError(e) ? e.message : e instanceof Error ? e.message : undefined)
-    } finally {
-      setImporting(false)
     }
   }
 
@@ -318,26 +251,6 @@ export function SettingsPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">数据</h2>
-        <div className="space-y-3 rounded-md border border-border bg-card p-3">
-          <p className="text-sm text-muted-foreground">
-            导出为 ZIP 备份包；导入将<strong className="text-foreground">全量覆盖</strong>
-            当前本地数据（请先自行备份）。
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" disabled={exporting} onClick={() => void exportBackup()}>
-              <Download className="h-4 w-4" />
-              {exporting ? '导出中…' : '导出 ZIP 备份'}
-            </Button>
-            <Button variant="outline" size="sm" disabled={importing} onClick={() => void pickImportFile()}>
-              <Upload className="h-4 w-4" />
-              导入 ZIP…
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <section className="space-y-2">
         <h2 className="text-sm font-semibold text-foreground">关于</h2>
         <div className="space-y-3 rounded-md border border-border bg-card p-3">
           <div className="flex items-start gap-3">
@@ -372,21 +285,6 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <ConfirmDialog
-        open={Boolean(pendingZip)}
-        onOpenChange={(o) => !o && !importing && setPendingZip(null)}
-        title="确认全量覆盖导入？"
-        description={
-          pendingZip
-            ? `将用 ZIP 备份替换当前全部本地数据：\n${pendingZip.filePath}\n\n当前数据无法自动恢复，除非你事先导出过备份。`
-            : undefined
-        }
-        confirmText={importing ? '导入中…' : '覆盖导入'}
-        danger
-        onConfirm={() => {
-          if (!importing) void confirmImport()
-        }}
-      />
     </PageContainer>
   )
 }

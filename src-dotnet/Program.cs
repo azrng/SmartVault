@@ -1,6 +1,7 @@
 using System.Text;
 using SmartVault.Sidecar.Db;
 using SmartVault.Sidecar.Handlers;
+using SmartVault.Sidecar.Integrations;
 using SmartVault.Sidecar.JsonRpc;
 using SmartVault.Sidecar.Repositories;
 using SmartVault.Sidecar.Services;
@@ -16,12 +17,15 @@ var itemRepo = new ItemRepository();
 var tagRepo = new TagRepository();
 var categoryRepo = new CategoryRepository();
 var dataService = new DataService(itemRepo, tagRepo, categoryRepo);
+var webDavClient = new WebDavClient();
+var syncService = new SyncService(dataService, webDavClient);
 
 var dispatcher = new Dispatcher(
     new ItemHandler(new ItemService(itemRepo)),
     new TagHandler(new TagService(tagRepo)),
     new CategoryHandler(new CategoryService(categoryRepo, itemRepo, tagRepo)),
-    new DataHandler(dataService));
+    new DataHandler(dataService),
+    new SyncHandler(syncService));
 
 var protocol = new JsonRpcProtocol(dispatcher);
 

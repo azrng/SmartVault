@@ -114,6 +114,15 @@ export interface ImportResult {
   itemCount: number
 }
 
+/** sync.listBackups / sync.uploadBackup 返回：云端一条备份的元信息 */
+export interface BackupEntry {
+  name: string
+  exportedAt: string
+  sizeBytes: number
+  /** 上传后即时已知；历史列表因不下载文件而为 null */
+  itemCount: number | null
+}
+
 export interface StatsSummary {
   totalItems: number
   noteCount: number
