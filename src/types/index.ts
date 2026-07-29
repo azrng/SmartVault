@@ -12,6 +12,7 @@ export interface Tag {
   id: string
   name: string
   color: string
+  sortOrder: number
 }
 
 export interface Category {
@@ -87,6 +88,14 @@ export interface CategoryDetail {
   tags: Tag[]
 }
 
+/** 应用偏好（随备份导出 / 导入还原） */
+export interface AppSettings {
+  notificationsEnabled?: boolean
+  continueCapture?: boolean
+  theme?: 'light' | 'dark'
+  globalShortcut?: string
+}
+
 /** 逻辑备份内容（ZIP 内各 JSON 汇总） */
 export interface BackupFile {
   format: 'smartvault-backup' | string
@@ -95,6 +104,7 @@ export interface BackupFile {
   tags: Tag[]
   categories: Category[]
   items: Item[]
+  settings?: AppSettings
 }
 
 /** data.exportZip 返回：ZIP 的 base64 与计数 */
@@ -112,6 +122,17 @@ export interface ImportResult {
   tagCount: number
   categoryCount: number
   itemCount: number
+  /** 备份内应用偏好（若有）；前端据此还原设置 */
+  settings?: AppSettings
+}
+
+/** sync.listBackups / sync.uploadBackup 返回：云端一条备份的元信息 */
+export interface BackupEntry {
+  name: string
+  exportedAt: string
+  sizeBytes: number
+  /** 上传后即时已知；历史列表因不下载文件而为 null */
+  itemCount: number | null
 }
 
 export interface StatsSummary {

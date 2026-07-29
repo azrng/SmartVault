@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>smartvault-sidecar</AssemblyName>
@@ -9,6 +9,7 @@
     <!-- 生产用 dotnet publish 自包含部署；默认不启用 PublishAot -->
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Common.Dapper" Version="0.2.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.10" />
   </ItemGroup>
 </Project>

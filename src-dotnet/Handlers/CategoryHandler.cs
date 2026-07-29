@@ -50,6 +50,10 @@ public sealed class CategoryHandler
             case "category.detail":
                 result = _service.GetDetail(HandlerParams.Parse<IdRequest>(p).Id);
                 break;
+            case "category.reorder":
+                _service.Reorder(HandlerParams.Parse<ReorderRequest>(p).OrderedIds);
+                result = null;
+                break;
             default:
                 throw new DomainException("method_not_found", $"未知方法: {method}");
         }

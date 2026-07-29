@@ -10,7 +10,8 @@ import {
   Moon,
   CalendarDays,
   BarChart3,
-  GitCommitHorizontal
+  GitCommitHorizontal,
+  Database
 } from 'lucide-react'
 import { useCategories } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
@@ -28,6 +29,7 @@ const NAV = [
   { to: '/stats', label: '统计', icon: BarChart3, end: false },
   { to: '/categories', label: '分类', icon: FolderKanban, end: true },
   { to: '/tags', label: '标签', icon: Tag, end: false },
+  { to: '/data', label: '数据', icon: Database, end: false },
   { to: '/settings', label: '设置', icon: Settings, end: false }
 ]
 

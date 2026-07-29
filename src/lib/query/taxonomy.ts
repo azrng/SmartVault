@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ipc } from '@/lib/ipc'
+import type { Category, Tag } from '@/types'
 import { queryKeys } from './keys'
 
 export function useTags() {
@@ -81,5 +82,51 @@ export function useDeleteCategory() {
   return useMutation({
     mutationFn: (id: string) => ipc.category.remove(id),
     onSuccess: invalidate
+  })
+}
+
+export function useReorderCategories() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (orderedIds: string[]) => ipc.category.reorder(orderedIds),
+    onMutate: async (orderedIds: string[]) => {
+      await qc.cancelQueries({ queryKey: queryKeys.categories() })
+      const prev = qc.getQueryData<Category[]>(queryKeys.categories())
+      if (prev) {
+        const map = new Map(prev.map((c) => [c.id, c]))
+        qc.setQueryData<Category[]>(
+          queryKeys.categories(),
+          orderedIds.map((id, i) => ({ ...(map.get(id) as Category), sortOrder: i }))
+        )
+      }
+      return { prev }
+    },
+    onError: (_e, _ids, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.categories(), ctx.prev)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.categories() })
+  })
+}
+
+export function useReorderTags() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (orderedIds: string[]) => ipc.tag.reorder(orderedIds),
+    onMutate: async (orderedIds: string[]) => {
+      await qc.cancelQueries({ queryKey: queryKeys.tags() })
+      const prev = qc.getQueryData<Tag[]>(queryKeys.tags())
+      if (prev) {
+        const map = new Map(prev.map((t) => [t.id, t]))
+        qc.setQueryData<Tag[]>(
+          queryKeys.tags(),
+          orderedIds.map((id, i) => ({ ...(map.get(id) as Tag), sortOrder: i }))
+        )
+      }
+      return { prev }
+    },
+    onError: (_e, _ids, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.tags(), ctx.prev)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.tags() })
   })
 }

@@ -56,6 +56,12 @@ public sealed class CategoryService
         _categories.Delete(id);
     }
 
+    /// <summary>按给定 id 顺序重排分类。</summary>
+    public void Reorder(List<string> orderedIds)
+    {
+        _categories.Reorder(orderedIds);
+    }
+
     /// <summary>聚合：分类 + 其下未归档事项 + 用到的标签（用于二次筛选）。</summary>
     public CategoryDetailDto GetDetail(string id)
     {

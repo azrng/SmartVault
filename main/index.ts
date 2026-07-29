@@ -1,9 +1,21 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, shell } from 'electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { loadAppConfig, migrateDataDirectory, resolveDataDir, saveAppConfig } from './config'
-import { sidecar } from './sidecar'
+import {
+  type ReportedSettings,
+  type SyncConfig,
+  decryptSecret,
+  encryptSecret,
+  getReportedSettings,
+  loadAppConfig,
+  migrateDataDirectory,
+  resolveDataDir,
+  saveAppConfig,
+  setReportedSettings
+} from './config'
+import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
+import { startSyncScheduler, stopSyncScheduler } from './sync'
 import { setupUpdater } from './updater'
 
 const isDev = Boolean(process.env['ELECTRON_RENDERER_URL'])
@@ -14,6 +26,41 @@ app.setAppUserModelId('com.smartvault.app')
 
 let mainWindow: BrowserWindow | null = null
 let currentShortcut = 'CommandOrControl+K'
+
+/** 渲染层提交的同步配置补丁；token 为明文应用密码（主进程加密后落盘）。 */
+interface SyncConfigPatch {
+  enabled?: boolean
+  url?: string
+  user?: string
+  token?: string
+  intervalMinutes?: number
+  keepCount?: number
+}
+
+/** 返回给渲染层的脱敏同步配置：以 hasToken 暴露密码是否已设置，不返回密文。 */
+interface SyncConfigDto {
+  enabled: boolean
+  url: string
+  user: string
+  intervalMinutes: number
+  keepCount: number
+  lastSyncAt: string
+  lastResult: string
+  hasToken: boolean
+}
+
+function toSyncConfigDto(sync: SyncConfig): SyncConfigDto {
+  return {
+    enabled: sync.enabled,
+    url: sync.url,
+    user: sync.user,
+    intervalMinutes: sync.intervalMinutes,
+    keepCount: sync.keepCount,
+    lastSyncAt: sync.lastSyncAt,
+    lastResult: sync.lastResult,
+    hasToken: !!sync.tokenCipher
+  }
+}
 
 function focusMain(): void {
   const win = mainWindow
@@ -59,9 +106,44 @@ ipcMain.handle(
 )
 
 // 渲染层 → 主进程 → .NET sidecar 的 JSON-RPC 调用
-ipcMain.handle('sidecar:invoke', (_event, method: string, params?: unknown) =>
-  sidecar.invoke(method, params)
-)
+// sync.* 方法：主进程从加密配置解密应用密码并注入，渲染层不接触明文凭据
+ipcMain.handle('sidecar:invoke', async (_event, method: string, params?: unknown) => {
+  const finalParams = method.startsWith('sync.') ? injectSyncCredentials(params) : params
+  // 上传内部为多步串行 WebDAV 调用，用宽松超时避免大库/慢网误报超时
+  const timeout = method === 'sync.uploadBackup' ? SYNC_UPLOAD_TIMEOUT_MS : undefined
+  try {
+    return await sidecar.invoke(method, finalParams, timeout)
+  } catch (e) {
+    // sidecar.invoke reject 的是 {code,message} 普通对象；Electron 仅对 Error 实例做正确错误序列化，
+    // 普通对象会被序列化为 "[object Object]"，故包成 Error 让业务 message（与 code）可读到渲染层
+    const err = new Error((e as { message?: string })?.message || '后端调用失败') as Error & {
+      code?: string
+    }
+    err.code = (e as { code?: string })?.code
+    throw err
+  }
+})
+
+/** 为 sync.* 请求注入 WebDAV 凭据与 keepCount（明文 token 仅在此处出现，不落盘、不进日志）。上传时附带应用偏好。 */
+function injectSyncCredentials(params: unknown): Record<string, unknown> {
+  const config = loadAppConfig()
+  const sync = config.sync
+  const token = decryptSecret(sync.tokenCipher)
+  const base = typeof params === 'object' && params !== null ? (params as Record<string, unknown>) : {}
+  const result: Record<string, unknown> = {
+    ...base,
+    url: sync.url,
+    user: sync.user,
+    token,
+    keepCount: sync.keepCount
+  }
+  // 云备份写入应用偏好（渲染上报 + 主进程 globalShortcut）
+  const reported = getReportedSettings()
+  if (reported) {
+    result.settings = { ...reported, globalShortcut: config.globalShortcut }
+  }
+  return result
+}
 
 /** 保存文本文件（备份 / ICS 等），返回最终路径或 null（用户取消） */
 ipcMain.handle(
@@ -174,6 +256,7 @@ app.whenReady().then(() => {
 
   registerCaptureShortcut(config.globalShortcut || 'CommandOrControl+K')
   startReminderScheduler(() => mainWindow)
+  startSyncScheduler()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -184,6 +267,7 @@ ipcMain.handle('app:getConfig', () => {
   const config = loadAppConfig()
   return {
     ...config,
+    sync: toSyncConfigDto(config.sync),
     resolvedDataDir: resolveDataDir(config),
     currentShortcut
   }
@@ -211,6 +295,7 @@ ipcMain.handle(
         const message = error instanceof Error ? error.message : String(error)
         return {
           ...prev,
+          sync: toSyncConfigDto(prev.sync),
           resolvedDataDir: prevDir,
           shortcutOk: true,
           migrateError: message
@@ -225,12 +310,37 @@ ipcMain.handle(
     }
     return {
       ...next,
+      sync: toSyncConfigDto(next.sync),
       resolvedDataDir: resolveDataDir(next),
       shortcutOk,
       migrate
     }
   }
 )
+
+// 同步配置：token 明文在此加密为 safeStorage 密文后落盘；返回脱敏配置
+ipcMain.handle('app:setSyncConfig', (_event, patch: SyncConfigPatch): SyncConfigDto => {
+  const prev = loadAppConfig()
+  const nextSync: SyncConfig = { ...prev.sync }
+  if (patch.enabled !== undefined) nextSync.enabled = patch.enabled
+  if (patch.url !== undefined) nextSync.url = patch.url
+  if (patch.user !== undefined) nextSync.user = patch.user
+  if (patch.intervalMinutes !== undefined) nextSync.intervalMinutes = patch.intervalMinutes
+  if (patch.keepCount !== undefined) nextSync.keepCount = patch.keepCount
+  // 应用密码：显式传入则加密覆盖（空串清除）；未传则保留原密文
+  if (patch.token !== undefined) {
+    nextSync.tokenCipher = patch.token ? encryptSecret(patch.token) : ''
+  }
+  const next = saveAppConfig({ sync: nextSync })
+  // 配置变化后重建调度器
+  startSyncScheduler()
+  return toSyncConfigDto(next.sync)
+})
+
+// 渲染层上报偏好，供云备份写入 settings.json
+ipcMain.handle('app:reportSettings', (_event, s: ReportedSettings) => {
+  setReportedSettings(s)
+})
 
 ipcMain.handle('app:pickDataDir', async () => {
   const result = await dialog.showOpenDialog({
@@ -249,6 +359,7 @@ app.on('before-quit', () => sidecar.stop())
 app.on('will-quit', () => {
   globalShortcut.unregisterAll()
   stopReminderScheduler()
+  stopSyncScheduler()
 })
 
 app.on('window-all-closed', () => {

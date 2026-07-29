@@ -7,4 +7,7 @@ public sealed class ImportResultDto
     public int TagCount { get; set; }
     public int CategoryCount { get; set; }
     public int ItemCount { get; set; }
+
+    /// <summary>随备份携带的应用偏好（若有）；前端据此还原设置。</summary>
+    public AppSettingsDto? Settings { get; set; }
 }

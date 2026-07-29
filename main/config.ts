@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, safeStorage } from 'electron'
 import {
   copyFileSync,
   existsSync,
@@ -10,11 +10,33 @@ import {
 } from 'node:fs'
 import { join, normalize, resolve } from 'node:path'
 
+/** 坚果云 WebDAV 同步配置（应用密码以 safeStorage 密文存储，不明文落盘）。 */
+export interface SyncConfig {
+  /** 是否启用定时自动上传 */
+  enabled: boolean
+  /** WebDAV 服务地址 */
+  url: string
+  /** 账号 */
+  user: string
+  /** 应用密码的 safeStorage 密文（base64）；空表示未设置 */
+  tokenCipher: string
+  /** 自动上传间隔（分钟） */
+  intervalMinutes: number
+  /** 云端保留的最近备份数量 */
+  keepCount: number
+  /** 上次同步时间 ISO；空表示从未同步 */
+  lastSyncAt: string
+  /** 上次同步结果：success | failed | '' */
+  lastResult: string
+}
+
 export interface AppConfig {
   /** 全局快捷键，Electron accelerator 格式 */
   globalShortcut: string
   /** 自定义数据目录；空则使用默认 %LOCALAPPDATA%/SmartVault */
   dataDir: string
+  /** 坚果云同步配置 */
+  sync: SyncConfig
 }
 
 export interface MigrateDataDirResult {
@@ -28,7 +50,17 @@ export interface MigrateDataDirResult {
 
 const DEFAULTS: AppConfig = {
   globalShortcut: 'CommandOrControl+K',
-  dataDir: ''
+  dataDir: '',
+  sync: {
+    enabled: false,
+    url: 'https://dav.jianguoyun.com/dav/',
+    user: '',
+    tokenCipher: '',
+    intervalMinutes: 60,
+    keepCount: 10,
+    lastSyncAt: '',
+    lastResult: ''
+  }
 }
 
 const DB_BASENAME = 'smartvault.db'
@@ -40,21 +72,30 @@ function configPath(): string {
 }
 
 export function loadAppConfig(): AppConfig {
+  // 始终返回独立的 sync 对象，避免外部修改污染 DEFAULTS
+  const withSyncClone = (c: AppConfig): AppConfig => ({ ...c, sync: { ...c.sync } })
   try {
     const p = configPath()
-    if (!existsSync(p)) return { ...DEFAULTS }
+    if (!existsSync(p)) return withSyncClone(DEFAULTS)
     const raw = JSON.parse(readFileSync(p, 'utf8')) as Partial<AppConfig>
     return {
       globalShortcut: raw.globalShortcut || DEFAULTS.globalShortcut,
-      dataDir: raw.dataDir ?? ''
+      dataDir: raw.dataDir ?? '',
+      sync: { ...DEFAULTS.sync, ...(raw.sync ?? {}) }
     }
   } catch {
-    return { ...DEFAULTS }
+    return withSyncClone(DEFAULTS)
   }
 }
 
 export function saveAppConfig(patch: Partial<AppConfig>): AppConfig {
-  const next = { ...loadAppConfig(), ...patch }
+  const prev = loadAppConfig()
+  // sync 字段级合并，避免整体替换丢字段；tokenCipher 等敏感字段由调用方加密后传入
+  const next: AppConfig = {
+    ...prev,
+    ...patch,
+    sync: patch.sync ? { ...prev.sync, ...patch.sync } : prev.sync
+  }
   const dir = app.getPath('userData')
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
   writeFileSync(configPath(), JSON.stringify(next, null, 2), 'utf8')
@@ -138,4 +179,39 @@ export function migrateDataDirectory(fromDir: string, toDir: string): MigrateDat
       }`
     : '未复制任何文件'
   return result
+}
+
+/** 用系统密钥串（safeStorage）加密明文，返回 base64 密文。空串原样返回。 */
+export function encryptSecret(plain: string): string {
+  if (!plain) return ''
+  if (!safeStorage.isEncryptionAvailable()) {
+    throw new Error('系统密钥串不可用，无法加密存储应用密码')
+  }
+  return safeStorage.encryptString(plain).toString('base64')
+}
+
+/** 解密 safeStorage 密文；密文为空、系统不可用或损坏时返回空串（触发重新认证）。 */
+export function decryptSecret(cipher: string): string {
+  if (!cipher) return ''
+  if (!safeStorage.isEncryptionAvailable()) return ''
+  try {
+    return safeStorage.decryptString(Buffer.from(cipher, 'base64'))
+  } catch {
+    return ''
+  }
+}
+
+/** 渲染层上报的偏好（通知/快速记录继续/主题），用于云备份写入 settings.json。globalShortcut 由主进程自取。 */
+export interface ReportedSettings {
+  notificationsEnabled: boolean
+  continueCapture: boolean
+  theme: string
+}
+
+let reportedSettings: ReportedSettings | null = null
+export function setReportedSettings(s: ReportedSettings): void {
+  reportedSettings = s
+}
+export function getReportedSettings(): ReportedSettings | null {
+  return reportedSettings
 }

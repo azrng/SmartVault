@@ -11,13 +11,15 @@ public sealed class Dispatcher
     private readonly TagHandler _tags;
     private readonly CategoryHandler _categories;
     private readonly DataHandler _data;
+    private readonly SyncHandler _sync;
 
-    public Dispatcher(ItemHandler items, TagHandler tags, CategoryHandler categories, DataHandler data)
+    public Dispatcher(ItemHandler items, TagHandler tags, CategoryHandler categories, DataHandler data, SyncHandler sync)
     {
         _items = items;
         _tags = tags;
         _categories = categories;
         _data = data;
+        _sync = sync;
     }
 
     /// <summary>
@@ -43,6 +45,10 @@ public sealed class Dispatcher
         if (method.StartsWith("data.") || method.StartsWith("stats."))
         {
             return _data.HandleAsync(method, p, ct);
+        }
+        if (method.StartsWith("sync."))
+        {
+            return _sync.HandleAsync(method, p, ct);
         }
         throw new DomainException("method_not_found", $"未知方法: {method}");
     }

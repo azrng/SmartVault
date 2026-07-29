@@ -20,9 +20,22 @@ export interface MigrateDataDirResult {
   message: string
 }
 
+/** 脱敏的同步配置（应用密码以 hasToken 暴露，不含密文） */
+export interface SyncConfigDto {
+  enabled: boolean
+  url: string
+  user: string
+  intervalMinutes: number
+  keepCount: number
+  lastSyncAt: string
+  lastResult: string
+  hasToken: boolean
+}
+
 export interface AppConfigDto {
   globalShortcut: string
   dataDir: string
+  sync: SyncConfigDto
   resolvedDataDir: string
   currentShortcut?: string
   shortcutOk?: boolean
@@ -43,6 +56,19 @@ declare global {
         globalShortcut?: string
         dataDir?: string
       }) => Promise<AppConfigDto>
+      setSyncConfig: (patch: {
+        enabled?: boolean
+        url?: string
+        user?: string
+        token?: string
+        intervalMinutes?: number
+        keepCount?: number
+      }) => Promise<SyncConfigDto>
+      reportSettings: (s: {
+        notificationsEnabled: boolean
+        continueCapture: boolean
+        theme: string
+      }) => Promise<void>
       pickDataDir: () => Promise<string | null>
       relaunchApp: () => Promise<void>
       checkForUpdates: () => Promise<UpdateStatus>

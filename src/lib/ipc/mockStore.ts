@@ -23,10 +23,10 @@ function daysAgo(n: number, hour = 10): string {
 
 function seed(): DbShape {
   const tags: Tag[] = [
-    { id: 'tag_eff', name: '效率', color: '#2563eb' },
-    { id: 'tag_ops', name: '运维', color: '#16a34a' },
-    { id: 'tag_mgmt', name: '内部管理', color: '#d97706' },
-    { id: 'tag_study', name: '学习', color: '#7c3aed' }
+    { id: 'tag_eff', name: '效率', color: '#2563eb', sortOrder: 0 },
+    { id: 'tag_ops', name: '运维', color: '#16a34a', sortOrder: 1 },
+    { id: 'tag_mgmt', name: '内部管理', color: '#d97706', sortOrder: 2 },
+    { id: 'tag_study', name: '学习', color: '#7c3aed', sortOrder: 3 }
   ]
   const categories: Category[] = [
     {
@@ -301,11 +301,13 @@ export function setArchived(id: string, archived: boolean): Item | null {
 // ---------------- tags ----------------
 
 export function listTags(): Tag[] {
-  return clone(db.tags).sort((a, b) => a.name.localeCompare(b.name, 'zh'))
+  return clone(db.tags).sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'zh')
+  )
 }
 
 export function createTag(name: string, color: string): Tag {
-  const tag: Tag = { id: createId('tag'), name, color }
+  const tag: Tag = { id: createId('tag'), name, color, sortOrder: db.tags.length }
   db.tags.push(tag)
   commit()
   return clone(tag)

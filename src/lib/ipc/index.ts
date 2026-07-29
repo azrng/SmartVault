@@ -1,4 +1,6 @@
 import type {
+  AppSettings,
+  BackupEntry,
   BackupFile,
   BackupZipPackage,
   Category,
@@ -24,8 +26,19 @@ export interface IpcError {
   message: string
 }
 
+const IPC_ERROR_PREFIX = `Error invoking remote method 'sidecar:invoke': `
+
+/**
+ * 统一 IPC 调用入口。Electron 会把主进程抛出的错误包成 Error（message 带
+ * "Error invoking remote method '...': " 前缀，并剥离自定义属性）。
+ * 这里归一化为稳定的 { code, message }，让各调用方拿到干净 message。
+ */
 const call = (method: string, params?: unknown): Promise<unknown> =>
-  window.ipc.invoke(method, params)
+  window.ipc.invoke(method, params).catch((e: unknown) => {
+    const raw = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+    const message = raw.startsWith(IPC_ERROR_PREFIX) ? raw.slice(IPC_ERROR_PREFIX.length) : raw
+    return Promise.reject<IpcError>({ code: 'ipc_error', message: message || '请求失败' })
+  })
 
 export interface CreateItemPayload {
   content: string
@@ -82,7 +95,9 @@ export const ipc = {
       call('tag.create', { name, color }) as Promise<Tag>,
     update: (id: string, patch: { name?: string; color?: string }): Promise<Tag> =>
       call('tag.update', { id, ...patch }) as Promise<Tag>,
-    remove: (id: string): Promise<void> => call('tag.remove', { id }) as unknown as Promise<void>
+    remove: (id: string): Promise<void> => call('tag.remove', { id }) as unknown as Promise<void>,
+    reorder: (orderedIds: string[]): Promise<void> =>
+      call('tag.reorder', { orderedIds }) as unknown as Promise<void>
   },
   category: {
     list: (): Promise<Category[]> => call('category.list') as Promise<Category[]>,
@@ -98,11 +113,15 @@ export const ipc = {
     ): Promise<Category> => call('category.update', { id, ...patch }) as Promise<Category>,
     remove: (id: string): Promise<void> => call('category.remove', { id }) as unknown as Promise<void>,
     detail: (id: string): Promise<CategoryDetail> =>
-      call('category.detail', { id }) as Promise<CategoryDetail>
+      call('category.detail', { id }) as Promise<CategoryDetail>,
+    reorder: (orderedIds: string[]): Promise<void> =>
+      call('category.reorder', { orderedIds }) as unknown as Promise<void>
   },
   data: {
-    export: (): Promise<BackupFile> => call('data.export') as Promise<BackupFile>,
-    exportZip: (): Promise<BackupZipPackage> => call('data.exportZip') as Promise<BackupZipPackage>,
+    export: (settings?: AppSettings): Promise<BackupFile> =>
+      call('data.export', { settings }) as Promise<BackupFile>,
+    exportZip: (settings?: AppSettings): Promise<BackupZipPackage> =>
+      call('data.exportZip', { settings }) as Promise<BackupZipPackage>,
     importReplace: (backup: BackupFile): Promise<ImportResult> =>
       call('data.import', { mode: 'replace', backup }) as Promise<ImportResult>,
     importZipReplace: (base64: string): Promise<ImportResult> =>
@@ -110,6 +129,21 @@ export const ipc = {
   },
   stats: {
     summary: (): Promise<StatsSummary> => call('stats.summary') as Promise<StatsSummary>
+  },
+  sync: {
+    /** 测试 WebDAV 连接（凭据由主进程注入） */
+    testConnection: (): Promise<{ ok: boolean; message: string }> =>
+      call('sync.testConnection') as Promise<{ ok: boolean; message: string }>,
+    /** 导出当前数据并上传到云端，返回新备份条目 */
+    uploadBackup: (): Promise<BackupEntry> => call('sync.uploadBackup') as Promise<BackupEntry>,
+    /** 列出云端历史备份，按时间倒序 */
+    listBackups: (): Promise<BackupEntry[]> => call('sync.listBackups') as Promise<BackupEntry[]>,
+    /** 下载指定备份并全量覆盖导入本地 */
+    restore: (name: string): Promise<ImportResult> =>
+      call('sync.restore', { name }) as Promise<ImportResult>,
+    /** 删除指定云端备份 */
+    deleteBackup: (name: string): Promise<{ ok: boolean }> =>
+      call('sync.deleteBackup', { name }) as Promise<{ ok: boolean }>
   }
 }
 
