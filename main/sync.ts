@@ -1,5 +1,5 @@
-import { sidecar } from './sidecar'
-import { decryptSecret, loadAppConfig, saveAppConfig } from './config'
+import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
+import { decryptSecret, getReportedSettings, loadAppConfig, saveAppConfig } from './config'
 
 let timer: NodeJS.Timeout | null = null
 
@@ -21,12 +21,16 @@ async function tick(): Promise<void> {
   const token = decryptSecret(sync.tokenCipher)
   if (!token) return
   try {
-    await sidecar.invoke('sync.uploadBackup', {
-      url: sync.url,
-      user: sync.user,
-      token,
-      keepCount: sync.keepCount
-    })
+    // 云备份含应用偏好（渲染上报 + 主进程 globalShortcut），并用宽松超时
+    const reported = getReportedSettings()
+    const settings = reported
+      ? { ...reported, globalShortcut: loadAppConfig().globalShortcut }
+      : undefined
+    await sidecar.invoke(
+      'sync.uploadBackup',
+      { url: sync.url, user: sync.user, token, keepCount: sync.keepCount, settings },
+      SYNC_UPLOAD_TIMEOUT_MS
+    )
     markSync('success')
   } catch (error) {
     // 定时失败不阻塞使用：记录结果，下次定时重试

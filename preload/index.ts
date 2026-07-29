@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('ipc', {
     intervalMinutes?: number
     keepCount?: number
   }) => ipcRenderer.invoke('app:setSyncConfig', patch),
+  reportSettings: (s: { notificationsEnabled: boolean; continueCapture: boolean; theme: string }) =>
+    ipcRenderer.invoke('app:reportSettings', s),
   pickDataDir: () => ipcRenderer.invoke('app:pickDataDir') as Promise<string | null>,
   relaunchApp: () => ipcRenderer.invoke('app:relaunch') as Promise<void>,
   checkForUpdates: () => ipcRenderer.invoke('update:check'),

@@ -61,6 +61,7 @@ public static class Database
         AddColumnIfMissing("items", "pinned_at", "TEXT");
         AddColumnIfMissing("items", "sort_order", "INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing("items", "recurrence", "TEXT NOT NULL DEFAULT 'none'");
+        AddColumnIfMissing("tags", "sort_order", "INTEGER NOT NULL DEFAULT 0");
     }
 
     private static void AddColumnIfMissing(string table, string column, string type)
@@ -202,7 +203,8 @@ public static class Database
         CREATE TABLE IF NOT EXISTS tags (
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL UNIQUE,
-          color TEXT NOT NULL DEFAULT '#64748b'
+          color TEXT NOT NULL DEFAULT '#64748b',
+          sort_order INTEGER NOT NULL DEFAULT 0
         )
         """,
         """

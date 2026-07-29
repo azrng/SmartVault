@@ -34,7 +34,8 @@ public sealed class TagService
         {
             Id = $"tag_{Guid.NewGuid():N}",
             Name = name,
-            Color = string.IsNullOrEmpty(request.Color) ? "#64748b" : request.Color
+            Color = string.IsNullOrEmpty(request.Color) ? "#64748b" : request.Color,
+            SortOrder = _tags.Count()
         };
         _tags.Insert(tag);
         return tag;
@@ -60,5 +61,11 @@ public sealed class TagService
     public void Delete(string id)
     {
         _tags.Delete(id);
+    }
+
+    /// <summary>按给定 id 顺序重排标签。</summary>
+    public void Reorder(List<string> orderedIds)
+    {
+        _tags.Reorder(orderedIds);
     }
 }

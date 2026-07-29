@@ -64,6 +64,11 @@ declare global {
         intervalMinutes?: number
         keepCount?: number
       }) => Promise<SyncConfigDto>
+      reportSettings: (s: {
+        notificationsEnabled: boolean
+        continueCapture: boolean
+        theme: string
+      }) => Promise<void>
       pickDataDir: () => Promise<string | null>
       relaunchApp: () => Promise<void>
       checkForUpdates: () => Promise<UpdateStatus>

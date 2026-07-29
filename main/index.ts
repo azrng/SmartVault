@@ -2,15 +2,18 @@ import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, shel
 import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import {
+  type ReportedSettings,
   type SyncConfig,
   decryptSecret,
   encryptSecret,
+  getReportedSettings,
   loadAppConfig,
   migrateDataDirectory,
   resolveDataDir,
-  saveAppConfig
+  saveAppConfig,
+  setReportedSettings
 } from './config'
-import { sidecar } from './sidecar'
+import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
 import { startSyncScheduler, stopSyncScheduler } from './sync'
 import { setupUpdater } from './updater'
@@ -106,8 +109,10 @@ ipcMain.handle(
 // sync.* 方法：主进程从加密配置解密应用密码并注入，渲染层不接触明文凭据
 ipcMain.handle('sidecar:invoke', async (_event, method: string, params?: unknown) => {
   const finalParams = method.startsWith('sync.') ? injectSyncCredentials(params) : params
+  // 上传内部为多步串行 WebDAV 调用，用宽松超时避免大库/慢网误报超时
+  const timeout = method === 'sync.uploadBackup' ? SYNC_UPLOAD_TIMEOUT_MS : undefined
   try {
-    return await sidecar.invoke(method, finalParams)
+    return await sidecar.invoke(method, finalParams, timeout)
   } catch (e) {
     // sidecar.invoke reject 的是 {code,message} 普通对象；Electron 仅对 Error 实例做正确错误序列化，
     // 普通对象会被序列化为 "[object Object]"，故包成 Error 让业务 message（与 code）可读到渲染层
@@ -119,12 +124,25 @@ ipcMain.handle('sidecar:invoke', async (_event, method: string, params?: unknown
   }
 })
 
-/** 为 sync.* 请求注入 WebDAV 凭据与 keepCount（明文 token 仅在此处出现，不落盘、不进日志）。 */
+/** 为 sync.* 请求注入 WebDAV 凭据与 keepCount（明文 token 仅在此处出现，不落盘、不进日志）。上传时附带应用偏好。 */
 function injectSyncCredentials(params: unknown): Record<string, unknown> {
-  const sync = loadAppConfig().sync
+  const config = loadAppConfig()
+  const sync = config.sync
   const token = decryptSecret(sync.tokenCipher)
   const base = typeof params === 'object' && params !== null ? (params as Record<string, unknown>) : {}
-  return { ...base, url: sync.url, user: sync.user, token, keepCount: sync.keepCount }
+  const result: Record<string, unknown> = {
+    ...base,
+    url: sync.url,
+    user: sync.user,
+    token,
+    keepCount: sync.keepCount
+  }
+  // 云备份写入应用偏好（渲染上报 + 主进程 globalShortcut）
+  const reported = getReportedSettings()
+  if (reported) {
+    result.settings = { ...reported, globalShortcut: config.globalShortcut }
+  }
+  return result
 }
 
 /** 保存文本文件（备份 / ICS 等），返回最终路径或 null（用户取消） */
@@ -277,6 +295,7 @@ ipcMain.handle(
         const message = error instanceof Error ? error.message : String(error)
         return {
           ...prev,
+          sync: toSyncConfigDto(prev.sync),
           resolvedDataDir: prevDir,
           shortcutOk: true,
           migrateError: message
@@ -291,6 +310,7 @@ ipcMain.handle(
     }
     return {
       ...next,
+      sync: toSyncConfigDto(next.sync),
       resolvedDataDir: resolveDataDir(next),
       shortcutOk,
       migrate
@@ -315,6 +335,11 @@ ipcMain.handle('app:setSyncConfig', (_event, patch: SyncConfigPatch): SyncConfig
   // 配置变化后重建调度器
   startSyncScheduler()
   return toSyncConfigDto(next.sync)
+})
+
+// 渲染层上报偏好，供云备份写入 settings.json
+ipcMain.handle('app:reportSettings', (_event, s: ReportedSettings) => {
+  setReportedSettings(s)
 })
 
 ipcMain.handle('app:pickDataDir', async () => {

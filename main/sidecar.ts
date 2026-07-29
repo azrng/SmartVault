@@ -11,6 +11,8 @@ interface Pending {
 }
 
 const REQUEST_TIMEOUT_MS = 15_000
+/** 同步上传内部为多步串行 WebDAV 调用，给更宽松超时，避免大库/慢网误报超时 */
+export const SYNC_UPLOAD_TIMEOUT_MS = 90_000
 
 /**
  * .NET sidecar 子进程管理：stdin 写 JSON-RPC 请求，stdout 按行读响应，按 id 关联。
@@ -49,7 +51,7 @@ class SidecarClient {
     console.log(`[sidecar] 已启动: ${exe}`)
   }
 
-  invoke(method: string, params?: unknown): Promise<unknown> {
+  invoke(method: string, params?: unknown, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<unknown> {
     const stdin = this.proc?.stdin
     if (!this.proc || !stdin || stdin.destroyed) {
       return Promise.reject({ code: 'sidecar_unavailable', message: '后端未就绪' })
@@ -60,7 +62,7 @@ class SidecarClient {
       const timer = setTimeout(() => {
         this.pending.delete(id)
         rejectFn({ code: 'timeout', message: '请求超时' })
-      }, REQUEST_TIMEOUT_MS)
+      }, timeoutMs)
       this.pending.set(id, { resolve: resolveFn, reject: rejectFn, timer })
       stdin.write(`${payload}\n`)
     })

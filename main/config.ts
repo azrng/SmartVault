@@ -200,3 +200,18 @@ export function decryptSecret(cipher: string): string {
     return ''
   }
 }
+
+/** 渲染层上报的偏好（通知/快速记录继续/主题），用于云备份写入 settings.json。globalShortcut 由主进程自取。 */
+export interface ReportedSettings {
+  notificationsEnabled: boolean
+  continueCapture: boolean
+  theme: string
+}
+
+let reportedSettings: ReportedSettings | null = null
+export function setReportedSettings(s: ReportedSettings): void {
+  reportedSettings = s
+}
+export function getReportedSettings(): ReportedSettings | null {
+  return reportedSettings
+}

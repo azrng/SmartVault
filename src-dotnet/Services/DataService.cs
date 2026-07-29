@@ -192,10 +192,11 @@ public sealed class DataService
                 }
                 using var cmd = Database.Connection.CreateCommand();
                 cmd.Transaction = tx;
-                cmd.CommandText = "INSERT INTO tags (id, name, color) VALUES ($id, $name, $color)";
+                cmd.CommandText = "INSERT INTO tags (id, name, color, sort_order) VALUES ($id, $name, $color, $sort)";
                 cmd.Parameters.AddWithValue("$id", tag.Id);
                 cmd.Parameters.AddWithValue("$name", tag.Name.Trim());
                 cmd.Parameters.AddWithValue("$color", string.IsNullOrWhiteSpace(tag.Color) ? "#64748b" : tag.Color);
+                cmd.Parameters.AddWithValue("$sort", tag.SortOrder);
                 cmd.ExecuteNonQuery();
             }
 

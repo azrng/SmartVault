@@ -12,6 +12,7 @@ export interface Tag {
   id: string
   name: string
   color: string
+  sortOrder: number
 }
 
 export interface Category {

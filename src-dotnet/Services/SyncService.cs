@@ -35,7 +35,7 @@ public sealed class SyncService
             req.KeepCount = 1;
         }
 
-        var zip = _data.ExportZip();
+        var zip = _data.ExportZip(req.Settings);
         var bytes = Convert.FromBase64String(zip.Base64);
         var name = BuildFileName();
 

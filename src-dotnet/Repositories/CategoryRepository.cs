@@ -92,6 +92,22 @@ public sealed class CategoryRepository
         tx.Commit();
     }
 
+    /// <summary>按给定 id 顺序重写 sort_order。</summary>
+    public void Reorder(IReadOnlyList<string> orderedIds)
+    {
+        using var tx = Database.Connection.BeginTransaction();
+        for (int i = 0; i < orderedIds.Count; i++)
+        {
+            using var cmd = Database.Connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "UPDATE categories SET sort_order = $sort WHERE id = $id";
+            cmd.Parameters.AddWithValue("$sort", i);
+            cmd.Parameters.AddWithValue("$id", orderedIds[i]);
+            cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
+    }
+
     private static CategoryDto ReadCategory(SqliteDataReader reader) =>
         new()
         {

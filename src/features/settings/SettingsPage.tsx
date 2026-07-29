@@ -100,7 +100,7 @@ export function SettingsPage() {
     <PageContainer className="mx-auto max-w-2xl">
       <PageHeader
         title="设置"
-        description="外观、通知、数据备份与应用信息。"
+        description="外观、通知、数据目录与应用信息。"
       />
 
       <section className="space-y-2">

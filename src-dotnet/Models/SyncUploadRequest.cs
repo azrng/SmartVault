@@ -14,4 +14,7 @@ public sealed class SyncUploadRequest
 
     /// <summary>云端保留的最近备份数量，超出则在上传后删除最旧的。</summary>
     public int KeepCount { get; set; } = 10;
+
+    /// <summary>应用偏好（由主进程注入）；非空时写入备份包 settings.json。</summary>
+    public AppSettingsDto? Settings { get; set; }
 }

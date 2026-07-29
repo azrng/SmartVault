@@ -46,6 +46,10 @@ public sealed class TagHandler
                 _service.Delete(HandlerParams.Parse<IdRequest>(p).Id);
                 result = null;
                 break;
+            case "tag.reorder":
+                _service.Reorder(HandlerParams.Parse<ReorderRequest>(p).OrderedIds);
+                result = null;
+                break;
             default:
                 throw new DomainException("method_not_found", $"未知方法: {method}");
         }
