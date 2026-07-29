@@ -1,121 +1,90 @@
-using Microsoft.Data.Sqlite;
-using SmartVault.Sidecar.Db;
+using Azrng.Dapper.Repository;
+using Dapper;
 using SmartVault.Sidecar.Models;
 
 namespace SmartVault.Sidecar.Repositories;
 
-/// <summary>分类表数据访问。</summary>
+/// <summary>分类表数据访问（基于 Common.Dapper）。</summary>
 public sealed class CategoryRepository
 {
+    private readonly IDapperRepository _db;
+
+    private const string SelectCols = """
+        id AS Id, name AS Name, color AS Color, icon AS Icon, description AS Description, sort_order AS SortOrder
+        """;
+
+    public CategoryRepository(IDapperRepository db)
+    {
+        _db = db;
+    }
+
     /// <summary>列出全部分类（按 sort_order）。</summary>
     public List<CategoryDto> List()
     {
-        var list = new List<CategoryDto>();
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.CommandText = "SELECT id, name, color, icon, description, sort_order FROM categories ORDER BY sort_order";
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-        {
-            list.Add(ReadCategory(reader));
-        }
-        return list;
+        return _db.Query<CategoryDto>($"SELECT {SelectCols} FROM categories ORDER BY sort_order") ?? new List<CategoryDto>();
     }
 
     /// <summary>按 id 查找分类。</summary>
     public CategoryDto? FindById(string id)
     {
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.CommandText = "SELECT id, name, color, icon, description, sort_order FROM categories WHERE id = $id LIMIT 1";
-        cmd.Parameters.AddWithValue("$id", id);
-        using var reader = cmd.ExecuteReader();
-        return reader.Read() ? ReadCategory(reader) : null;
+        return _db.QueryFirstOrDefault<CategoryDto>(
+            $"SELECT {SelectCols} FROM categories WHERE id = @Id LIMIT 1",
+            new { Id = id });
     }
 
     /// <summary>分类总数（用于新建时的 sort_order）。</summary>
     public int Count()
     {
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM categories";
-        return Convert.ToInt32(cmd.ExecuteScalar());
+        return _db.ExecuteScalar<int>("SELECT COUNT(*) FROM categories");
     }
 
     /// <summary>插入分类。</summary>
     public void Insert(CategoryDto category)
     {
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.CommandText = """
+        _db.Execute(
+            """
             INSERT INTO categories (id, name, color, icon, description, sort_order)
-            VALUES ($id, $name, $color, $icon, $desc, $sort)
-            """;
-        cmd.Parameters.AddWithValue("$id", category.Id);
-        cmd.Parameters.AddWithValue("$name", category.Name);
-        cmd.Parameters.AddWithValue("$color", category.Color);
-        cmd.Parameters.AddWithValue("$icon", category.Icon);
-        cmd.Parameters.AddWithValue("$desc", category.Description);
-        cmd.Parameters.AddWithValue("$sort", category.SortOrder);
-        cmd.ExecuteNonQuery();
+            VALUES (@Id, @Name, @Color, @Icon, @Description, @SortOrder)
+            """,
+            category);
     }
 
     /// <summary>更新分类字段（仅更新传入的非 null 项）。</summary>
     public void Update(string id, string? name, string? color, string? icon, string? description)
     {
         var sets = new List<string>();
-        using var cmd = Database.Connection.CreateCommand();
-        if (name != null) { sets.Add("name = $name"); cmd.Parameters.AddWithValue("$name", name); }
-        if (color != null) { sets.Add("color = $color"); cmd.Parameters.AddWithValue("$color", color); }
-        if (icon != null) { sets.Add("icon = $icon"); cmd.Parameters.AddWithValue("$icon", icon); }
-        if (description != null) { sets.Add("description = $desc"); cmd.Parameters.AddWithValue("$desc", description); }
+        var p = new DynamicParameters();
+        if (name != null) { sets.Add("name = @Name"); p.Add("Name", name); }
+        if (color != null) { sets.Add("color = @Color"); p.Add("Color", color); }
+        if (icon != null) { sets.Add("icon = @Icon"); p.Add("Icon", icon); }
+        if (description != null) { sets.Add("description = @Description"); p.Add("Description", description); }
         if (sets.Count == 0) return;
-        cmd.CommandText = $"UPDATE categories SET {string.Join(", ", sets)} WHERE id = $id";
-        cmd.Parameters.AddWithValue("$id", id);
-        cmd.ExecuteNonQuery();
-    }
-
-    /// <summary>删除分类仅解除归属，不删事项。</summary>
-    public void Delete(string id)
-    {
-        using var tx = Database.Connection.BeginTransaction();
-        using (var delLinks = Database.Connection.CreateCommand())
-        {
-            delLinks.Transaction = tx;
-            delLinks.CommandText = "DELETE FROM item_categories WHERE category_id = $id";
-            delLinks.Parameters.AddWithValue("$id", id);
-            delLinks.ExecuteNonQuery();
-        }
-        using (var delCat = Database.Connection.CreateCommand())
-        {
-            delCat.Transaction = tx;
-            delCat.CommandText = "DELETE FROM categories WHERE id = $id";
-            delCat.Parameters.AddWithValue("$id", id);
-            delCat.ExecuteNonQuery();
-        }
-        tx.Commit();
+        p.Add("Id", id);
+        _db.Execute($"UPDATE categories SET {string.Join(", ", sets)} WHERE id = @Id", p);
     }
 
     /// <summary>按给定 id 顺序重写 sort_order。</summary>
     public void Reorder(IReadOnlyList<string> orderedIds)
     {
-        using var tx = Database.Connection.BeginTransaction();
-        for (int i = 0; i < orderedIds.Count; i++)
+        _db.ExecuteInTransaction(tx =>
         {
-            using var cmd = Database.Connection.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = "UPDATE categories SET sort_order = $sort WHERE id = $id";
-            cmd.Parameters.AddWithValue("$sort", i);
-            cmd.Parameters.AddWithValue("$id", orderedIds[i]);
-            cmd.ExecuteNonQuery();
-        }
-        tx.Commit();
+            for (int i = 0; i < orderedIds.Count; i++)
+            {
+                _db.Execute(
+                    "UPDATE categories SET sort_order = @Sort WHERE id = @Id",
+                    new { Sort = i, Id = orderedIds[i] },
+                    tx);
+            }
+        });
     }
 
-    private static CategoryDto ReadCategory(SqliteDataReader reader) =>
-        new()
+    /// <summary>删除分类仅解除归属，不删事项。</summary>
+    public void Delete(string id)
+    {
+        _db.ExecuteInTransaction(tx =>
         {
-            Id = reader.GetString(0),
-            Name = reader.GetString(1),
-            Color = reader.GetString(2),
-            Icon = reader.GetString(3),
-            Description = reader.GetString(4),
-            SortOrder = reader.GetInt32(5)
-        };
+            _db.Execute("DELETE FROM item_categories WHERE category_id = @Id", new { Id = id }, tx);
+            _db.Execute("DELETE FROM categories WHERE id = @Id", new { Id = id }, tx);
+        });
+    }
 }

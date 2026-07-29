@@ -9,6 +9,7 @@
     <!-- 生产用 dotnet publish 自包含部署；默认不启用 PublishAot -->
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Common.Dapper" Version="0.2.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.10" />
   </ItemGroup>
 </Project>

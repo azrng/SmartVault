@@ -1,4 +1,5 @@
 using System.Text;
+using Azrng.Dapper.Repository;
 using SmartVault.Sidecar.Db;
 using SmartVault.Sidecar.Handlers;
 using SmartVault.Sidecar.Integrations;
@@ -13,9 +14,10 @@ Console.InputEncoding = Encoding.UTF8;
 // 初始化 SQLite（建表 + 种子），复用连接
 Database.Initialize();
 
-var itemRepo = new ItemRepository();
-var tagRepo = new TagRepository();
-var categoryRepo = new CategoryRepository();
+var dapper = new DapperRepository(Database.Connection);
+var itemRepo = new ItemRepository(dapper);
+var tagRepo = new TagRepository(dapper);
+var categoryRepo = new CategoryRepository(dapper);
 var dataService = new DataService(itemRepo, tagRepo, categoryRepo);
 var webDavClient = new WebDavClient();
 var syncService = new SyncService(dataService, webDavClient);

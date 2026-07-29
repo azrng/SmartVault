@@ -1,123 +1,94 @@
-using Microsoft.Data.Sqlite;
-using SmartVault.Sidecar.Db;
+using Azrng.Dapper.Repository;
+using Dapper;
 using SmartVault.Sidecar.Models;
 
 namespace SmartVault.Sidecar.Repositories;
 
-/// <summary>标签表数据访问。</summary>
+/// <summary>标签表数据访问（基于 Common.Dapper）。</summary>
 public sealed class TagRepository
 {
+    private readonly IDapperRepository _db;
+
+    private const string SelectCols = "id AS Id, name AS Name, color AS Color, sort_order AS SortOrder";
+
+    public TagRepository(IDapperRepository db)
+    {
+        _db = db;
+    }
+
     /// <summary>列出全部标签（按 sort_order，同序再按 name 兜底）。</summary>
     public List<TagDto> List()
     {
-        var list = new List<TagDto>();
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.CommandText = "SELECT id, name, color, sort_order FROM tags ORDER BY sort_order, name";
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-        {
-            list.Add(ReadTag(reader));
-        }
-        return list;
+        return _db.Query<TagDto>($"SELECT {SelectCols} FROM tags ORDER BY sort_order, name") ?? new List<TagDto>();
     }
 
     /// <summary>按名称精确查找标签（用于同名校验）。</summary>
     public TagDto? FindByName(string name)
     {
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.CommandText = "SELECT id, name, color, sort_order FROM tags WHERE name = $name LIMIT 1";
-        cmd.Parameters.AddWithValue("$name", name);
-        using var reader = cmd.ExecuteReader();
-        return reader.Read() ? ReadTag(reader) : null;
+        return _db.QueryFirstOrDefault<TagDto>(
+            $"SELECT {SelectCols} FROM tags WHERE name = @Name LIMIT 1",
+            new { Name = name });
     }
 
     /// <summary>标签总数（用于新建时的 sort_order）。</summary>
     public int Count()
     {
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM tags";
-        return Convert.ToInt32(cmd.ExecuteScalar());
+        return _db.ExecuteScalar<int>("SELECT COUNT(*) FROM tags");
     }
 
     /// <summary>插入标签。</summary>
     public void Insert(TagDto tag)
     {
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.CommandText = "INSERT INTO tags (id, name, color, sort_order) VALUES ($id, $name, $color, $sort)";
-        cmd.Parameters.AddWithValue("$id", tag.Id);
-        cmd.Parameters.AddWithValue("$name", tag.Name);
-        cmd.Parameters.AddWithValue("$color", tag.Color);
-        cmd.Parameters.AddWithValue("$sort", tag.SortOrder);
-        cmd.ExecuteNonQuery();
+        _db.Execute(
+            "INSERT INTO tags (id, name, color, sort_order) VALUES (@Id, @Name, @Color, @SortOrder)",
+            tag);
     }
 
     /// <summary>更新标签名称和/或颜色。</summary>
     public void Update(string id, string? name, string? color)
     {
         var sets = new List<string>();
-        using var cmd = Database.Connection.CreateCommand();
+        var p = new DynamicParameters();
         if (name != null)
         {
-            sets.Add("name = $name");
-            cmd.Parameters.AddWithValue("$name", name);
+            sets.Add("name = @Name");
+            p.Add("Name", name);
         }
         if (color != null)
         {
-            sets.Add("color = $color");
-            cmd.Parameters.AddWithValue("$color", color);
+            sets.Add("color = @Color");
+            p.Add("Color", color);
         }
         if (sets.Count == 0)
         {
             return;
         }
-        cmd.CommandText = $"UPDATE tags SET {string.Join(", ", sets)} WHERE id = $id";
-        cmd.Parameters.AddWithValue("$id", id);
-        cmd.ExecuteNonQuery();
+        p.Add("Id", id);
+        _db.Execute($"UPDATE tags SET {string.Join(", ", sets)} WHERE id = @Id", p);
     }
 
     /// <summary>按给定 id 顺序重写 sort_order。</summary>
     public void Reorder(IReadOnlyList<string> orderedIds)
     {
-        using var tx = Database.Connection.BeginTransaction();
-        for (int i = 0; i < orderedIds.Count; i++)
+        _db.ExecuteInTransaction(tx =>
         {
-            using var cmd = Database.Connection.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = "UPDATE tags SET sort_order = $sort WHERE id = $id";
-            cmd.Parameters.AddWithValue("$sort", i);
-            cmd.Parameters.AddWithValue("$id", orderedIds[i]);
-            cmd.ExecuteNonQuery();
-        }
-        tx.Commit();
+            for (int i = 0; i < orderedIds.Count; i++)
+            {
+                _db.Execute(
+                    "UPDATE tags SET sort_order = @Sort WHERE id = @Id",
+                    new { Sort = i, Id = orderedIds[i] },
+                    tx);
+            }
+        });
     }
 
     /// <summary>删除标签并清理 item_tags 关联（事务）。</summary>
     public void Delete(string id)
     {
-        using var tx = Database.Connection.BeginTransaction();
-        using (var delLinks = Database.Connection.CreateCommand())
+        _db.ExecuteInTransaction(tx =>
         {
-            delLinks.Transaction = tx;
-            delLinks.CommandText = "DELETE FROM item_tags WHERE tag_id = $id";
-            delLinks.Parameters.AddWithValue("$id", id);
-            delLinks.ExecuteNonQuery();
-        }
-        using (var delTag = Database.Connection.CreateCommand())
-        {
-            delTag.Transaction = tx;
-            delTag.CommandText = "DELETE FROM tags WHERE id = $id";
-            delTag.Parameters.AddWithValue("$id", id);
-            delTag.ExecuteNonQuery();
-        }
-        tx.Commit();
+            _db.Execute("DELETE FROM item_tags WHERE tag_id = @Id", new { Id = id }, tx);
+            _db.Execute("DELETE FROM tags WHERE id = @Id", new { Id = id }, tx);
+        });
     }
-
-    private static TagDto ReadTag(SqliteDataReader reader) =>
-        new()
-        {
-            Id = reader.GetString(0),
-            Name = reader.GetString(1),
-            Color = reader.GetString(2),
-            SortOrder = reader.GetInt32(3)
-        };
 }
