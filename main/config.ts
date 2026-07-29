@@ -56,7 +56,7 @@ const DEFAULTS: AppConfig = {
     url: 'https://dav.jianguoyun.com/dav/',
     user: '',
     tokenCipher: '',
-    intervalMinutes: 30,
+    intervalMinutes: 60,
     keepCount: 10,
     lastSyncAt: '',
     lastResult: ''

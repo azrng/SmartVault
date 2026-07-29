@@ -42,7 +42,7 @@ export function DataPage() {
   const [urlDraft, setUrlDraft] = useState('https://dav.jianguoyun.com/dav/')
   const [userDraft, setUserDraft] = useState('')
   const [tokenDraft, setTokenDraft] = useState('')
-  const [intervalDraft, setIntervalDraft] = useState(30)
+  const [intervalDraft, setIntervalDraft] = useState(60)
   const [keepDraft, setKeepDraft] = useState(10)
   const [enabledDraft, setEnabledDraft] = useState(false)
   const [testing, setTesting] = useState(false)
