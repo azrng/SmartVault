@@ -107,6 +107,13 @@ public sealed class ItemService
         return Require(id);
     }
 
+    /// <summary>硬删除事项及其关联；不存在则抛 not_found。</summary>
+    public void Delete(string id)
+    {
+        Require(id);
+        _items.Delete(id);
+    }
+
     /// <summary>置顶或取消置顶。</summary>
     public ItemDto SetPinned(SetPinnedRequest request)
     {

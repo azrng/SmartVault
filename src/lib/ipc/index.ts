@@ -61,6 +61,7 @@ export const ipc = {
       call('item.toggleDone', { id, done }) as Promise<Item>,
     archive: (id: string, archived: boolean): Promise<Item> =>
       call('item.archive', { id, archived }) as Promise<Item>,
+    delete: (id: string): Promise<void> => call('item.delete', { id }) as unknown as Promise<void>,
     setPinned: (id: string, pinned: boolean): Promise<Item> =>
       call('item.setPinned', { id, pinned }) as Promise<Item>,
     reorder: (quadrant: string, orderedIds: string[]): Promise<unknown> =>

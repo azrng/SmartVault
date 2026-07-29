@@ -20,7 +20,7 @@ public sealed class ItemHandler
     /// </summary>
     /// <remarks>
     /// item.list / create / update / convert / moveQuadrant / toggleDone / archive /
-    /// setPinned / reorder / batch / listDueReminders / markReminded。
+    /// setPinned / reorder / batch / delete / listDueReminders / markReminded。
     /// </remarks>
     public Task<object?> HandleAsync(string method, JsonElement? p, CancellationToken ct)
     {
@@ -36,6 +36,7 @@ public sealed class ItemHandler
             "item.setPinned" => _service.SetPinned(HandlerParams.Parse<SetPinnedRequest>(p)),
             "item.reorder" => _service.Reorder(HandlerParams.Parse<ReorderItemsRequest>(p)),
             "item.batch" => _service.Batch(HandlerParams.Parse<BatchItemRequest>(p)),
+            "item.delete" => Delete(p),
             "item.listDueReminders" => _service.ListDueReminders(),
             "item.markReminded" => MarkReminded(p),
             _ => throw new DomainException("method_not_found", $"未知方法: {method}")
@@ -76,6 +77,12 @@ public sealed class ItemHandler
     private object? MarkReminded(JsonElement? p)
     {
         _service.MarkReminded(HandlerParams.Parse<IdRequest>(p).Id);
+        return null;
+    }
+
+    private object? Delete(JsonElement? p)
+    {
+        _service.Delete(HandlerParams.Parse<IdRequest>(p).Id);
         return null;
     }
 }

@@ -65,6 +65,10 @@ export interface ItemQuery {
   dueFrom?: string
   /** 截止日结束（含），ISO 或 YYYY-MM-DD */
   dueTo?: string
+  /** 创建时间起始（含），ISO 或 YYYY-MM-DD。仅 YYYY-MM-DD 时按本地日起算 */
+  createdFrom?: string
+  /** 创建时间结束（含），ISO 或 YYYY-MM-DD。仅 YYYY-MM-DD 时按本地日终算 */
+  createdTo?: string
 }
 
 /** item.list 分页结果。与后端 ItemListResultDto 对齐。 */

@@ -9,7 +9,8 @@ import {
   StickyNote,
   Pin,
   PinOff,
-  Repeat
+  Repeat,
+  Trash2
 } from 'lucide-react'
 import type { Item, Tag, Category } from '@/types'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -27,13 +28,15 @@ import {
   useConvertItem,
   useToggleDone,
   useArchiveItem,
-  useSetPinned
+  useSetPinned,
+  useDeleteItem
 } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { useUiStore } from '@/stores/uiStore'
 import { QUADRANTS } from '@/lib/quadrant'
 import { TagBadge } from './TagBadge'
 import { ItemEditDialog } from './ItemEditDialog'
+import { ConfirmDialog } from './ConfirmDialog'
 import { formatDateTime } from '@/lib/utils/date'
 import { cn } from '@/lib/utils/cn'
 
@@ -50,7 +53,9 @@ export function ItemCard({ item }: { item: Item }) {
   const toggleDone = useToggleDone()
   const archive = useArchiveItem()
   const setPinned = useSetPinned()
+  const deleteItem = useDeleteItem()
   const [editing, setEditing] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const focusItemId = useUiStore((s) => s.focusItemId)
   const focusItem = useUiStore((s) => s.focusItem)
   const selectionMode = useUiStore((s) => s.selectionMode)
@@ -234,11 +239,32 @@ export function ItemCard({ item }: { item: Item }) {
                 <Archive className="h-4 w-4" /> 归档
               </DropdownMenuItem>
             )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-danger focus:text-danger"
+              onClick={() => setConfirmDelete(true)}
+            >
+              <Trash2 className="h-4 w-4" /> 删除
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
       <ItemEditDialog item={item} open={editing} onOpenChange={setEditing} />
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="删除事项"
+        description="删除后无法恢复，确定删除该事项？"
+        confirmText="删除"
+        danger
+        onConfirm={() =>
+          deleteItem.mutate(
+            { id: item.id },
+            { onSuccess: () => toast.success('已删除') }
+          )
+        }
+      />
     </div>
   )
 }

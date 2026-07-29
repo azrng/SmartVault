@@ -164,6 +164,15 @@ public sealed class ItemRepository
         {
             add("due_at IS NOT NULL AND due_at <= $dueTo", "$dueTo", NormalizeBound(query.DueTo, endOfDay: true));
         }
+
+        if (!string.IsNullOrWhiteSpace(query.CreatedFrom))
+        {
+            add("created_at >= $createdFrom", "$createdFrom", NormalizeBound(query.CreatedFrom, endOfDay: false));
+        }
+        if (!string.IsNullOrWhiteSpace(query.CreatedTo))
+        {
+            add("created_at <= $createdTo", "$createdTo", NormalizeBound(query.CreatedTo, endOfDay: true));
+        }
     }
 
     private static string BuildOrderBy(string? sortBy)
@@ -367,6 +376,26 @@ public sealed class ItemRepository
         cmd.Parameters.AddWithValue("$u", DateTime.UtcNow.ToString("o"));
         cmd.Parameters.AddWithValue("$id", id);
         cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>硬删除事项及其标签/分类关联（事务）。item_tags/item_categories 无 FK 级联，需显式删。</summary>
+    public void Delete(string id)
+    {
+        using var tx = Database.Connection.BeginTransaction();
+        foreach (var table in new[] { "item_tags", "item_categories" })
+        {
+            using var linkCmd = Database.Connection.CreateCommand();
+            linkCmd.Transaction = tx;
+            linkCmd.CommandText = $"DELETE FROM {table} WHERE item_id = $id";
+            linkCmd.Parameters.AddWithValue("$id", id);
+            linkCmd.ExecuteNonQuery();
+        }
+        using var cmd = Database.Connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "DELETE FROM items WHERE id = $id";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+        tx.Commit();
     }
 
     /// <summary>已到点且未提醒过的事项（未完成、未归档），按提醒时间升序。</summary>
