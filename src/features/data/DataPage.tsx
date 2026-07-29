@@ -76,6 +76,13 @@ export function DataPage() {
   }
 
   const refreshList = async () => {
+    // 未配置（无账号/应用密码）时不查询云端，避免一进页面就触发认证失败
+    const cfg = await window.ipc.getAppConfig()
+    const s = cfg.sync
+    if (!s.hasToken || !s.url || !s.user) {
+      setBackups([])
+      return
+    }
     setLoadingList(true)
     try {
       const list = await ipc.sync.listBackups()
@@ -252,6 +259,8 @@ export function DataPage() {
         ? { text: '未测试', cls: 'text-muted-foreground' }
         : { text: '未配置', cls: 'text-muted-foreground' }
 
+  const configured = !!(syncConfig?.hasToken && syncConfig?.url && syncConfig?.user)
+
   return (
     <PageContainer className="mx-auto max-w-2xl">
       <PageHeader title="数据" description="坚果云同步备份、换机恢复与本地备份。" />
@@ -394,7 +403,11 @@ export function DataPage() {
           {backups === null ? (
             <p className="text-sm text-muted-foreground">正在读取云端列表…</p>
           ) : backups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">还没有云端备份，先点「立即上传备份」。</p>
+            <p className="text-sm text-muted-foreground">
+              {configured
+                ? '还没有云端备份，先点「立即上传备份」。'
+                : '请先在上方配置账号与应用密码并测试连接。'}
+            </p>
           ) : (
             <ul className="divide-y divide-border">
               {backups.map((b) => (

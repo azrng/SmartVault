@@ -104,9 +104,19 @@ ipcMain.handle(
 
 // 渲染层 → 主进程 → .NET sidecar 的 JSON-RPC 调用
 // sync.* 方法：主进程从加密配置解密应用密码并注入，渲染层不接触明文凭据
-ipcMain.handle('sidecar:invoke', (_event, method: string, params?: unknown) => {
+ipcMain.handle('sidecar:invoke', async (_event, method: string, params?: unknown) => {
   const finalParams = method.startsWith('sync.') ? injectSyncCredentials(params) : params
-  return sidecar.invoke(method, finalParams)
+  try {
+    return await sidecar.invoke(method, finalParams)
+  } catch (e) {
+    // sidecar.invoke reject 的是 {code,message} 普通对象；Electron 仅对 Error 实例做正确错误序列化，
+    // 普通对象会被序列化为 "[object Object]"，故包成 Error 让业务 message（与 code）可读到渲染层
+    const err = new Error((e as { message?: string })?.message || '后端调用失败') as Error & {
+      code?: string
+    }
+    err.code = (e as { code?: string })?.code
+    throw err
+  }
 })
 
 /** 为 sync.* 请求注入 WebDAV 凭据与 keepCount（明文 token 仅在此处出现，不落盘、不进日志）。 */
