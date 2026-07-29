@@ -115,7 +115,7 @@ function resolveExe(): string {
     return join(process.resourcesPath, 'sidecar', 'smartvault-sidecar.exe')
   }
   const root = resolve(__dirname, '..', '..')
-  return join(root, 'src-dotnet', 'bin', 'Debug', 'net8.0', 'smartvault-sidecar.exe')
+  return join(root, 'src-dotnet', 'bin', 'Debug', 'net10.0', 'smartvault-sidecar.exe')
 }
 
 export const sidecar = new SidecarClient()
