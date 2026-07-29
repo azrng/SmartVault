@@ -33,8 +33,8 @@ public sealed class DataHandler
     {
         object? result = method switch
         {
-            "data.export" => _service.Export(),
-            "data.exportZip" => _service.ExportZip(),
+            "data.export" => _service.Export(HandlerParams.Parse<ExportSettingsRequest>(p).Settings),
+            "data.exportZip" => _service.ExportZip(HandlerParams.Parse<ExportSettingsRequest>(p).Settings),
             "data.import" => Import(p),
             "data.importZip" => ImportZip(p),
             "stats.summary" => _service.GetStats(),

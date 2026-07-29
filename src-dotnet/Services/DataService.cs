@@ -24,8 +24,9 @@ public sealed class DataService
         _categories = categories;
     }
 
-    /// <summary>导出逻辑备份对象（含活跃与归档事项、标签、分类）。</summary>
-    public BackupDto Export()
+    /// <summary>导出逻辑备份对象（含活跃与归档事项、标签、分类与可选应用偏好）。</summary>
+    /// <param name="settings">应用偏好；非空时随备份携带。</param>
+    public BackupDto Export(AppSettingsDto? settings = null)
     {
         var all = _items.ListAll(new ItemListQuery
         {
@@ -42,29 +43,39 @@ public sealed class DataService
             ExportedAt = DateTime.UtcNow.ToString("o"),
             Tags = _tags.List(),
             Categories = _categories.List(),
-            Items = all
+            Items = all,
+            Settings = settings
         };
     }
 
     /// <summary>
-    /// 导出为 ZIP 包（多文件）：manifest / tags / categories / items / README。
+    /// 导出为 ZIP 包（多文件）：manifest / tags / categories / items / [settings] / README。
     /// </summary>
-    public BackupZipDto ExportZip()
+    /// <param name="settings">应用偏好；非空时额外写入 settings.json。</param>
+    public BackupZipDto ExportZip(AppSettingsDto? settings = null)
     {
-        var backup = Export();
+        var backup = Export(settings);
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
         var fileName = $"智匣备份-{stamp}.zip";
 
         using var ms = new MemoryStream();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
         {
+            // 文件清单：有偏好时在 README 前插入 settings.json
+            var files = new List<string> { "manifest.json", "tags.json", "categories.json", "items.json" };
+            if (settings != null)
+            {
+                files.Add("settings.json");
+            }
+            files.Add("README.txt");
+
             var manifest = new BackupManifestDto
             {
                 Format = "smartvault-backup",
                 Version = 1,
                 ExportedAt = backup.ExportedAt,
                 App = "SmartVault",
-                Files = new[] { "manifest.json", "tags.json", "categories.json", "items.json", "README.txt" },
+                Files = files.ToArray(),
                 Counts = new BackupCountsDto
                 {
                     Tags = backup.Tags.Count,
@@ -77,6 +88,10 @@ public sealed class DataService
             WriteZipJson(zip, "tags.json", backup.Tags);
             WriteZipJson(zip, "categories.json", backup.Categories);
             WriteZipJson(zip, "items.json", backup.Items);
+            if (settings != null)
+            {
+                WriteZipJson(zip, "settings.json", settings);
+            }
             WriteZipText(zip, "README.txt", BuildReadme(manifest));
         }
 
@@ -125,7 +140,9 @@ public sealed class DataService
             throw new DomainException("invalid_backup", $"备份内容解析失败：{ex.Message}");
         }
 
-        return ImportReplace(backup);
+        var result = ImportReplace(backup);
+        result.Settings = backup.Settings;
+        return result;
     }
 
     /// <summary>
@@ -225,7 +242,8 @@ public sealed class DataService
             Mode = "replace",
             TagCount = tags.Count,
             CategoryCount = categories.Count,
-            ItemCount = items.Count
+            ItemCount = items.Count,
+            Settings = backup.Settings
         };
     }
 
@@ -392,6 +410,7 @@ public sealed class DataService
           - tags.json        标签
           - categories.json  分类
           - items.json       事项（含归档）
+          - settings.json    应用偏好（若有：通知/快速记录/主题/快捷键）
           - README.txt       本说明
 
         统计: 标签 {manifest.Counts.Tags} · 分类 {manifest.Counts.Categories} · 事项 {manifest.Counts.Items}
@@ -444,6 +463,7 @@ public sealed class DataService
         var tags = ReadEntryList<TagDto>(zip, "tags.json");
         var categories = ReadEntryList<CategoryDto>(zip, "categories.json");
         var items = ReadEntryList<ItemDto>(zip, "items.json");
+        var settings = ReadEntryNullable<AppSettingsDto>(zip, "settings.json");
 
         return new BackupDto
         {
@@ -452,7 +472,8 @@ public sealed class DataService
             ExportedAt = manifest?.ExportedAt ?? DateTime.UtcNow.ToString("o"),
             Tags = tags,
             Categories = categories,
-            Items = items
+            Items = items,
+            Settings = settings
         };
     }
 
@@ -465,6 +486,17 @@ public sealed class DataService
         }
         var raw = ReadEntryText(entry);
         return JsonSerializer.Deserialize<List<T>>(raw, JsonRpcOptions.Default) ?? new List<T>();
+    }
+
+    private static T? ReadEntryNullable<T>(ZipArchive zip, string name)
+    {
+        var entry = FindEntry(zip, name);
+        if (entry is null)
+        {
+            return default;
+        }
+        var raw = ReadEntryText(entry);
+        return JsonSerializer.Deserialize<T>(raw, JsonRpcOptions.Default);
     }
 
     private static ZipArchiveEntry? FindEntry(ZipArchive zip, string fileName) =>

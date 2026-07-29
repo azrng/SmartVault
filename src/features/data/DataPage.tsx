@@ -9,10 +9,11 @@ import { Label } from '@/components/ui/label'
 import { ConfirmDialog } from '@/components/business/ConfirmDialog'
 import { toast } from '@/stores/toastStore'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { applyTheme, useThemeStore } from '@/stores/themeStore'
 import { ipc } from '@/lib/ipc'
 import { isIpcError, useInvalidateAllData } from '@/lib/query/items'
 import { cn } from '@/lib/utils/cn'
-import type { BackupEntry, ImportResult } from '@/types'
+import type { AppSettings, BackupEntry, ImportResult } from '@/types'
 import type { SyncConfigDto } from '@/types/electron'
 
 const INTERVAL_OPTIONS = [
@@ -60,6 +61,30 @@ export function DataPage() {
 
   const invalidateAll = useInvalidateAllData()
   const setLastBackupAt = useSettingsStore((s) => s.setLastBackupAt)
+
+  /** 收集当前应用偏好，随备份导出。 */
+  const collectSettings = async () => {
+    const cfg = await window.ipc.getAppConfig()
+    return {
+      notificationsEnabled: useSettingsStore.getState().notificationsEnabled,
+      continueCapture: useSettingsStore.getState().continueCapture,
+      theme: useThemeStore.getState().theme,
+      globalShortcut: cfg.globalShortcut
+    }
+  }
+
+  /** 还原备份中的应用偏好到本机。 */
+  const applySettings = (s: AppSettings | null | undefined) => {
+    if (!s) return
+    const ss = useSettingsStore.getState()
+    if (s.notificationsEnabled !== undefined) ss.setNotificationsEnabled(s.notificationsEnabled)
+    if (s.continueCapture !== undefined) ss.setContinueCapture(s.continueCapture)
+    if (s.theme === 'light' || s.theme === 'dark') {
+      useThemeStore.getState().setTheme(s.theme)
+      applyTheme(s.theme)
+    }
+    if (s.globalShortcut) void window.ipc.setAppConfig({ globalShortcut: s.globalShortcut })
+  }
 
   const refreshConfig = async () => {
     try {
@@ -172,6 +197,7 @@ export function DataPage() {
     try {
       const r: ImportResult = await ipc.sync.restore(pendingRestore.name)
       invalidateAll()
+      applySettings(r.settings)
       toast.success(
         '恢复完成（已全量覆盖）',
         `事项 ${r.itemCount} · 标签 ${r.tagCount} · 分类 ${r.categoryCount}`
@@ -198,7 +224,7 @@ export function DataPage() {
   const exportBackup = async () => {
     setExporting(true)
     try {
-      const pack = await ipc.data.exportZip()
+      const pack = await ipc.data.exportZip(await collectSettings())
       const path = await window.ipc.saveBase64File({
         defaultPath: pack.fileName || `智匣备份.zip`,
         base64: pack.base64,
@@ -239,6 +265,7 @@ export function DataPage() {
     try {
       const result = await ipc.data.importZipReplace(pendingZip.base64)
       invalidateAll()
+      applySettings(result.settings)
       toast.success(
         '导入完成（已全量覆盖）',
         `事项 ${result.itemCount} · 标签 ${result.tagCount} · 分类 ${result.categoryCount}`
