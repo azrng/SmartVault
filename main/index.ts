@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, shel
 import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import {
+  type AiConfig,
   type ReportedSettings,
   type SyncConfig,
   decryptSecret,
@@ -13,6 +14,7 @@ import {
   saveAppConfig,
   setReportedSettings
 } from './config'
+import { cancelBeautify, startBeautify } from './ai'
 import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
 import { startSyncScheduler, stopSyncScheduler } from './sync'
@@ -59,6 +61,31 @@ function toSyncConfigDto(sync: SyncConfig): SyncConfigDto {
     lastSyncAt: sync.lastSyncAt,
     lastResult: sync.lastResult,
     hasToken: !!sync.tokenCipher
+  }
+}
+
+/** 渲染层提交的 AI 配置补丁；apiKey 为明文（主进程加密后落盘）。 */
+interface AiConfigPatch {
+  baseUrl?: string
+  apiKey?: string
+  model?: string
+  temperature?: number
+}
+
+/** 返回给渲染层的脱敏 AI 配置：以 hasApiKey 暴露密钥是否已设置，不返回密文。 */
+interface AiConfigDto {
+  baseUrl: string
+  model: string
+  temperature: number
+  hasApiKey: boolean
+}
+
+function toAiConfigDto(ai: AiConfig): AiConfigDto {
+  return {
+    baseUrl: ai.baseUrl,
+    model: ai.model,
+    temperature: ai.temperature,
+    hasApiKey: !!ai.apiKeyCipher
   }
 }
 
@@ -268,6 +295,7 @@ ipcMain.handle('app:getConfig', () => {
   return {
     ...config,
     sync: toSyncConfigDto(config.sync),
+    ai: toAiConfigDto(config.ai),
     resolvedDataDir: resolveDataDir(config),
     currentShortcut
   }
@@ -335,6 +363,38 @@ ipcMain.handle('app:setSyncConfig', (_event, patch: SyncConfigPatch): SyncConfig
   // 配置变化后重建调度器
   startSyncScheduler()
   return toSyncConfigDto(next.sync)
+})
+
+// AI 美化：渲染层入口，主进程注入解密后的凭据并转发 sidecar；token 经 ai:beautify:chunk 逐字推送
+ipcMain.handle('ai:beautify', async (_event, payload: { requestId: string; content: string }) => {
+  if (!mainWindow) throw new Error('窗口未就绪')
+  try {
+    return await startBeautify(mainWindow, payload.requestId, payload.content)
+  } catch (e) {
+    // sidecar.invoke reject 的 {code,message} 包成 Error，让渲染层拿到 message（与 sidecar:invoke 一致）
+    const err = new Error((e as { message?: string })?.message || '美化失败') as Error & { code?: string }
+    err.code = (e as { code?: string })?.code
+    throw err
+  }
+})
+
+ipcMain.handle('ai:beautify:cancel', (_event, payload: { requestId: string }) => {
+  return cancelBeautify(payload.requestId)
+})
+
+// AI 配置：apiKey 明文在此加密为 safeStorage 密文后落盘；返回脱敏配置
+ipcMain.handle('app:setAiConfig', (_event, patch: AiConfigPatch): AiConfigDto => {
+  const prev = loadAppConfig()
+  const nextAi: AiConfig = { ...prev.ai }
+  if (patch.baseUrl !== undefined) nextAi.baseUrl = patch.baseUrl
+  if (patch.model !== undefined) nextAi.model = patch.model
+  if (patch.temperature !== undefined) nextAi.temperature = patch.temperature
+  // API Key：显式传入则加密覆盖（空串清除）；未传则保留原密文
+  if (patch.apiKey !== undefined) {
+    nextAi.apiKeyCipher = patch.apiKey ? encryptSecret(patch.apiKey) : ''
+  }
+  const next = saveAppConfig({ ai: nextAi })
+  return toAiConfigDto(next.ai)
 })
 
 // 渲染层上报偏好，供云备份写入 settings.json

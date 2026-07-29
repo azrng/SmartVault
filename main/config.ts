@@ -30,6 +30,18 @@ export interface SyncConfig {
   lastResult: string
 }
 
+/** AI 智能体配置（apiKey 以 safeStorage 密文存储，不明文落盘）。 */
+export interface AiConfig {
+  /** OpenAI 兼容服务基地址，如 https://api.openai.com/v1 */
+  baseUrl: string
+  /** API Key 的 safeStorage 密文（base64）；空表示未设置 */
+  apiKeyCipher: string
+  /** 模型名，如 gpt-4o-mini */
+  model: string
+  /** 采样温度；较低值保证输出稳定相近 */
+  temperature: number
+}
+
 export interface AppConfig {
   /** 全局快捷键，Electron accelerator 格式 */
   globalShortcut: string
@@ -37,6 +49,8 @@ export interface AppConfig {
   dataDir: string
   /** 坚果云同步配置 */
   sync: SyncConfig
+  /** AI 智能体配置 */
+  ai: AiConfig
 }
 
 export interface MigrateDataDirResult {
@@ -60,6 +74,12 @@ const DEFAULTS: AppConfig = {
     keepCount: 10,
     lastSyncAt: '',
     lastResult: ''
+  },
+  ai: {
+    baseUrl: '',
+    apiKeyCipher: '',
+    model: '',
+    temperature: 0.3
   }
 }
 
@@ -72,29 +92,31 @@ function configPath(): string {
 }
 
 export function loadAppConfig(): AppConfig {
-  // 始终返回独立的 sync 对象，避免外部修改污染 DEFAULTS
-  const withSyncClone = (c: AppConfig): AppConfig => ({ ...c, sync: { ...c.sync } })
+  // 始终返回独立的 sync / ai 对象，避免外部修改污染 DEFAULTS
+  const withClone = (c: AppConfig): AppConfig => ({ ...c, sync: { ...c.sync }, ai: { ...c.ai } })
   try {
     const p = configPath()
-    if (!existsSync(p)) return withSyncClone(DEFAULTS)
+    if (!existsSync(p)) return withClone(DEFAULTS)
     const raw = JSON.parse(readFileSync(p, 'utf8')) as Partial<AppConfig>
     return {
       globalShortcut: raw.globalShortcut || DEFAULTS.globalShortcut,
       dataDir: raw.dataDir ?? '',
-      sync: { ...DEFAULTS.sync, ...(raw.sync ?? {}) }
+      sync: { ...DEFAULTS.sync, ...(raw.sync ?? {}) },
+      ai: { ...DEFAULTS.ai, ...(raw.ai ?? {}) }
     }
   } catch {
-    return withSyncClone(DEFAULTS)
+    return withClone(DEFAULTS)
   }
 }
 
 export function saveAppConfig(patch: Partial<AppConfig>): AppConfig {
   const prev = loadAppConfig()
-  // sync 字段级合并，避免整体替换丢字段；tokenCipher 等敏感字段由调用方加密后传入
+  // sync / ai 字段级合并，避免整体替换丢字段；tokenCipher / apiKeyCipher 等敏感字段由调用方加密后传入
   const next: AppConfig = {
     ...prev,
     ...patch,
-    sync: patch.sync ? { ...prev.sync, ...patch.sync } : prev.sync
+    sync: patch.sync ? { ...prev.sync, ...patch.sync } : prev.sync,
+    ai: patch.ai ? { ...prev.ai, ...patch.ai } : prev.ai
   }
   const dir = app.getPath('userData')
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true })

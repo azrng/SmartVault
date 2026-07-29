@@ -21,15 +21,18 @@ var categoryRepo = new CategoryRepository(dapper);
 var dataService = new DataService(itemRepo, tagRepo, categoryRepo);
 var webDavClient = new WebDavClient();
 var syncService = new SyncService(dataService, webDavClient);
+var writer = new JsonRpcWriter();
+var aiService = new AiService(new OpenAiClient());
 
 var dispatcher = new Dispatcher(
     new ItemHandler(new ItemService(itemRepo)),
     new TagHandler(new TagService(tagRepo)),
     new CategoryHandler(new CategoryService(categoryRepo, itemRepo, tagRepo)),
     new DataHandler(dataService),
-    new SyncHandler(syncService));
+    new SyncHandler(syncService),
+    new AiHandler(aiService, writer));
 
-var protocol = new JsonRpcProtocol(dispatcher);
+var protocol = new JsonRpcProtocol(dispatcher, writer);
 
 using var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>

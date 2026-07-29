@@ -14,6 +14,15 @@ contextBridge.exposeInMainWorld('ipc', {
     ipcRenderer.on('open-item', handler)
     return () => ipcRenderer.removeListener('open-item', handler)
   },
+  beautify: (requestId: string, content: string) =>
+    ipcRenderer.invoke('ai:beautify', { requestId, content }),
+  beautifyCancel: (requestId: string) =>
+    ipcRenderer.invoke('ai:beautify:cancel', { requestId }),
+  onBeautifyChunk: (cb: (e: { requestId: string; delta: string }) => void) => {
+    const handler = (_e: Electron.IpcRendererEvent, e: { requestId: string; delta: string }) => cb(e)
+    ipcRenderer.on('ai:beautify:chunk', handler)
+    return () => ipcRenderer.removeListener('ai:beautify:chunk', handler)
+  },
   getAppVersion: () => ipcRenderer.invoke('app:getVersion') as Promise<string>,
   getAppConfig: () => ipcRenderer.invoke('app:getConfig'),
   setAppConfig: (patch: { globalShortcut?: string; dataDir?: string }) =>
@@ -26,6 +35,12 @@ contextBridge.exposeInMainWorld('ipc', {
     intervalMinutes?: number
     keepCount?: number
   }) => ipcRenderer.invoke('app:setSyncConfig', patch),
+  setAiConfig: (patch: {
+    baseUrl?: string
+    apiKey?: string
+    model?: string
+    temperature?: number
+  }) => ipcRenderer.invoke('app:setAiConfig', patch),
   reportSettings: (s: { notificationsEnabled: boolean; continueCapture: boolean; theme: string }) =>
     ipcRenderer.invoke('app:reportSettings', s),
   pickDataDir: () => ipcRenderer.invoke('app:pickDataDir') as Promise<string | null>,

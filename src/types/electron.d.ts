@@ -32,15 +32,30 @@ export interface SyncConfigDto {
   hasToken: boolean
 }
 
+/** 脱敏的 AI 配置（apiKey 以 hasApiKey 暴露，不含密文） */
+export interface AiConfigDto {
+  baseUrl: string
+  model: string
+  temperature: number
+  hasApiKey: boolean
+}
+
 export interface AppConfigDto {
   globalShortcut: string
   dataDir: string
   sync: SyncConfigDto
+  ai: AiConfigDto
   resolvedDataDir: string
   currentShortcut?: string
   shortcutOk?: boolean
   migrate?: MigrateDataDirResult
   migrateError?: string
+}
+
+/** AI 美化流式完成结果 */
+export interface BeautifyResult {
+  text: string
+  cancelled: boolean
 }
 
 declare global {
@@ -50,6 +65,9 @@ declare global {
       notify: (payload: { title?: string; body?: string; itemId?: string }) => Promise<boolean>
       onOpenCapture: (cb: () => void) => () => void
       onOpenItem: (cb: (payload: { id: string }) => void) => () => void
+      beautify: (requestId: string, content: string) => Promise<BeautifyResult>
+      beautifyCancel: (requestId: string) => Promise<void>
+      onBeautifyChunk: (cb: (e: { requestId: string; delta: string }) => void) => () => void
       getAppVersion: () => Promise<string>
       getAppConfig: () => Promise<AppConfigDto>
       setAppConfig: (patch: {
@@ -64,6 +82,12 @@ declare global {
         intervalMinutes?: number
         keepCount?: number
       }) => Promise<SyncConfigDto>
+      setAiConfig: (patch: {
+        baseUrl?: string
+        apiKey?: string
+        model?: string
+        temperature?: number
+      }) => Promise<AiConfigDto>
       reportSettings: (s: {
         notificationsEnabled: boolean
         continueCapture: boolean

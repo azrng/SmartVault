@@ -23,6 +23,9 @@ import { useSettingsStore } from '@/stores/settingsStore'
 import { toast } from '@/stores/toastStore'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
+import { Sparkles, Square, Undo2 } from 'lucide-react'
+import { useAppConfig } from '@/lib/query/config'
+import { useBeautify } from '@/hooks/useBeautify'
 
 const DEFAULT_VALUES: CaptureItemInput = {
   content: '',
@@ -49,6 +52,7 @@ export function QuickCapture() {
     reset,
     watch,
     setValue,
+    getValues,
     formState: { errors, isSubmitting }
   } = useForm<CaptureItemInput>({
     resolver: zodResolver(captureItemSchema),
@@ -58,6 +62,15 @@ export function QuickCapture() {
   const kind = watch('kind')
   const dueAtVal = watch('dueAt') ?? ''
   const selectedTags = watch('tagIds') ?? []
+  const contentVal = watch('content') ?? ''
+  const { data: appConfig } = useAppConfig()
+  const aiConfigured = Boolean(
+    appConfig?.ai?.baseUrl && appConfig?.ai?.model && appConfig?.ai?.hasApiKey
+  )
+  const beautify = useBeautify({
+    applyText: (v) => setValue('content', v, { shouldDirty: true }),
+    readText: () => getValues('content') ?? ''
+  })
   const [reminderEnabled, setReminderEnabled] = useState(false)
   const [lead, setLead] = useState(0)
 
@@ -74,6 +87,14 @@ export function QuickCapture() {
       ? selectedTags.filter((t) => t !== id)
       : [...selectedTags, id]
     setValue('tagIds', next, { shouldDirty: true })
+  }
+
+  const handleBeautify = () => {
+    if (!aiConfigured) {
+      toast.error('请先到设置页配置 AI')
+      return
+    }
+    beautify.start()
   }
 
   const onSubmit = handleSubmit((values) => {
@@ -112,7 +133,15 @@ export function QuickCapture() {
   })
 
   return (
-    <Dialog open={open} onOpenChange={(o) => (o ? null : closeCapture())}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (o) return
+        // 流式期间关闭弹窗：中止请求并回退原文（需求「不替换内容」）
+        if (beautify.isStreaming) beautify.stop(true)
+        closeCapture()
+      }}
+    >
       <DialogContent
         title="快速记录"
         description="先写下念头，需要时再补待办选项。Ctrl+Enter 提交。"
@@ -122,7 +151,12 @@ export function QuickCapture() {
           {/* 1. 内容：主焦点 */}
           <div className="space-y-1.5">
             <Textarea
-              {...register('content')}
+              {...register('content', {
+                onChange: () => {
+                  // 流式期间用户手动编辑：保留用户输入并中止（需求「以最新手动输入为准」）
+                  if (beautify.isStreaming) beautify.stop(false)
+                }
+              })}
               autoFocus
               placeholder="记点什么…"
               onKeyDown={(e) => {
@@ -133,6 +167,35 @@ export function QuickCapture() {
               }}
               className="min-h-[120px] resize-none text-base leading-relaxed"
             />
+            <div className="flex flex-wrap items-center gap-2">
+              {beautify.isStreaming ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => beautify.stop(true)}>
+                  <Square className="h-3.5 w-3.5" />
+                  停止
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={!aiConfigured || contentVal.trim() === '' || isSubmitting}
+                  onClick={handleBeautify}
+                  title={aiConfigured ? 'AI 美化' : '请先到设置页配置 AI'}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  美化
+                </Button>
+              )}
+              {beautify.canUndo ? (
+                <Button type="button" variant="ghost" size="sm" onClick={beautify.undo}>
+                  <Undo2 className="h-3.5 w-3.5" />
+                  撤销美化
+                </Button>
+              ) : null}
+              {!aiConfigured ? (
+                <span className="text-xs text-muted-foreground">未配置 AI，可到设置页配置后使用</span>
+              ) : null}
+            </div>
             {errors.content ? (
               <p className="text-xs text-danger">{errors.content.message}</p>
             ) : null}

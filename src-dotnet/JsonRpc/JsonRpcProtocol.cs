@@ -6,14 +6,17 @@ namespace SmartVault.Sidecar.JsonRpc;
 /// <summary>
 /// stdin/stdout 的 JSON-RPC 主循环。
 /// 规则：stdout 仅承载协议消息；所有诊断日志输出到 stderr。
+/// 流式方法（ai.beautify 等）后台 detach 处理，避免长任务阻塞主循环导致读不到取消命令。
 /// </summary>
 public sealed class JsonRpcProtocol
 {
     private readonly Dispatcher _dispatcher;
+    private readonly JsonRpcWriter _writer;
 
-    public JsonRpcProtocol(Dispatcher dispatcher)
+    public JsonRpcProtocol(Dispatcher dispatcher, JsonRpcWriter writer)
     {
         _dispatcher = dispatcher;
+        _writer = writer;
     }
 
     /// <summary>
@@ -47,19 +50,43 @@ public sealed class JsonRpcProtocol
 
     private async Task HandleLineAsync(string line)
     {
-        object? id = null;
+        // 先解析一次，按是否流式决定是否 detach；非流式仍顺序 await，行为与旧版一致
+        JsonRpcRequest? request;
+        try
+        {
+            request = JsonSerializer.Deserialize<JsonRpcRequest>(line, JsonRpcOptions.Default);
+        }
+        catch (Exception)
+        {
+            await _writer.WriteResponseAsync(JsonRpcResponse.Fail(null, "parse_error", "无法解析请求")).ConfigureAwait(false);
+            return;
+        }
+        if (request == null)
+        {
+            await _writer.WriteResponseAsync(JsonRpcResponse.Fail(null, "parse_error", "空请求")).ConfigureAwait(false);
+            return;
+        }
+
+        if (_dispatcher.IsStreaming(request.Method))
+        {
+            // 流式方法：后台处理，自身写响应 / 通知，不阻塞主循环
+            _ = HandleRequestAsync(request).ContinueWith(
+                t => Console.Error.WriteLine($"[sidecar] 流式任务异常: {t.Exception}"),
+                TaskContinuationOptions.OnlyOnFaulted);
+        }
+        else
+        {
+            await HandleRequestAsync(request).ConfigureAwait(false);
+        }
+    }
+
+    private async Task HandleRequestAsync(JsonRpcRequest request)
+    {
+        object? id = request.Id;
         JsonRpcResponse response;
         try
         {
-            var request = JsonSerializer.Deserialize<JsonRpcRequest>(line, JsonRpcOptions.Default);
-            if (request == null)
-            {
-                await WriteAsync(JsonRpcResponse.Fail(null, "parse_error", "空请求"));
-                return;
-            }
-
-            id = request.Id;
-            var result = await _dispatcher.HandleAsync(request.Method, request.Params, CancellationToken.None);
+            var result = await _dispatcher.HandleAsync(request.Method, request.Params, CancellationToken.None).ConfigureAwait(false);
             response = JsonRpcResponse.Ok(id, result);
         }
         catch (DomainException ex)
@@ -73,13 +100,6 @@ public sealed class JsonRpcProtocol
             response = JsonRpcResponse.Fail(id, "internal", "内部错误");
         }
 
-        await WriteAsync(response);
-    }
-
-    private static async Task WriteAsync(JsonRpcResponse response)
-    {
-        var json = JsonSerializer.Serialize(response, JsonRpcOptions.Default);
-        await Console.Out.WriteLineAsync(json);
-        await Console.Out.FlushAsync();
+        await _writer.WriteResponseAsync(response).ConfigureAwait(false);
     }
 }

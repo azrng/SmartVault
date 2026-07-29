@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FolderOpen, Keyboard } from 'lucide-react'
+import { FolderOpen, Keyboard, Sparkles } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from '@/stores/toastStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useThemeStore } from '@/stores/themeStore'
+import { useInvalidateAppConfig } from '@/lib/query/config'
 import { BrandMark } from '@/components/brand/BrandMark'
 import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils/cn'
@@ -44,6 +46,12 @@ export function SettingsPage() {
   const [appConfig, setAppConfig] = useState<AppConfigDto | null>(null)
   const [shortcutDraft, setShortcutDraft] = useState('CommandOrControl+K')
   const [dataDirDraft, setDataDirDraft] = useState('')
+  const [aiBaseUrl, setAiBaseUrl] = useState('')
+  const [aiApiKey, setAiApiKey] = useState('')
+  const [aiModel, setAiModel] = useState('')
+  const [aiTemperature, setAiTemperature] = useState(0.3)
+  const [aiHasApiKey, setAiHasApiKey] = useState(false)
+  const invalidateAppConfig = useInvalidateAppConfig()
 
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
   const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled)
@@ -58,6 +66,10 @@ export function SettingsPage() {
       setAppConfig(c)
       setShortcutDraft(c.globalShortcut || 'CommandOrControl+K')
       setDataDirDraft(c.dataDir || c.resolvedDataDir || '')
+      setAiBaseUrl(c.ai?.baseUrl ?? '')
+      setAiModel(c.ai?.model ?? '')
+      setAiTemperature(c.ai?.temperature ?? 0.3)
+      setAiHasApiKey(c.ai?.hasApiKey ?? false)
     })
     return window.ipc.onUpdateStatus((status) => {
       setUpdateStatus(status)
@@ -93,6 +105,36 @@ export function SettingsPage() {
       await window.ipc.installUpdate()
     } catch (e: unknown) {
       toast.error('安装更新失败', e instanceof Error ? e.message : undefined)
+    }
+  }
+
+  const saveAi = async () => {
+    const patch: { baseUrl?: string; apiKey?: string; model?: string; temperature?: number } = {
+      baseUrl: aiBaseUrl.trim(),
+      model: aiModel.trim(),
+      temperature: aiTemperature
+    }
+    // 仅当用户输入了新 apiKey 时才提交；留空保留原密钥
+    if (aiApiKey !== '') patch.apiKey = aiApiKey
+    try {
+      const dto = await window.ipc.setAiConfig(patch)
+      setAiHasApiKey(dto.hasApiKey)
+      setAiApiKey('')
+      invalidateAppConfig()
+      toast.success('AI 配置已保存')
+    } catch (e: unknown) {
+      toast.error('保存失败', e instanceof Error ? e.message : undefined)
+    }
+  }
+
+  const clearAiKey = async () => {
+    try {
+      const dto = await window.ipc.setAiConfig({ apiKey: '' })
+      setAiHasApiKey(dto.hasApiKey)
+      invalidateAppConfig()
+      toast.success('API Key 已清除')
+    } catch (e: unknown) {
+      toast.error('清除失败', e instanceof Error ? e.message : undefined)
     }
   }
 
@@ -143,6 +185,78 @@ export function SettingsPage() {
         <p className="text-xs text-muted-foreground">
           应用启动及每 10 分钟检查今日与逾期待办；精确提醒点击可定位到对应事项。
         </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Sparkles className="h-4 w-4" /> AI 智能体
+        </h2>
+        <div className="space-y-3 rounded-md border border-border bg-card p-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">Base Url（OpenAI 兼容）</Label>
+            <Input
+              value={aiBaseUrl}
+              onChange={(e) => setAiBaseUrl(e.target.value)}
+              placeholder="https://api.openai.com/v1"
+              className="font-mono text-sm"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">
+              API Key{aiHasApiKey ? '（已设置）' : ''}
+            </Label>
+            <Input
+              type="password"
+              value={aiApiKey}
+              onChange={(e) => setAiApiKey(e.target.value)}
+              placeholder={aiHasApiKey ? '留空则保留原密钥' : 'sk-…'}
+              className="font-mono text-sm"
+            />
+            {aiHasApiKey ? (
+              <button
+                type="button"
+                className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                onClick={() => void clearAiKey()}
+              >
+                清除已保存的 API Key
+              </button>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">模型</Label>
+              <Input
+                value={aiModel}
+                onChange={(e) => setAiModel(e.target.value)}
+                placeholder="gpt-4o-mini"
+                className="font-mono text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">温度（低 = 更稳定）</Label>
+              <Select value={String(aiTemperature)} onValueChange={(v) => setAiTemperature(Number(v))}>
+                <SelectTrigger className="w-full bg-card">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[0, 0.2, 0.3, 0.5, 0.7, 1].map((t) => (
+                    <SelectItem key={t} value={String(t)}>
+                      {t}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => void saveAi()}>
+              保存
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            在「快速记录」弹窗点 ✨ 美化，把碎片念头润色为清晰事项描述（流式）。API Key 加密存储，不出本机。
+          </p>
+        </div>
       </section>
 
       <section className="space-y-2">

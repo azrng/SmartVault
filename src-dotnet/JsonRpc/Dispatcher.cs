@@ -12,14 +12,22 @@ public sealed class Dispatcher
     private readonly CategoryHandler _categories;
     private readonly DataHandler _data;
     private readonly SyncHandler _sync;
+    private readonly AiHandler _ai;
 
-    public Dispatcher(ItemHandler items, TagHandler tags, CategoryHandler categories, DataHandler data, SyncHandler sync)
+    public Dispatcher(
+        ItemHandler items,
+        TagHandler tags,
+        CategoryHandler categories,
+        DataHandler data,
+        SyncHandler sync,
+        AiHandler ai)
     {
         _items = items;
         _tags = tags;
         _categories = categories;
         _data = data;
         _sync = sync;
+        _ai = ai;
     }
 
     /// <summary>
@@ -50,6 +58,13 @@ public sealed class Dispatcher
         {
             return _sync.HandleAsync(method, p, ct);
         }
+        if (method.StartsWith("ai."))
+        {
+            return _ai.HandleAsync(method, p, ct);
+        }
         throw new DomainException("method_not_found", $"未知方法: {method}");
     }
+
+    /// <summary>是否为流式方法（需在主循环中 detach 处理，避免阻塞读不到取消命令）。</summary>
+    public bool IsStreaming(string method) => method == "ai.beautify";
 }

@@ -7,5 +7,6 @@ export const queryKeys = {
   tags: () => ['tags'] as const,
   categories: () => ['categories'] as const,
   categoryDetail: (id: string) => ['category', id, 'detail'] as const,
-  stats: () => ['stats', 'summary'] as const
+  stats: () => ['stats', 'summary'] as const,
+  appConfig: () => ['app-config'] as const
 }

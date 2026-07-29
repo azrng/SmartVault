@@ -22,6 +22,7 @@ class SidecarClient {
   private proc: ChildProcess | null = null
   private nextId = 1
   private pending = new Map<number, Pending>()
+  private notifications = new Map<string, Set<(params: unknown) => void>>()
 
   start(env?: Record<string, string>): void {
     if (this.proc) return
@@ -68,6 +69,23 @@ class SidecarClient {
     })
   }
 
+  /** 订阅 sidecar 主动推送的通知（如流式 chunk）；返回取消订阅函数。 */
+  onNotification(method: string, cb: (params: unknown) => void): () => void {
+    let set = this.notifications.get(method)
+    if (!set) {
+      set = new Set()
+      this.notifications.set(method, set)
+    }
+    set.add(cb)
+    return () => {
+      const s = this.notifications.get(method)
+      if (s) {
+        s.delete(cb)
+        if (s.size === 0) this.notifications.delete(method)
+      }
+    }
+  }
+
   stop(): void {
     this.rejectAll({ code: 'sidecar_stop', message: '后端已停止' })
     const proc = this.proc
@@ -80,11 +98,26 @@ class SidecarClient {
 
   private onLine(line: string): void {
     if (!line.trim()) return
-    let message: { id?: number | string; result?: unknown; error?: { code: string; message: string } }
+    let message: {
+      id?: number | string
+      method?: string
+      params?: unknown
+      result?: unknown
+      error?: { code: string; message: string }
+    }
     try {
       message = JSON.parse(line)
     } catch {
       console.error(`[sidecar] 无法解析的响应行: ${line}`)
+      return
+    }
+
+    // 服务端→客户端通知（有 method、无 id）：流式 chunk 等单向推送，路由到订阅者
+    if (message.method && message.id === undefined) {
+      const listeners = this.notifications.get(message.method)
+      if (listeners) {
+        for (const cb of listeners) cb(message.params)
+      }
       return
     }
 
