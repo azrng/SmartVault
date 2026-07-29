@@ -74,11 +74,14 @@ export function deriveLeadMinutes(dueAt: string | null | undefined, remindAt: st
   return Math.round(diff / 60_000)
 }
 
-/** 按天分组，保留入参顺序 */
-export function groupByDay<T extends { createdAt: string }>(items: T[]): Array<{ label: string; items: T[] }> {
+/** 按自定义日期键分组，保留入参顺序 */
+export function groupByDayOf<T>(
+  items: T[],
+  dateOf: (item: T) => string
+): Array<{ label: string; items: T[] }> {
   const groups: Array<{ label: string; items: T[] }> = []
   for (const item of items) {
-    const label = dayLabel(item.createdAt)
+    const label = dayLabel(dateOf(item))
     const last = groups[groups.length - 1]
     if (last && last.label === label) {
       last.items.push(item)
@@ -87,4 +90,9 @@ export function groupByDay<T extends { createdAt: string }>(items: T[]): Array<{
     }
   }
   return groups
+}
+
+/** 按天分组（基于 createdAt），保留入参顺序 */
+export function groupByDay<T extends { createdAt: string }>(items: T[]): Array<{ label: string; items: T[] }> {
+  return groupByDayOf(items, (i) => i.createdAt)
 }

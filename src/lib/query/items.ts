@@ -117,6 +117,14 @@ export function useArchiveItem() {
   })
 }
 
+export function useDeleteItem() {
+  const invalidate = useInvalidateItems()
+  return useMutation({
+    mutationFn: ({ id }: { id: string }) => ipc.item.delete(id),
+    onSuccess: invalidate
+  })
+}
+
 export function useSetPinned() {
   const invalidate = useInvalidateItems()
   return useMutation({

@@ -8,7 +8,7 @@ import { Empty } from '@/components/ui/empty'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ItemCard } from '@/components/business/ItemCard'
 import { useInfiniteItems } from '@/lib/query/items'
-import { formatDateTime } from '@/lib/utils/date'
+import { formatDateTime, groupByDayOf } from '@/lib/utils/date'
 import type { Item } from '@/types'
 
 type Mode = 'created' | 'due' | 'done'
@@ -51,6 +51,9 @@ export function TimelinePage() {
     return rows
   }, [items, mode])
 
+  // 按事件日期分组（今天 / 昨天 / YYYY-MM-DD），events 已倒序故同日相邻
+  const groups = useMemo(() => groupByDayOf(events, (e) => e.at), [events])
+
   return (
     <PageContainer className="mx-auto max-w-3xl">
       <PageHeader
@@ -79,18 +82,25 @@ export function TimelinePage() {
           description="还没有符合当前视角的事件。"
         />
       ) : (
-        <div className="space-y-4">
-          <ol className="relative space-y-4 border-l border-border pl-4">
-            {events.map((ev) => (
-              <li key={`${ev.item.id}-${ev.label}-${ev.at}`} className="relative">
-                <span className="absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-primary bg-background" />
-                <div className="mb-1 text-xs text-muted-foreground">
-                  {ev.label} · {formatDateTime(ev.at)}
-                </div>
-                <ItemCard item={ev.item} />
-              </li>
-            ))}
-          </ol>
+        <div className="space-y-6">
+          {groups.map((group) => (
+            <section key={group.label} className="space-y-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {group.label}
+              </h2>
+              <ol className="relative space-y-4 border-l border-border pl-4">
+                {group.items.map((ev) => (
+                  <li key={`${ev.item.id}-${ev.label}-${ev.at}`} className="relative">
+                    <span className="absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-primary bg-background" />
+                    <div className="mb-1 text-xs text-muted-foreground">
+                      {ev.label} · {formatDateTime(ev.at)}
+                    </div>
+                    <ItemCard item={ev.item} />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
           {hasNextPage ? (
             <div className="flex flex-col items-center gap-1">
               <Button

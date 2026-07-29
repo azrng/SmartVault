@@ -50,6 +50,18 @@ export function TodayPage() {
     done: 'open',
     archived: false
   })
+  // 今天创建的全部事项（note + todo），用于「今天创建」分区
+  const now = new Date()
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`
+  const { items: createdToday = [], isLoading: isLoadingCreated } = useItems({
+    kind: 'all',
+    done: 'all',
+    archived: false,
+    createdFrom: todayStr,
+    createdTo: todayStr
+  })
   const openCapture = useUiStore((s) => s.openCapture)
 
   const overdue = items.filter((i) => isOverdue(i.dueAt))
@@ -59,7 +71,7 @@ export function TodayPage() {
     <PageContainer className="mx-auto max-w-3xl">
       <PageHeader
         title="今日"
-        description="今天到期与已逾期的待办，优先清掉它们。"
+        description="今天到期、已逾期的待办，以及今天创建的事项。"
         actions={
           <Button onClick={openCapture}>
             <Plus className="h-4 w-4" /> 快速记录
@@ -67,27 +79,28 @@ export function TodayPage() {
         }
       />
 
-      {isLoading ? (
+      {isLoading || isLoadingCreated ? (
         <div className="space-y-2">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-16 w-full" />
           ))}
         </div>
-      ) : overdue.length === 0 && today.length === 0 ? (
+      ) : overdue.length === 0 && today.length === 0 && createdToday.length === 0 ? (
         <Empty
           icon={<CheckCircle2 className="h-6 w-6" />}
           title="今天没有待办"
-          description="没有今天到期或逾期的待办。给待办设置截止时间后，会出现在这里。"
+          description="没有今天到期或逾期的待办，今天也没有新建事项。"
         />
       ) : (
         <div className="space-y-6">
           <Section title="逾期" count={overdue.length} tone="danger" items={overdue} />
           <Section title="今天到期" count={today.length} tone="primary" items={today} />
+          <Section title="今天创建" count={createdToday.length} tone="primary" items={createdToday} />
         </div>
       )}
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <CalendarClock className="h-3.5 w-3.5" />
-        仅统计未完成、未归档的待办。
+        逾期与今天到期仅统计未完成、未归档的待办；今天创建含记录与待办。
       </div>
     </PageContainer>
   )
