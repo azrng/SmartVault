@@ -11,7 +11,8 @@ import {
   CalendarDays,
   BarChart3,
   GitCommitHorizontal,
-  Database
+  Database,
+  Sparkles
 } from 'lucide-react'
 import { useCategories } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
@@ -22,6 +23,7 @@ import { cn } from '@/lib/utils/cn'
 
 const NAV = [
   { to: '/today', label: '今日', icon: Sun, end: false },
+  { to: '/agent', label: 'Agent', icon: Sparkles, end: false },
   { to: '/inbox', label: '收件箱', icon: Inbox, end: false },
   { to: '/matrix', label: '四象限', icon: LayoutGrid, end: false },
   { to: '/calendar', label: '日历', icon: CalendarDays, end: false },

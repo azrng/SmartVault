@@ -23,6 +23,38 @@ contextBridge.exposeInMainWorld('ipc', {
     ipcRenderer.on('ai:beautify:chunk', handler)
     return () => ipcRenderer.removeListener('ai:beautify:chunk', handler)
   },
+  agent: (requestId: string, sessionId: string, message: string) =>
+    ipcRenderer.invoke('ai:agent', { requestId, sessionId, message }),
+  agentCancel: (requestId: string) => ipcRenderer.invoke('ai:agent:cancel', { requestId }),
+  agentReset: (sessionId: string) => ipcRenderer.invoke('ai:agent:reset', { sessionId }),
+  onAgentEvent: (
+    cb: (e: {
+      requestId: string
+      type: 'chunk' | 'tool'
+      delta?: string
+      phase?: 'call' | 'result'
+      name?: string
+      callId?: string
+      args?: unknown
+      result?: unknown
+    }) => void
+  ) => {
+    const handler = (
+      _e: Electron.IpcRendererEvent,
+      ev: {
+        requestId: string
+        type: 'chunk' | 'tool'
+        delta?: string
+        phase?: 'call' | 'result'
+        name?: string
+        callId?: string
+        args?: unknown
+        result?: unknown
+      }
+    ) => cb(ev)
+    ipcRenderer.on('ai:agent:event', handler)
+    return () => ipcRenderer.removeListener('ai:agent:event', handler)
+  },
   getAppVersion: () => ipcRenderer.invoke('app:getVersion') as Promise<string>,
   getAppConfig: () => ipcRenderer.invoke('app:getConfig'),
   setAppConfig: (patch: { globalShortcut?: string; dataDir?: string }) =>

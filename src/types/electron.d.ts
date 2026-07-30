@@ -58,6 +58,24 @@ export interface BeautifyResult {
   cancelled: boolean
 }
 
+/** 智匣 Agent 一轮对话结果 */
+export interface AgentResult {
+  text: string
+  sessionId: string
+}
+
+/** 智匣 Agent 流式事件（文本增量或工具调用/结果） */
+export interface AgentEvent {
+  requestId: string
+  type: 'chunk' | 'tool'
+  delta?: string
+  phase?: 'call' | 'result'
+  name?: string
+  callId?: string
+  args?: unknown
+  result?: unknown
+}
+
 declare global {
   interface Window {
     ipc: {
@@ -68,6 +86,10 @@ declare global {
       beautify: (requestId: string, content: string) => Promise<BeautifyResult>
       beautifyCancel: (requestId: string) => Promise<void>
       onBeautifyChunk: (cb: (e: { requestId: string; delta: string }) => void) => () => void
+      agent: (requestId: string, sessionId: string, message: string) => Promise<AgentResult>
+      agentCancel: (requestId: string) => Promise<void>
+      agentReset: (sessionId: string) => Promise<void>
+      onAgentEvent: (cb: (e: AgentEvent) => void) => () => void
       getAppVersion: () => Promise<string>
       getAppConfig: () => Promise<AppConfigDto>
       setAppConfig: (patch: {

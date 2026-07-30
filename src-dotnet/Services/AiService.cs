@@ -32,7 +32,7 @@ public sealed class AiService
     /// <returns>润色后的最终文本（取消时为已累积部分）。</returns>
     public async Task<string> BeautifyAsync(BeautifyRequest req, Func<string, Task> onDelta, CancellationToken ct)
     {
-        var agent = _client.CreateAgent(req, SystemPrompt);
+        var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, req.Temperature, SystemPrompt, "SmartVaultBeautifier");
         var full = new StringBuilder();
         try
         {

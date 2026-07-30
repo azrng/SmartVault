@@ -14,6 +14,7 @@ import { CalendarPage } from '@/features/calendar/CalendarPage'
 import { StatsPage } from '@/features/stats/StatsPage'
 import { TimelinePage } from '@/features/timeline/TimelinePage'
 import { DataPage } from '@/features/data/DataPage'
+import { AgentPage } from '@/features/agent/AgentPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 
 /** 上报渲染层偏好到主进程，供云备份写入 settings.json（globalShortcut 主进程自取）。 */
@@ -33,6 +34,7 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/today" element={<TodayPage />} />
+          <Route path="/agent" element={<AgentPage />} />
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/matrix" element={<MatrixPage />} />
           <Route path="/calendar" element={<CalendarPage />} />

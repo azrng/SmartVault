@@ -3,7 +3,6 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using OpenAI;
 using OpenAI.Chat;
-using SmartVault.Sidecar.Models.Ai;
 
 namespace SmartVault.Sidecar.Integrations;
 
@@ -14,29 +13,46 @@ namespace SmartVault.Sidecar.Integrations;
 public sealed class OpenAiClient
 {
     /// <summary>
-    /// 构建一个用于内容美化的 AIAgent：指定 OpenAI 兼容基地址、模型、系统指令与温度。
+    /// 构建一个 AIAgent：指定 OpenAI 兼容基地址、模型、系统指令、温度与可选 function tools。
+    /// 传入 tools 时由框架默认自动调用（FunctionInvokingChatClient）。
     /// </summary>
-    /// <param name="req">美化请求（含主进程注入的凭据）。</param>
-    /// <param name="systemPrompt">约束提示词。</param>
+    /// <param name="baseUrl">OpenAI 兼容基地址（空则用官方默认）。</param>
+    /// <param name="apiKey">API Key。</param>
+    /// <param name="model">模型名。</param>
+    /// <param name="temperature">采样温度。</param>
+    /// <param name="systemPrompt">系统指令。</param>
+    /// <param name="name">Agent 名称。</param>
+    /// <param name="tools">可选 function tools。</param>
     /// <returns>可流式调用的 AIAgent。</returns>
-    public AIAgent CreateAgent(BeautifyRequest req, string systemPrompt)
+    public AIAgent CreateAgent(
+        string baseUrl,
+        string apiKey,
+        string model,
+        double temperature,
+        string systemPrompt,
+        string name,
+        IList<AITool>? tools = null)
     {
         // 自定义基地址（OpenAI / Ollama 等兼容服务）；为空时回退官方默认
         var options = new OpenAIClientOptions();
-        if (!string.IsNullOrWhiteSpace(req.BaseUrl))
+        if (!string.IsNullOrWhiteSpace(baseUrl))
         {
-            options.Endpoint = new Uri(req.BaseUrl.TrimEnd('/'));
+            options.Endpoint = new Uri(baseUrl.TrimEnd('/'));
         }
 
-        var client = new OpenAIClient(new ApiKeyCredential(req.ApiKey), options);
+        var client = new OpenAIClient(new ApiKeyCredential(apiKey), options);
         var chatOptions = new ChatOptions
         {
             Instructions = systemPrompt,
-            Temperature = (float)req.Temperature
+            Temperature = (float)temperature
         };
+        if (tools is { Count: > 0 })
+        {
+            chatOptions.Tools = tools;
+        }
 
         return client
-            .GetChatClient(req.Model)
-            .AsAIAgent(new ChatClientAgentOptions { Name = "SmartVaultBeautifier", ChatOptions = chatOptions });
+            .GetChatClient(model)
+            .AsAIAgent(new ChatClientAgentOptions { Name = name, ChatOptions = chatOptions });
     }
 }

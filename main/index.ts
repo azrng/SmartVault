@@ -14,7 +14,7 @@ import {
   saveAppConfig,
   setReportedSettings
 } from './config'
-import { cancelBeautify, startBeautify } from './ai'
+import { cancelAgent, cancelBeautify, resetAgent, startAgent, startBeautify } from './ai'
 import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
 import { startSyncScheduler, stopSyncScheduler } from './sync'
@@ -380,6 +380,26 @@ ipcMain.handle('ai:beautify', async (_event, payload: { requestId: string; conte
 
 ipcMain.handle('ai:beautify:cancel', (_event, payload: { requestId: string }) => {
   return cancelBeautify(payload.requestId)
+})
+
+// 智匣 Agent 对话：渲染层入口，主进程注入凭据并转发 sidecar；chunk/tool 事件经 ai:agent:event 推送
+ipcMain.handle('ai:agent', async (_event, payload: { requestId: string; sessionId: string; message: string }) => {
+  if (!mainWindow) throw new Error('窗口未就绪')
+  try {
+    return await startAgent(mainWindow, payload.requestId, payload.sessionId, payload.message)
+  } catch (e) {
+    const err = new Error((e as { message?: string })?.message || '对话失败') as Error & { code?: string }
+    err.code = (e as { code?: string })?.code
+    throw err
+  }
+})
+
+ipcMain.handle('ai:agent:cancel', (_event, payload: { requestId: string }) => {
+  return cancelAgent(payload.requestId)
+})
+
+ipcMain.handle('ai:agent:reset', (_event, payload: { sessionId: string }) => {
+  return resetAgent(payload.sessionId)
 })
 
 // AI 配置：apiKey 明文在此加密为 safeStorage 密文后落盘；返回脱敏配置

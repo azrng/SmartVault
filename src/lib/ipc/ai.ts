@@ -1,4 +1,4 @@
-import type { BeautifyResult } from '@/types/electron'
+import type { AgentResult, BeautifyResult } from '@/types/electron'
 import { createId } from '@/lib/utils/id'
 import type { IpcError } from './index'
 
@@ -47,4 +47,58 @@ export function beautifyStream(content: string): BeautifyStream {
   }
 
   return { requestId, onChunk: (cb) => chunkCbs.add(cb), done, cancel }
+}
+
+const AGENT_ERROR_PREFIX = `Error invoking remote method 'ai:agent': `
+
+export interface AgentStreamEvent {
+  type: 'chunk' | 'tool'
+  delta?: string
+  phase?: 'call' | 'result'
+  name?: string
+  callId?: string
+  args?: unknown
+  result?: unknown
+}
+
+export interface AgentStream {
+  requestId: string
+  onEvent: (cb: (e: AgentStreamEvent) => void) => void
+  done: Promise<AgentResult>
+  cancel: () => void
+}
+
+/**
+ * 启动一轮智匣对话：渲染层生成 requestId，订阅 ai:agent:event 并按 requestId 过滤，
+ * 调用主进程 ai:agent（注入凭据转发 sidecar）。错误归一化为 { code, message }。
+ */
+export function agentStream(sessionId: string, message: string): AgentStream {
+  const requestId = createId('agent')
+  const cbs = new Set<(e: AgentStreamEvent) => void>()
+
+  const off = window.ipc.onAgentEvent((e) => {
+    if (e.requestId !== requestId) return
+    const { type, delta, phase, name, callId, args, result } = e
+    for (const cb of cbs) cb({ type, delta, phase, name, callId, args, result })
+  })
+
+  const done = window.ipc
+    .agent(requestId, sessionId, message)
+    .then((result) => {
+      off()
+      return result
+    })
+    .catch((e: unknown) => {
+      off()
+      const raw = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+      const message = raw.startsWith(AGENT_ERROR_PREFIX) ? raw.slice(AGENT_ERROR_PREFIX.length) : raw
+      const err: IpcError = { code: 'ipc_error', message: message || '对话失败' }
+      throw err
+    })
+
+  const cancel = () => {
+    void window.ipc.agentCancel(requestId)
+  }
+
+  return { requestId, onEvent: (cb) => cbs.add(cb), done, cancel }
 }

@@ -18,19 +18,25 @@ var dapper = new DapperRepository(Database.Connection);
 var itemRepo = new ItemRepository(dapper);
 var tagRepo = new TagRepository(dapper);
 var categoryRepo = new CategoryRepository(dapper);
+var itemService = new ItemService(itemRepo);
+var tagService = new TagService(tagRepo);
+var categoryService = new CategoryService(categoryRepo, itemRepo, tagRepo);
 var dataService = new DataService(itemRepo, tagRepo, categoryRepo);
 var webDavClient = new WebDavClient();
 var syncService = new SyncService(dataService, webDavClient);
 var writer = new JsonRpcWriter();
-var aiService = new AiService(new OpenAiClient());
+var openAiClient = new OpenAiClient();
+var aiService = new AiService(openAiClient);
+var agentTools = new AgentTools(itemService, tagService, categoryService);
+var aiAgentService = new AiAgentService(openAiClient, agentTools);
 
 var dispatcher = new Dispatcher(
-    new ItemHandler(new ItemService(itemRepo)),
-    new TagHandler(new TagService(tagRepo)),
-    new CategoryHandler(new CategoryService(categoryRepo, itemRepo, tagRepo)),
+    new ItemHandler(itemService),
+    new TagHandler(tagService),
+    new CategoryHandler(categoryService),
     new DataHandler(dataService),
     new SyncHandler(syncService),
-    new AiHandler(aiService, writer));
+    new AiHandler(aiService, aiAgentService, writer));
 
 var protocol = new JsonRpcProtocol(dispatcher, writer);
 
