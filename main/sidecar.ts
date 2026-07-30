@@ -49,6 +49,10 @@ class SidecarClient {
     const reader = createInterface({ input: this.proc.stdout! })
     reader.on('line', (line) => this.onLine(line))
 
+    // sidecar 的诊断日志走 stderr，转发到主进程控制台（stdout 仅承载协议，不能混）
+    const errReader = createInterface({ input: this.proc.stderr! })
+    errReader.on('line', (line) => console.error(`[sidecar] ${line}`))
+
     console.log(`[sidecar] 已启动: ${exe}`)
   }
 
