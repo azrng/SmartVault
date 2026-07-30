@@ -27,7 +27,11 @@ public sealed class AiAgentService
     /// <summary>requestId+approvalId → 等待用户裁决的审批。</summary>
     private readonly ConcurrentDictionary<(string RequestId, string ApprovalId), TaskCompletionSource<bool>> _approvals = new();
 
-    private sealed record Entry(AIAgent Agent, AgentSession Session);
+    private sealed record Entry(AIAgent Agent, AgentSession Session)
+    {
+        /// <summary>会话内消息序号（每轮 +1），用于构造 componentId。</summary>
+        public int Seq;
+    }
 
     public AiAgentService(OpenAiClient client, AgentTools tools)
     {
@@ -36,7 +40,8 @@ public sealed class AiAgentService
     }
 
     /// <summary>
-    /// 运行一轮对话：复用或创建会话，流式返回文本增量与工具调用事件；写工具经 MAF 审批，用户裁决后续跑。
+    /// 运行一轮对话：复用或创建会话，按组件规范流式分发事件；写工具经 MAF 审批，用户裁决后续跑。
+    /// 失败/取消发 error 事件并抛出 DomainException（由 handler 转最终响应；error 通知已先行送达）。
     /// </summary>
     public async Task<AgentResultDto> RunAsync(
         AgentRequest req,
@@ -45,10 +50,18 @@ public sealed class AiAgentService
         CancellationToken ct)
     {
         var entry = await GetOrCreateAsync(req).ConfigureAwait(false);
-        var full = new StringBuilder();
+        var textBuilder = new StringBuilder();
+        var reasoningBuilder = new StringBuilder();
 
-        // 请求用户审批：发通知给前端，等待 ai.agent.approve 裁决（或取消）
-        async Task<bool> RequestApprovalAsync(string tool, string summary)
+        // 本轮助手消息的组件序号：会话内每轮自增（user seq 1→assistant seq 2 的近似）
+        var seq = Interlocked.Increment(ref entry.Seq);
+        var textId = $"{req.SessionId}:{seq}:text";
+        var reasoningId = $"{req.SessionId}:{seq}:reasoning";
+
+        Task Emit(AgentEvent e) => onEvent(e);
+
+        // 请求用户审批：发 tool_call 后发 approval 通知，等待裁决（或取消）
+        async Task<bool> RequestApprovalAsync(string tool, string summary, string? callId)
         {
             var approvalId = Guid.NewGuid().ToString("N");
             var key = (req.RequestId, approvalId);
@@ -70,6 +83,9 @@ public sealed class AiAgentService
             }
         }
 
+        await Emit(new AgentEvent { Event = "session_created", SessionId = req.SessionId }).ConfigureAwait(false);
+        await Emit(new AgentEvent { Event = "thinking_started", SessionId = req.SessionId }).ConfigureAwait(false);
+
         try
         {
             List<ChatMessage>? pending = null; // null => 首轮用字符串消息
@@ -86,15 +102,20 @@ public sealed class AiAgentService
                     {
                         switch (c)
                         {
+                            case TextReasoningContent rc when !string.IsNullOrEmpty(rc.Text):
+                                reasoningBuilder.Append(rc.Text);
+                                await Emit(new AgentEvent { Event = "reasoning_delta", SessionId = req.SessionId, ComponentId = reasoningId, ComponentType = "reasoning", Content = rc.Text }).ConfigureAwait(false);
+                                break;
                             case TextContent t when !string.IsNullOrEmpty(t.Text):
-                                full.Append(t.Text);
-                                await onEvent(new AgentEvent { Type = "chunk", Delta = t.Text }).ConfigureAwait(false);
+                                var piece = textBuilder.Length == 0 ? t.Text.TrimStart() : t.Text;
+                                textBuilder.Append(piece);
+                                await Emit(new AgentEvent { Event = "message_delta", SessionId = req.SessionId, ComponentId = textId, ComponentType = "text", Content = piece }).ConfigureAwait(false);
                                 break;
                             case FunctionCallContent fc:
-                                await onEvent(new AgentEvent { Type = "tool", Phase = "call", Name = fc.Name, CallId = fc.CallId, Args = fc.Arguments }).ConfigureAwait(false);
+                                await Emit(new AgentEvent { Event = "tool_call", SessionId = req.SessionId, CallId = fc.CallId, Name = fc.Name, Args = fc.Arguments }).ConfigureAwait(false);
                                 break;
                             case FunctionResultContent fr:
-                                await onEvent(new AgentEvent { Type = "tool", Phase = "result", CallId = fr.CallId, Result = fr.Result }).ConfigureAwait(false);
+                                await Emit(new AgentEvent { Event = "tool_result", SessionId = req.SessionId, CallId = fr.CallId, Result = fr.Result }).ConfigureAwait(false);
                                 break;
                             case ToolApprovalRequestContent ar:
                                 approvals.Add(ar);
@@ -114,33 +135,45 @@ public sealed class AiAgentService
                 {
                     var fc = ar.ToolCall as FunctionCallContent;
                     var tool = fc?.Name ?? "工具";
-                    var approved = await RequestApprovalAsync(tool, BuildApprovalSummary(tool, fc?.Arguments)).ConfigureAwait(false);
+                    var approved = await RequestApprovalAsync(tool, BuildApprovalSummary(tool, fc?.Arguments), fc?.CallId).ConfigureAwait(false);
                     pending.Add(new ChatMessage(ChatRole.User, [ar.CreateResponse(approved)]));
                 }
             }
         }
         catch (OperationCanceledException)
         {
-            return new AgentResultDto { Text = full.ToString().Trim(), SessionId = req.SessionId };
+            await Emit(new AgentEvent { Event = "error", Code = "cancelled", Message = "用户取消或连接中断" }).ConfigureAwait(false);
+            throw new DomainException("cancelled", "用户取消或连接中断");
         }
         catch (ClientResultException ex) when (ex.Status == 401 || ex.Status == 403)
         {
+            await Emit(new AgentEvent { Event = "error", Code = "model_error", Message = "API Key 无效或无权限" }).ConfigureAwait(false);
             throw new DomainException("ai_auth", "API Key 无效或无权限");
         }
         catch (ClientResultException ex)
         {
+            await Emit(new AgentEvent { Event = "error", Code = "model_error", Message = $"模型返回 {ex.Status}" }).ConfigureAwait(false);
             throw new DomainException("ai_remote", $"模型返回 {ex.Status}");
         }
         catch (HttpRequestException ex)
         {
+            await Emit(new AgentEvent { Event = "error", Code = "model_error", Message = $"连接失败，请检查网络或 BaseUrl：{ex.Message}" }).ConfigureAwait(false);
             throw new DomainException("ai_network", $"连接失败，请检查网络或 BaseUrl：{ex.Message}");
         }
         catch (Exception ex)
         {
+            await Emit(new AgentEvent { Event = "error", Code = "model_error", Message = "模型调用失败" }).ConfigureAwait(false);
             throw new DomainException("ai_remote", $"调用模型失败：{ex.Message}");
         }
 
-        return new AgentResultDto { Text = full.ToString().Trim(), SessionId = req.SessionId };
+        var fullText = textBuilder.ToString().Trim();
+        var components = new List<AgentComponent>
+        {
+            new() { ComponentId = textId, ComponentType = "text", Content = fullText }
+        };
+        await Emit(new AgentEvent { Event = "completed", SessionId = req.SessionId, Content = fullText, Components = components }).ConfigureAwait(false);
+
+        return new AgentResultDto { Text = fullText, SessionId = req.SessionId };
     }
 
     /// <summary>用户对某次审批做出裁决，唤醒挂起的审批等待。</summary>
@@ -260,29 +293,4 @@ public sealed class AiAgentService
         "标签与分类一律用名称（不使用 id），工具会自动匹配或创建；" +
         "象限用 q1 重要紧急 / q2 重要不紧急 / q3 紧急不重要 / q4 不重要不紧急；" +
         "用简洁中文回复，不要编造不存在的事项或数据。";
-}
-
-/// <summary>Agent 流式事件（文本增量或工具调用/结果），用于 handler → 通知转发。</summary>
-public sealed class AgentEvent
-{
-    /// <summary>chunk | tool</summary>
-    public string Type { get; set; } = string.Empty;
-
-    /// <summary>type=chunk 时的文本增量</summary>
-    public string? Delta { get; set; }
-
-    /// <summary>type=tool 时的阶段：call | result</summary>
-    public string? Phase { get; set; }
-
-    /// <summary>type=tool&phase=call 时的工具名</summary>
-    public string? Name { get; set; }
-
-    /// <summary>type=tool 时的调用 id</summary>
-    public string? CallId { get; set; }
-
-    /// <summary>type=tool&phase=call 时的参数</summary>
-    public object? Args { get; set; }
-
-    /// <summary>type=tool&phase=result 时的结果</summary>
-    public object? Result { get; set; }
 }

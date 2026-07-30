@@ -114,13 +114,18 @@ public sealed class AiHandler
             _writer.WriteNotificationAsync("ai.agent.event", new
             {
                 requestId = req.RequestId,
-                type = e.Type,
-                delta = e.Delta,
-                phase = e.Phase,
-                name = e.Name,
+                @event = e.Event,
+                sessionId = e.SessionId,
+                componentId = e.ComponentId,
+                componentType = e.ComponentType,
+                content = e.Content,
+                components = e.Components,
                 callId = e.CallId,
+                name = e.Name,
                 args = e.Args,
-                result = e.Result
+                result = e.Result,
+                code = e.Code,
+                message = e.Message
             });
 
         // 写工具请求审批：通知前端弹窗，等待用户裁决（ai.agent.approve）

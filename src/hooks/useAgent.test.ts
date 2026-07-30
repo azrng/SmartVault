@@ -72,18 +72,18 @@ describe('useAgent', () => {
     const requestId = currentIpc().agent.mock.calls[0][0] as string
 
     await act(async () => {
-      eventCb?.({ requestId, type: 'tool', phase: 'call', name: 'CreateItem', callId: 'c1' })
+      eventCb?.({ requestId, event: 'tool_call', name: 'CreateItem', callId: 'c1' })
     })
     expect(result.current.messages[1].tools?.[0].name).toBe('CreateItem')
 
     await act(async () => {
-      eventCb?.({ requestId, type: 'chunk', delta: '已' })
-      eventCb?.({ requestId, type: 'chunk', delta: '创建' })
+      eventCb?.({ requestId, event: 'message_delta', content: '已' })
+      eventCb?.({ requestId, event: 'message_delta', content: '创建' })
     })
     expect(result.current.messages[1].text).toBe('已创建')
 
     await act(async () => {
-      eventCb?.({ requestId, type: 'tool', phase: 'result', callId: 'c1', result: 'ok' })
+      eventCb?.({ requestId, event: 'tool_result', callId: 'c1', result: 'ok' })
     })
     expect(result.current.messages[1].tools?.[0].done).toBe(true)
 

@@ -30,26 +30,52 @@ contextBridge.exposeInMainWorld('ipc', {
   onAgentEvent: (
     cb: (e: {
       requestId: string
-      type: 'chunk' | 'tool'
-      delta?: string
-      phase?: 'call' | 'result'
-      name?: string
+      event:
+        | 'session_created'
+        | 'thinking_started'
+        | 'reasoning_delta'
+        | 'message_delta'
+        | 'tool_call'
+        | 'tool_result'
+        | 'completed'
+        | 'error'
+      sessionId?: string
+      componentId?: string
+      componentType?: string
+      content?: string
+      components?: { componentId: string; componentType: string; content: string }[]
       callId?: string
+      name?: string
       args?: unknown
       result?: unknown
+      code?: string
+      message?: string
     }) => void
   ) => {
     const handler = (
       _e: Electron.IpcRendererEvent,
       ev: {
         requestId: string
-        type: 'chunk' | 'tool'
-        delta?: string
-        phase?: 'call' | 'result'
-        name?: string
+        event:
+          | 'session_created'
+          | 'thinking_started'
+          | 'reasoning_delta'
+          | 'message_delta'
+          | 'tool_call'
+          | 'tool_result'
+          | 'completed'
+          | 'error'
+        sessionId?: string
+        componentId?: string
+        componentType?: string
+        content?: string
+        components?: { componentId: string; componentType: string; content: string }[]
         callId?: string
+        name?: string
         args?: unknown
         result?: unknown
+        code?: string
+        message?: string
       }
     ) => cb(ev)
     ipcRenderer.on('ai:agent:event', handler)

@@ -64,16 +64,29 @@ export interface AgentResult {
   sessionId: string
 }
 
-/** 智匣 Agent 流式事件（文本增量或工具调用/结果） */
+/** 智匣 Agent 流式事件（对齐组件规范：命名事件 + 组件增量） */
 export interface AgentEvent {
   requestId: string
-  type: 'chunk' | 'tool'
-  delta?: string
-  phase?: 'call' | 'result'
-  name?: string
+  event:
+    | 'session_created'
+    | 'thinking_started'
+    | 'reasoning_delta'
+    | 'message_delta'
+    | 'tool_call'
+    | 'tool_result'
+    | 'completed'
+    | 'error'
+  sessionId?: string
+  componentId?: string
+  componentType?: string
+  content?: string
+  components?: { componentId: string; componentType: string; content: string }[]
   callId?: string
+  name?: string
   args?: unknown
   result?: unknown
+  code?: string
+  message?: string
 }
 
 /** 智匣 Agent 写工具审批请求 */

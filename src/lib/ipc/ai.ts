@@ -52,13 +52,26 @@ export function beautifyStream(content: string): BeautifyStream {
 const AGENT_ERROR_PREFIX = `Error invoking remote method 'ai:agent': `
 
 export interface AgentStreamEvent {
-  type: 'chunk' | 'tool'
-  delta?: string
-  phase?: 'call' | 'result'
-  name?: string
+  event:
+    | 'session_created'
+    | 'thinking_started'
+    | 'reasoning_delta'
+    | 'message_delta'
+    | 'tool_call'
+    | 'tool_result'
+    | 'completed'
+    | 'error'
+  sessionId?: string
+  componentId?: string
+  componentType?: string
+  content?: string
+  components?: { componentId: string; componentType: string; content: string }[]
   callId?: string
+  name?: string
   args?: unknown
   result?: unknown
+  code?: string
+  message?: string
 }
 
 export interface AgentStream {
@@ -80,8 +93,8 @@ export function agentStream(sessionId: string, message: string): AgentStream {
 
   const off = window.ipc.onAgentEvent((e) => {
     if (e.requestId !== requestId) return
-    const { type, delta, phase, name, callId, args, result } = e
-    for (const cb of cbs) cb({ type, delta, phase, name, callId, args, result })
+    const { event, sessionId, componentId, componentType, content, components, callId, name, args, result, code, message } = e
+    for (const cb of cbs) cb({ event, sessionId, componentId, componentType, content, components, callId, name, args, result, code, message })
   })
   const offApproval = window.ipc.onAgentApproval((a) => {
     if (a.requestId !== requestId) return

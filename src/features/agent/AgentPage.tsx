@@ -77,7 +77,11 @@ export function AgentPage() {
           messages.map((m, i) => {
             const isLastAssistant = i === messages.length - 1 && m.role === 'assistant'
             const showThinking =
-              isLastAssistant && isStreaming && !m.text && !(m.tools && m.tools.length > 0)
+              isLastAssistant &&
+              isStreaming &&
+              !m.text &&
+              !(m.tools && m.tools.length > 0) &&
+              !m.reasoning
             return (
               <div key={i} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
                 <div
@@ -88,6 +92,11 @@ export function AgentPage() {
                       : 'bg-muted text-foreground'
                   )}
                 >
+                  {m.reasoning ? (
+                    <p className="whitespace-pre-wrap border-l-2 border-border/60 pl-2 text-xs text-muted-foreground">
+                      {m.reasoning}
+                    </p>
+                  ) : null}
                   {m.tools && m.tools.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {m.tools.map((t, j) => (
