@@ -13,7 +13,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useTags, useCategories } from '@/lib/query/taxonomy'
-import { REMIND_LEADS, computeRemindAt, deriveLeadMinutes } from '@/lib/utils/date'
+import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso, deriveLeadMinutes, isoToDatetimeLocal } from '@/lib/utils/date'
 import { useUpdateItem, useMoveQuadrant, isIpcError } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { TagBadge } from './TagBadge'
@@ -48,7 +48,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
       setContent(item.content)
       setTagIds(item.tagIds)
       setCategoryIds(item.categoryIds)
-      setDueAt(item.dueAt ? item.dueAt.slice(0, 10) : '')
+      setDueAt(isoToDatetimeLocal(item.dueAt))
       setQuadrant(item.quadrant ?? 'q2')
       setReminderEnabled(Boolean(item.remindAt))
       setLead(deriveLeadMinutes(item.dueAt, item.remindAt))
@@ -70,7 +70,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
         id: item.id,
         patch: {
           content: trimmed,
-          dueAt: dueAt ? new Date(`${dueAt}T09:00:00`).toISOString() : null,
+          dueAt: datetimeLocalToIso(dueAt),
           remindAt:
             item.kind === 'todo' && reminderEnabled && dueAt
               ? computeRemindAt(dueAt, lead)
@@ -127,7 +127,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
                 </SelectContent>
               </Select>
               <Label className="ml-4 w-12 text-muted-foreground">截止</Label>
-              <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-40" />
+              <Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-44" />
             </div>
           ) : null}
 

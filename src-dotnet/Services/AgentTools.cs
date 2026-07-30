@@ -25,7 +25,7 @@ public sealed class AgentTools
         [Description("内容文本")] string content,
         [Description("类型：note（记录）或 todo（待办），默认 note")] string kind = "note",
         [Description("象限（仅 todo）：q1 重要紧急 / q2 重要不紧急 / q3 紧急不重要 / q4 不重要不紧急；可空")] string? quadrant = null,
-        [Description("截止日，如 2026-08-01；可空")] string? dueAt = null,
+        [Description("截止时间，如 2026-08-01 18:30；可空")] string? dueAt = null,
         [Description("标签名称列表；可空")] List<string>? tagNames = null,
         [Description("分类名称列表；可空")] List<string>? categoryNames = null)
     {
@@ -103,7 +103,7 @@ public sealed class AgentTools
     public string UpdateItem(
         [Description("事项 id")] string id,
         [Description("新内容；可空")] string? content = null,
-        [Description("截止日 yyyy-MM-dd；可空")] string? dueAt = null,
+        [Description("截止时间，如 2026-08-01 18:30；可空")] string? dueAt = null,
         [Description("象限 q1-q4；可空")] string? quadrant = null,
         [Description("要追加的标签名称列表；可空")] List<string>? addTagNames = null,
         [Description("要追加的分类名称列表；可空")] List<string>? addCategoryNames = null)

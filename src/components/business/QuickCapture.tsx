@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { REMIND_LEADS, computeRemindAt } from '@/lib/utils/date'
+import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso } from '@/lib/utils/date'
 import {
   Select,
   SelectContent,
@@ -105,7 +105,7 @@ export function QuickCapture() {
         quadrant: values.kind === 'todo' ? (values.quadrant ?? 'q2') : null,
         dueAt:
           values.kind === 'todo' && values.dueAt
-            ? new Date(`${values.dueAt}T09:00:00`).toISOString()
+            ? datetimeLocalToIso(values.dueAt)
             : null,
         remindAt:
           values.kind === 'todo' && reminderEnabled && values.dueAt
@@ -256,8 +256,8 @@ export function QuickCapture() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">截止日</Label>
-                  <Input type="date" {...register('dueAt')} className="w-full bg-card" />
+                  <Label className="text-xs text-muted-foreground">截止时间</Label>
+                  <Input type="datetime-local" {...register('dueAt')} className="w-full bg-card" />
                 </div>
               </div>
 

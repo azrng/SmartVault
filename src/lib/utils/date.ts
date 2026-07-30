@@ -60,9 +60,24 @@ export const REMIND_LEADS = [
   { label: '提前 1 天', value: 1440 }
 ] as const
 
-/** 由截止日期(YYYY-MM-DD, 按 09:00)与提前分钟数计算提醒时间(ISO) */
-export function computeRemindAt(dueDate: string, leadMinutes: number): string {
-  const due = new Date(`${dueDate}T09:00:00`)
+/** ISO → datetime-local 输入值（YYYY-MM-DDTHH:mm，本地时区），用于回填 datetime-local 输入框 */
+export function isoToDatetimeLocal(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** datetime-local 值(YYYY-MM-DDTHH:mm, 本地) → ISO；空串返回 null */
+export function datetimeLocalToIso(value: string): string | null {
+  if (!value) return null
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
+
+/** 由截止时间(datetime-local 值, 本地)与提前分钟数计算提醒时间(ISO) */
+export function computeRemindAt(dueLocal: string, leadMinutes: number): string {
+  const due = new Date(dueLocal)
   return new Date(due.getTime() - leadMinutes * 60_000).toISOString()
 }
 

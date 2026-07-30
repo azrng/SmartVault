@@ -11,6 +11,15 @@ import { isOverdue, isToday } from '@/lib/utils/date'
 import type { Item } from '@/types'
 import { cn } from '@/lib/utils/cn'
 
+/** 按 dueAt 升序（具体到时间）；无截止时间的排末尾，保持稳定。 */
+function sortByDueAt(list: Item[]): Item[] {
+  return [...list].sort((a, b) => {
+    const ta = a.dueAt ? new Date(a.dueAt).getTime() : Number.MAX_SAFE_INTEGER
+    const tb = b.dueAt ? new Date(b.dueAt).getTime() : Number.MAX_SAFE_INTEGER
+    return ta - tb
+  })
+}
+
 function Section({
   title,
   count,
@@ -65,7 +74,7 @@ export function TodayPage() {
   const openCapture = useUiStore((s) => s.openCapture)
 
   const overdue = items.filter((i) => isOverdue(i.dueAt))
-  const today = items.filter((i) => isToday(i.dueAt))
+  const today = sortByDueAt(items.filter((i) => isToday(i.dueAt)))
 
   return (
     <PageContainer className="mx-auto max-w-3xl">
