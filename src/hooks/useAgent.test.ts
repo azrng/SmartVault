@@ -8,13 +8,17 @@ interface IpcMock {
   agentCancel: ReturnType<typeof vi.fn>
   agentReset: ReturnType<typeof vi.fn>
   onAgentEvent: ReturnType<typeof vi.fn>
+  onAgentApproval: ReturnType<typeof vi.fn>
+  agentApprove: ReturnType<typeof vi.fn>
 }
 
 let eventCb: ((e: AgentEvent) => void) | null = null
+let approvalCb: ((a: { requestId: string; approvalId: string; tool: string; summary: string }) => void) | null = null
 let resolveAgent!: (r: AgentResult) => void
 
 function mockIpc(): IpcMock {
   eventCb = null
+  approvalCb = null
   const ipc: IpcMock = {
     agent: vi.fn(
       () =>
@@ -29,7 +33,16 @@ function mockIpc(): IpcMock {
       return () => {
         eventCb = null
       }
-    })
+    }),
+    onAgentApproval: vi.fn(
+      (cb: (a: { requestId: string; approvalId: string; tool: string; summary: string }) => void) => {
+        approvalCb = cb
+        return () => {
+          approvalCb = null
+        }
+      }
+    ),
+    agentApprove: vi.fn(() => Promise.resolve())
   }
   ;(window as unknown as { ipc: IpcMock }).ipc = ipc
   return ipc
@@ -109,5 +122,24 @@ describe('useAgent', () => {
     expect(currentIpc().agentReset).toHaveBeenCalledWith(oldSession)
     expect(result.current.messages).toHaveLength(0)
     expect(result.current.sessionId).not.toBe(oldSession)
+  })
+
+  it('写工具审批：收到请求后用户允许则调用 agentApprove 并清空待审', async () => {
+    const { result } = renderHook(() => useAgent())
+    await act(async () => {
+      result.current.send('加待办 喝水')
+    })
+    const requestId = currentIpc().agent.mock.calls[0][0] as string
+
+    await act(async () => {
+      approvalCb?.({ requestId, approvalId: 'a1', tool: '创建事项', summary: '创建待办「喝水」' })
+    })
+    expect(result.current.pendingApproval?.approvalId).toBe('a1')
+
+    act(() => {
+      result.current.respondApproval(true)
+    })
+    expect(currentIpc().agentApprove).toHaveBeenCalledWith(requestId, 'a1', true)
+    expect(result.current.pendingApproval).toBeNull()
   })
 })

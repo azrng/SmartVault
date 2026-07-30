@@ -76,6 +76,14 @@ export interface AgentEvent {
   result?: unknown
 }
 
+/** 智匣 Agent 写工具审批请求 */
+export interface AgentApproval {
+  requestId: string
+  approvalId: string
+  tool: string
+  summary: string
+}
+
 declare global {
   interface Window {
     ipc: {
@@ -90,6 +98,8 @@ declare global {
       agentCancel: (requestId: string) => Promise<void>
       agentReset: (sessionId: string) => Promise<void>
       onAgentEvent: (cb: (e: AgentEvent) => void) => () => void
+      onAgentApproval: (cb: (e: AgentApproval) => void) => () => void
+      agentApprove: (requestId: string, approvalId: string, approved: boolean) => Promise<void>
       getAppVersion: () => Promise<string>
       getAppConfig: () => Promise<AppConfigDto>
       setAppConfig: (patch: {

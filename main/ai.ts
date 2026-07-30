@@ -96,6 +96,12 @@ export async function startAgent(
     if (p?.requestId !== requestId) return
     win.webContents.send('ai:agent:event', p)
   })
+  // 订阅写工具的审批请求，转发渲染层弹窗
+  const unsubscribeApproval = sidecar.onNotification('ai.agent.approval', (params) => {
+    const p = params as { requestId?: string; approvalId?: string; tool?: string; summary?: string } | undefined
+    if (p?.requestId !== requestId) return
+    win.webContents.send('ai:agent:approval', p)
+  })
 
   try {
     return (await sidecar.invoke(
@@ -113,7 +119,13 @@ export async function startAgent(
     )) as AgentResult
   } finally {
     unsubscribe()
+    unsubscribeApproval()
   }
+}
+
+/** 用户对写工具审批做出裁决（允许 / 拒绝）。 */
+export function approveAgent(requestId: string, approvalId: string, approved: boolean): Promise<unknown> {
+  return sidecar.invoke('ai.agent.approve', { requestId, approvalId, approved })
 }
 
 /** 取消进行中的智匣对话请求。 */

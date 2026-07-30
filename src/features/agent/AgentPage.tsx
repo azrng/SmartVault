@@ -3,6 +3,7 @@ import { Plus, Send, Sparkles, Square } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Empty } from '@/components/ui/empty'
 import { useAppConfig } from '@/lib/query/config'
@@ -25,7 +26,7 @@ export function AgentPage() {
   const aiConfigured = Boolean(
     appConfig?.ai?.baseUrl && appConfig?.ai?.model && appConfig?.ai?.hasApiKey
   )
-  const { messages, isStreaming, send, cancel, newConversation } = useAgent()
+  const { messages, isStreaming, pendingApproval, send, cancel, newConversation, respondApproval } = useAgent()
   const [input, setInput] = useState('')
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
@@ -136,6 +137,30 @@ export function AgentPage() {
           </Button>
         )}
       </div>
+
+      {/* 写工具审批弹窗 */}
+      <Dialog
+        open={!!pendingApproval}
+        onOpenChange={(o) => {
+          if (!o) respondApproval(false)
+        }}
+      >
+        <DialogContent title="智匣请求执行操作">
+          <div className="space-y-1">
+            <div className="text-xs text-muted-foreground">
+              工具：<span className="font-medium text-foreground">{pendingApproval?.tool}</span>
+            </div>
+            <p className="text-sm text-foreground">{pendingApproval?.summary}</p>
+            <p className="text-xs text-muted-foreground">允许后才会真实执行该写操作。</p>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => respondApproval(false)}>
+              拒绝
+            </Button>
+            <Button onClick={() => respondApproval(true)}>允许</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   )
 }

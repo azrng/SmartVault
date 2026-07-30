@@ -12,12 +12,16 @@ namespace SmartVault.Sidecar.Services;
 /// <summary>
 /// 智匣 Agent 对话编排：基于 Microsoft Agent Framework 的工具化 AIAgent，
 /// 按 sessionId 缓存多轮会话（内存），流式分发文本增量与工具调用事件，并映射模型错误。
+/// 写工具经 <see cref="AgentApprovalScope"/> 请求用户审批（human-in-the-loop）。
 /// </summary>
 public sealed class AiAgentService
 {
     private readonly OpenAiClient _client;
     private readonly AgentTools _tools;
     private readonly ConcurrentDictionary<string, Entry> _sessions = new();
+
+    /// <summary>requestId+approvalId → 等待用户裁决的审批。</summary>
+    private readonly ConcurrentDictionary<(string RequestId, string ApprovalId), TaskCompletionSource<bool>> _approvals = new();
 
     private sealed record Entry(AIAgent Agent, AgentSession Session);
 
@@ -28,16 +32,44 @@ public sealed class AiAgentService
     }
 
     /// <summary>
-    /// 运行一轮对话：复用或创建会话，流式返回文本增量与工具调用事件。
+    /// 运行一轮对话：复用或创建会话，流式返回文本增量与工具调用事件；写工具会经审批门请求用户确认。
     /// </summary>
     /// <param name="req">对话请求（含凭据与 sessionId）。</param>
     /// <param name="onEvent">每个事件（chunk / tool 调用 / tool 结果）的回调。</param>
+    /// <param name="onApproval">写工具请求审批时回调（转发到前端弹窗）。</param>
     /// <param name="ct">取消标记。</param>
-    /// <returns>本轮最终文本与所用 sessionId。</returns>
-    public async Task<AgentResultDto> RunAsync(AgentRequest req, Func<AgentEvent, Task> onEvent, CancellationToken ct)
+    public async Task<AgentResultDto> RunAsync(
+        AgentRequest req,
+        Func<AgentEvent, Task> onEvent,
+        Func<AgentApprovalRequest, Task> onApproval,
+        CancellationToken ct)
     {
         var entry = await GetOrCreateAsync(req).ConfigureAwait(false);
         var full = new StringBuilder();
+
+        // 审批请求：发通知给前端，并等待 ai.agent.approve 裁决（或取消）
+        async Task<bool> RequestApprovalAsync(AgentApprovalRequest ar, CancellationToken token)
+        {
+            var key = (req.RequestId, ar.ApprovalId);
+            var tcs = new TaskCompletionSource<bool>();
+            _approvals[key] = tcs;
+            using var reg = token.Register(() =>
+            {
+                _approvals.TryRemove(key, out _);
+                tcs.TrySetCanceled();
+            });
+            try
+            {
+                await onApproval(ar).ConfigureAwait(false);
+                return await tcs.Task.ConfigureAwait(false);
+            }
+            finally
+            {
+                _approvals.TryRemove(key, out _);
+            }
+        }
+
+        AgentApprovalScope.Current = new AgentApprovalScope(RequestApprovalAsync);
         try
         {
             await foreach (var u in entry.Agent.RunStreamingAsync(req.Message, entry.Session, cancellationToken: ct).ConfigureAwait(false))
@@ -62,7 +94,6 @@ public sealed class AiAgentService
         }
         catch (OperationCanceledException)
         {
-            // 取消：返回已累积部分
             return new AgentResultDto { Text = full.ToString().Trim(), SessionId = req.SessionId };
         }
         catch (ClientResultException ex) when (ex.Status == 401 || ex.Status == 403)
@@ -81,8 +112,21 @@ public sealed class AiAgentService
         {
             throw new DomainException("ai_remote", $"调用模型失败：{ex.Message}");
         }
+        finally
+        {
+            AgentApprovalScope.Current = null;
+        }
 
         return new AgentResultDto { Text = full.ToString().Trim(), SessionId = req.SessionId };
+    }
+
+    /// <summary>用户对某次审批做出裁决，唤醒挂起的写工具。</summary>
+    public void ResolveApproval(string requestId, string approvalId, bool approved)
+    {
+        if (_approvals.TryRemove((requestId, approvalId), out var tcs))
+        {
+            tcs.TrySetResult(approved);
+        }
     }
 
     /// <summary>清空指定会话的内存上下文（新建对话用）。</summary>
@@ -97,7 +141,7 @@ public sealed class AiAgentService
     private async Task<Entry> GetOrCreateAsync(AgentRequest req)
     {
         var sid = string.IsNullOrWhiteSpace(req.SessionId) ? req.RequestId : req.SessionId;
-        req.SessionId = sid; // 回填实际使用的 sessionId，供结果返回
+        req.SessionId = sid;
         if (_sessions.TryGetValue(sid, out var existing))
         {
             return existing;

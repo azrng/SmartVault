@@ -14,7 +14,7 @@ import {
   saveAppConfig,
   setReportedSettings
 } from './config'
-import { cancelAgent, cancelBeautify, resetAgent, startAgent, startBeautify } from './ai'
+import { approveAgent, cancelAgent, cancelBeautify, resetAgent, startAgent, startBeautify } from './ai'
 import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
 import { startSyncScheduler, stopSyncScheduler } from './sync'
@@ -400,6 +400,11 @@ ipcMain.handle('ai:agent:cancel', (_event, payload: { requestId: string }) => {
 
 ipcMain.handle('ai:agent:reset', (_event, payload: { sessionId: string }) => {
   return resetAgent(payload.sessionId)
+})
+
+// 写工具审批裁决：转发 sidecar，唤醒挂起的写操作
+ipcMain.handle('ai:agent:approve', (_event, payload: { requestId: string; approvalId: string; approved: boolean }) => {
+  return approveAgent(payload.requestId, payload.approvalId, payload.approved)
 })
 
 // AI 配置：apiKey 明文在此加密为 safeStorage 密文后落盘；返回脱敏配置

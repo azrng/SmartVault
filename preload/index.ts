@@ -55,6 +55,16 @@ contextBridge.exposeInMainWorld('ipc', {
     ipcRenderer.on('ai:agent:event', handler)
     return () => ipcRenderer.removeListener('ai:agent:event', handler)
   },
+  onAgentApproval: (cb: (e: { requestId: string; approvalId: string; tool: string; summary: string }) => void) => {
+    const handler = (
+      _e: Electron.IpcRendererEvent,
+      ev: { requestId: string; approvalId: string; tool: string; summary: string }
+    ) => cb(ev)
+    ipcRenderer.on('ai:agent:approval', handler)
+    return () => ipcRenderer.removeListener('ai:agent:approval', handler)
+  },
+  agentApprove: (requestId: string, approvalId: string, approved: boolean) =>
+    ipcRenderer.invoke('ai:agent:approve', { requestId, approvalId, approved }),
   getAppVersion: () => ipcRenderer.invoke('app:getVersion') as Promise<string>,
   getAppConfig: () => ipcRenderer.invoke('app:getConfig'),
   setAppConfig: (patch: { globalShortcut?: string; dataDir?: string }) =>

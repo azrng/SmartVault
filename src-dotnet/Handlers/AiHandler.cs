@@ -50,6 +50,7 @@ public sealed class AiHandler
             "ai.agent" => (object)await AgentAsync(HandlerParams.Parse<AgentRequest>(p)),
             "ai.agent.cancel" => (object)Cancel(HandlerParams.Parse<CancelRequest>(p)),
             "ai.agent.reset" => (object)ResetAgent(HandlerParams.Parse<AgentResetRequest>(p)),
+            "ai.agent.approve" => (object)Approve(HandlerParams.Parse<AgentApproveRequest>(p)),
             _ => throw new DomainException("method_not_found", $"未知方法: {method}")
         };
     }
@@ -122,9 +123,19 @@ public sealed class AiHandler
                 result = e.Result
             });
 
+        // 写工具请求审批：通知前端弹窗，等待用户裁决（ai.agent.approve）
+        Task OnApproval(AgentApprovalRequest ar) =>
+            _writer.WriteNotificationAsync("ai.agent.approval", new
+            {
+                requestId = req.RequestId,
+                approvalId = ar.ApprovalId,
+                tool = ar.Tool,
+                summary = ar.Summary
+            });
+
         try
         {
-            return await _agent.RunAsync(req, OnEvent, cts.Token).ConfigureAwait(false);
+            return await _agent.RunAsync(req, OnEvent, OnApproval, cts.Token).ConfigureAwait(false);
         }
         finally
         {
@@ -150,6 +161,13 @@ public sealed class AiHandler
     private object ResetAgent(AgentResetRequest req)
     {
         _agent.Reset(req.SessionId);
+        return new { ok = true };
+    }
+
+    /// <summary>用户对写工具审批做出裁决，唤醒挂起的工具。</summary>
+    private object Approve(AgentApproveRequest req)
+    {
+        _agent.ResolveApproval(req.RequestId, req.ApprovalId, req.Approved);
         return new { ok = true };
     }
 }
