@@ -93,9 +93,17 @@ export function AgentPage() {
                   )}
                 >
                   {m.reasoning ? (
-                    <p className="whitespace-pre-wrap border-l-2 border-border/60 pl-2 text-xs text-muted-foreground">
-                      {m.reasoning}
-                    </p>
+                    <details
+                      open={!m.text}
+                      className="group"
+                    >
+                      <summary className="cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground">
+                        {m.text ? '推理过程' : '思考中…'}
+                      </summary>
+                      <p className="mt-1 whitespace-pre-wrap border-l-2 border-border/60 pl-2 text-xs text-muted-foreground">
+                        {m.reasoning}
+                      </p>
+                    </details>
                   ) : null}
                   {m.tools && m.tools.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
