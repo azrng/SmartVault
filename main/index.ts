@@ -14,7 +14,7 @@ import {
   saveAppConfig,
   setReportedSettings
 } from './config'
-import { approveAgent, cancelAgent, resetAgent, startAgent } from './ai'
+import { approveAgent, cancelAgent, resetAgent, startAgent, testAiConnection } from './ai'
 import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
 import { startSyncScheduler, stopSyncScheduler } from './sync'
@@ -391,6 +391,17 @@ ipcMain.handle('ai:agent:reset', (_event, payload: { sessionId: string }) => {
 // 写工具审批裁决：转发 sidecar，唤醒挂起的写操作
 ipcMain.handle('ai:agent:approve', (_event, payload: { requestId: string; approvalId: string; approved: boolean }) => {
   return approveAgent(payload.requestId, payload.approvalId, payload.approved)
+})
+
+// 测试 AI 连接：主进程注入凭据，转发 sidecar ai.test
+ipcMain.handle('ai:test', async () => {
+  try {
+    return await testAiConnection()
+  } catch (e) {
+    const err = new Error((e as { message?: string })?.message || '测试失败') as Error & { code?: string }
+    err.code = (e as { code?: string })?.code
+    throw err
+  }
 })
 
 // AI 配置：apiKey 明文在此加密为 safeStorage 密文后落盘；返回脱敏配置

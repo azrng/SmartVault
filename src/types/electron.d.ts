@@ -105,6 +105,7 @@ declare global {
       onAgentEvent: (cb: (e: AgentEvent) => void) => () => void
       onAgentApproval: (cb: (e: AgentApproval) => void) => () => void
       agentApprove: (requestId: string, approvalId: string, approved: boolean) => Promise<void>
+      testAi: () => Promise<{ ok: boolean; message: string }>
       getAppVersion: () => Promise<string>
       getAppConfig: () => Promise<AppConfigDto>
       setAppConfig: (patch: {

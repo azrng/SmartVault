@@ -88,3 +88,20 @@ export function cancelAgent(requestId: string): Promise<unknown> {
 export function resetAgent(sessionId: string): Promise<unknown> {
   return sidecar.invoke('ai.agent.reset', { sessionId })
 }
+
+/** 测试 AI 连接：注入解密凭据，转发 sidecar ai.test（非流式，15s 超时）。 */
+export async function testAiConnection(): Promise<{ ok: boolean; message: string }> {
+  const ai = loadAppConfig().ai
+  const apiKey = decryptSecret(ai.apiKeyCipher)
+  try {
+    return (await sidecar.invoke(
+      'ai.test',
+      { baseUrl: ai.baseUrl, apiKey, model: ai.model },
+      20_000
+    )) as { ok: boolean; message: string }
+  } catch (e) {
+    const err = new Error((e as { message?: string })?.message || '测试失败') as Error & { code?: string }
+    err.code = (e as { code?: string })?.code
+    throw err
+  }
+}

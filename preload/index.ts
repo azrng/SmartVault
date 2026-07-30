@@ -82,6 +82,7 @@ contextBridge.exposeInMainWorld('ipc', {
   },
   agentApprove: (requestId: string, approvalId: string, approved: boolean) =>
     ipcRenderer.invoke('ai:agent:approve', { requestId, approvalId, approved }),
+  testAi: () => ipcRenderer.invoke('ai:test') as Promise<{ ok: boolean; message: string }>,
   getAppVersion: () => ipcRenderer.invoke('app:getVersion') as Promise<string>,
   getAppConfig: () => ipcRenderer.invoke('app:getConfig'),
   setAppConfig: (patch: { globalShortcut?: string; dataDir?: string }) =>

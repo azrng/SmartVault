@@ -35,7 +35,7 @@ var dispatcher = new Dispatcher(
     new CategoryHandler(categoryService),
     new DataHandler(dataService),
     new SyncHandler(syncService),
-    new AiHandler(aiAgentService, writer));
+    new AiHandler(aiAgentService, openAiClient, writer));
 
 var protocol = new JsonRpcProtocol(dispatcher, writer);
 

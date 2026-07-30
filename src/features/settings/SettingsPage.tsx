@@ -54,6 +54,7 @@ export function SettingsPage() {
   const [aiTemperature, setAiTemperature] = useState(0.3)
   const [aiHasApiKey, setAiHasApiKey] = useState(false)
   const [aiSystemPrompt, setAiSystemPrompt] = useState('')
+  const [testingAi, setTestingAi] = useState(false)
   const invalidateAppConfig = useInvalidateAppConfig()
 
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
@@ -146,6 +147,28 @@ export function SettingsPage() {
       toast.success('API Key 已清除')
     } catch (e: unknown) {
       toast.error('清除失败', e instanceof Error ? e.message : undefined)
+    }
+  }
+
+  const testAi = async () => {
+    // 先保存当前草稿，确保测试用的是最新输入
+    try {
+      await saveAi()
+    } catch {
+      // saveAi 已 toast，继续测试
+    }
+    setTestingAi(true)
+    try {
+      const result = await window.ipc.testAi()
+      if (result.ok) {
+        toast.success('连接成功', result.message)
+      } else {
+        toast.error('连接失败', result.message)
+      }
+    } catch (e: unknown) {
+      toast.error('连接失败', e instanceof Error ? e.message : undefined)
+    } finally {
+      setTestingAi(false)
     }
   }
 
@@ -374,6 +397,9 @@ export function SettingsPage() {
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="outline" onClick={() => void saveAi()}>
                   保存
+                </Button>
+                <Button size="sm" variant="ghost" disabled={testingAi} onClick={() => void testAi()}>
+                  {testingAi ? '测试中…' : '测试连接'}
                 </Button>
               </div>
               <div className="space-y-1.5">
