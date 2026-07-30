@@ -109,74 +109,88 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
           </div>
 
           {item.kind === 'todo' ? (
-            <div className="flex items-center gap-2">
-              <Label className="w-12 text-muted-foreground">象限</Label>
-              <Select value={quadrant} onValueChange={(v) => setQuadrant(v as Quadrant)}>
-                <SelectTrigger className="w-44">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {QUADRANT_ORDER.map((q) => (
-                    <SelectItem key={q} value={q}>
-                      <span className="flex items-center gap-2">
-                        <span className={cn('h-2 w-2 rounded-full', QUADRANTS[q].dotClass)} />
-                        {QUADRANTS[q].label}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Label className="ml-4 w-12 text-muted-foreground">截止</Label>
-              <Input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-44" />
-            </div>
-          ) : null}
+            <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+              <p className="text-xs font-medium text-muted-foreground">待办选项</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">象限</Label>
+                  <Select value={quadrant} onValueChange={(v) => setQuadrant(v as Quadrant)}>
+                    <SelectTrigger className="w-full bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {QUADRANT_ORDER.map((q) => (
+                        <SelectItem key={q} value={q}>
+                          <span className="flex items-center gap-2">
+                            <span className={cn('h-2 w-2 rounded-full', QUADRANTS[q].dotClass)} />
+                            {QUADRANTS[q].label}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">截止时间</Label>
+                  <Input
+                    type="datetime-local"
+                    value={dueAt}
+                    onChange={(e) => setDueAt(e.target.value)}
+                    className="w-full bg-card"
+                  />
+                </div>
+              </div>
 
-          {item.kind === 'todo' && dueAt ? (
-            <div className="flex items-center gap-2">
-              <Label className="w-12 text-muted-foreground">提醒</Label>
-              <Checkbox
-                checked={reminderEnabled}
-                onCheckedChange={(v) => setReminderEnabled(Boolean(v))}
-              />
-              <Select
-                value={String(lead)}
-                onValueChange={(v) => setLead(Number(v))}
-                disabled={!reminderEnabled}
-              >
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {REMIND_LEADS.map((opt) => (
-                    <SelectItem key={opt.value} value={String(opt.value)}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
+              {dueAt ? (
+                <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                    <Checkbox
+                      checked={reminderEnabled}
+                      onCheckedChange={(v) => setReminderEnabled(Boolean(v))}
+                    />
+                    到点提醒
+                  </label>
+                  <Select
+                    value={String(lead)}
+                    onValueChange={(v) => setLead(Number(v))}
+                    disabled={!reminderEnabled}
+                  >
+                    <SelectTrigger className="h-8 w-36 bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {REMIND_LEADS.map((opt) => (
+                        <SelectItem key={opt.value} value={String(opt.value)}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">设置截止时间后可开启提醒</p>
+              )}
 
-          {item.kind === 'todo' ? (
-            <div className="flex items-center gap-2">
-              <Label className="w-12 text-muted-foreground">重复</Label>
-              <Select value={recurrence} onValueChange={setRecurrence}>
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">不重复</SelectItem>
-                  <SelectItem value="daily">每天</SelectItem>
-                  <SelectItem value="weekly">每周</SelectItem>
-                  <SelectItem value="monthly">每月</SelectItem>
-                </SelectContent>
-              </Select>
-              <span className="text-xs text-muted-foreground">完成后自动生成下一次</span>
+              <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                <Label className="text-xs text-muted-foreground">重复</Label>
+                <Select value={recurrence} onValueChange={setRecurrence}>
+                  <SelectTrigger className="h-8 w-36 bg-card">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">不重复</SelectItem>
+                    <SelectItem value="daily">每天</SelectItem>
+                    <SelectItem value="weekly">每周</SelectItem>
+                    <SelectItem value="monthly">每月</SelectItem>
+                  </SelectContent>
+                </Select>
+                <span className="text-xs text-muted-foreground">完成后自动生成下一次</span>
+              </div>
             </div>
           ) : null}
 
           <div className="space-y-1.5">
-            <Label>标签</Label>
+            <Label className="text-xs text-muted-foreground">标签（可选）</Label>
             <div className="flex flex-wrap gap-1.5">
               {tags.map((tag) => (
                 <TagBadge
@@ -193,7 +207,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
           </div>
 
           <div className="space-y-1.5">
-            <Label>分类</Label>
+            <Label className="text-xs text-muted-foreground">分类（可选）</Label>
             <div className="flex flex-wrap gap-1.5">
               {categories.map((c) => {
                 const active = categoryIds.includes(c.id)
