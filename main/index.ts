@@ -14,7 +14,7 @@ import {
   saveAppConfig,
   setReportedSettings
 } from './config'
-import { approveAgent, cancelAgent, cancelBeautify, resetAgent, startAgent, startBeautify } from './ai'
+import { approveAgent, cancelAgent, resetAgent, startAgent } from './ai'
 import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
 import { startSyncScheduler, stopSyncScheduler } from './sync'
@@ -366,23 +366,6 @@ ipcMain.handle('app:setSyncConfig', (_event, patch: SyncConfigPatch): SyncConfig
   // 配置变化后重建调度器
   startSyncScheduler()
   return toSyncConfigDto(next.sync)
-})
-
-// AI 美化：渲染层入口，主进程注入解密后的凭据并转发 sidecar；token 经 ai:beautify:chunk 逐字推送
-ipcMain.handle('ai:beautify', async (_event, payload: { requestId: string; content: string }) => {
-  if (!mainWindow) throw new Error('窗口未就绪')
-  try {
-    return await startBeautify(mainWindow, payload.requestId, payload.content)
-  } catch (e) {
-    // sidecar.invoke reject 的 {code,message} 包成 Error，让渲染层拿到 message（与 sidecar:invoke 一致）
-    const err = new Error((e as { message?: string })?.message || '美化失败') as Error & { code?: string }
-    err.code = (e as { code?: string })?.code
-    throw err
-  }
-})
-
-ipcMain.handle('ai:beautify:cancel', (_event, payload: { requestId: string }) => {
-  return cancelBeautify(payload.requestId)
 })
 
 // 智匣 Agent 对话：渲染层入口，主进程注入凭据并转发 sidecar；chunk/tool 事件经 ai:agent:event 推送

@@ -66,5 +66,5 @@ public sealed class Dispatcher
     }
 
     /// <summary>是否为流式方法（需在主循环中 detach 处理，避免阻塞读不到取消命令）。</summary>
-    public bool IsStreaming(string method) => method == "ai.beautify" || method == "ai.agent";
+    public bool IsStreaming(string method) => method == "ai.agent";
 }

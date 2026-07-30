@@ -53,12 +53,6 @@ export interface AppConfigDto {
   migrateError?: string
 }
 
-/** AI 美化流式完成结果 */
-export interface BeautifyResult {
-  text: string
-  cancelled: boolean
-}
-
 /** 智匣 Agent 一轮对话结果 */
 export interface AgentResult {
   text: string
@@ -105,9 +99,6 @@ declare global {
       notify: (payload: { title?: string; body?: string; itemId?: string }) => Promise<boolean>
       onOpenCapture: (cb: () => void) => () => void
       onOpenItem: (cb: (payload: { id: string }) => void) => () => void
-      beautify: (requestId: string, content: string) => Promise<BeautifyResult>
-      beautifyCancel: (requestId: string) => Promise<void>
-      onBeautifyChunk: (cb: (e: { requestId: string; delta: string }) => void) => () => void
       agent: (requestId: string, sessionId: string, message: string) => Promise<AgentResult>
       agentCancel: (requestId: string) => Promise<void>
       agentReset: (sessionId: string) => Promise<void>

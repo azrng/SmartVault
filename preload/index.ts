@@ -14,15 +14,6 @@ contextBridge.exposeInMainWorld('ipc', {
     ipcRenderer.on('open-item', handler)
     return () => ipcRenderer.removeListener('open-item', handler)
   },
-  beautify: (requestId: string, content: string) =>
-    ipcRenderer.invoke('ai:beautify', { requestId, content }),
-  beautifyCancel: (requestId: string) =>
-    ipcRenderer.invoke('ai:beautify:cancel', { requestId }),
-  onBeautifyChunk: (cb: (e: { requestId: string; delta: string }) => void) => {
-    const handler = (_e: Electron.IpcRendererEvent, e: { requestId: string; delta: string }) => cb(e)
-    ipcRenderer.on('ai:beautify:chunk', handler)
-    return () => ipcRenderer.removeListener('ai:beautify:chunk', handler)
-  },
   agent: (requestId: string, sessionId: string, message: string) =>
     ipcRenderer.invoke('ai:agent', { requestId, sessionId, message }),
   agentCancel: (requestId: string) => ipcRenderer.invoke('ai:agent:cancel', { requestId }),

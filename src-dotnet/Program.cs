@@ -26,7 +26,6 @@ var webDavClient = new WebDavClient();
 var syncService = new SyncService(dataService, webDavClient);
 var writer = new JsonRpcWriter();
 var openAiClient = new OpenAiClient();
-var aiService = new AiService(openAiClient);
 var agentTools = new AgentTools(itemService, tagService, categoryService);
 var aiAgentService = new AiAgentService(openAiClient, agentTools);
 
@@ -36,7 +35,7 @@ var dispatcher = new Dispatcher(
     new CategoryHandler(categoryService),
     new DataHandler(dataService),
     new SyncHandler(syncService),
-    new AiHandler(aiService, aiAgentService, writer));
+    new AiHandler(aiAgentService, writer));
 
 var protocol = new JsonRpcProtocol(dispatcher, writer);
 
