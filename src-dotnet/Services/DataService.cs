@@ -1,7 +1,6 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using SmartVault.Sidecar.Db;
 using SmartVault.Sidecar.Errors;
 using SmartVault.Sidecar.JsonRpc;
@@ -175,61 +174,13 @@ public sealed class DataService
         var categories = backup.Categories ?? new List<CategoryDto>();
         var items = backup.Items ?? new List<ItemDto>();
 
+        // 事务边界在 Service 层；表数据写入下沉到各 Repository（见分层依赖规则）
         using var tx = Database.Connection.BeginTransaction();
         try
         {
-            Exec(tx, "DELETE FROM item_tags");
-            Exec(tx, "DELETE FROM item_categories");
-            Exec(tx, "DELETE FROM items");
-            Exec(tx, "DELETE FROM tags");
-            Exec(tx, "DELETE FROM categories");
-
-            foreach (var tag in tags)
-            {
-                if (string.IsNullOrWhiteSpace(tag.Id) || string.IsNullOrWhiteSpace(tag.Name))
-                {
-                    continue;
-                }
-                using var cmd = Database.Connection.CreateCommand();
-                cmd.Transaction = tx;
-                cmd.CommandText = "INSERT INTO tags (id, name, color, sort_order) VALUES ($id, $name, $color, $sort)";
-                cmd.Parameters.AddWithValue("$id", tag.Id);
-                cmd.Parameters.AddWithValue("$name", tag.Name.Trim());
-                cmd.Parameters.AddWithValue("$color", string.IsNullOrWhiteSpace(tag.Color) ? "#64748b" : tag.Color);
-                cmd.Parameters.AddWithValue("$sort", tag.SortOrder);
-                cmd.ExecuteNonQuery();
-            }
-
-            foreach (var cat in categories)
-            {
-                if (string.IsNullOrWhiteSpace(cat.Id) || string.IsNullOrWhiteSpace(cat.Name))
-                {
-                    continue;
-                }
-                using var cmd = Database.Connection.CreateCommand();
-                cmd.Transaction = tx;
-                cmd.CommandText = """
-                    INSERT INTO categories (id, name, color, icon, description, sort_order)
-                    VALUES ($id, $name, $color, $icon, $desc, $sort)
-                    """;
-                cmd.Parameters.AddWithValue("$id", cat.Id);
-                cmd.Parameters.AddWithValue("$name", cat.Name.Trim());
-                cmd.Parameters.AddWithValue("$color", string.IsNullOrWhiteSpace(cat.Color) ? "#2563eb" : cat.Color);
-                cmd.Parameters.AddWithValue("$icon", string.IsNullOrWhiteSpace(cat.Icon) ? "📂" : cat.Icon);
-                cmd.Parameters.AddWithValue("$desc", cat.Description ?? string.Empty);
-                cmd.Parameters.AddWithValue("$sort", cat.SortOrder);
-                cmd.ExecuteNonQuery();
-            }
-
-            foreach (var item in items)
-            {
-                if (string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Content))
-                {
-                    continue;
-                }
-                InsertItemFull(tx, item);
-            }
-
+            _items.ReplaceAll(items, tx);
+            _tags.ReplaceAll(tags, tx);
+            _categories.ReplaceAll(categories, tx);
             tx.Commit();
         }
         catch
@@ -361,14 +312,6 @@ public sealed class DataService
             TopTags = topTags,
             TopCategories = topCats
         };
-    }
-
-    private static void Exec(SqliteTransaction tx, string sql)
-    {
-        using var cmd = Database.Connection.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText = sql;
-        cmd.ExecuteNonQuery();
     }
 
     private static void WriteZipJson<T>(ZipArchive zip, string entryName, T value)
@@ -511,59 +454,5 @@ public sealed class DataService
         using var stream = entry.Open();
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd();
-    }
-
-    private static void InsertItemFull(SqliteTransaction tx, ItemDto item)
-    {
-        var kind = item.Kind == ItemKind.Todo ? "todo" : "note";
-        var quadrant = item.Kind == ItemKind.Todo && item.Quadrant is not null
-            ? item.Quadrant.Value.ToString().ToLowerInvariant()
-            : null;
-        var created = string.IsNullOrWhiteSpace(item.CreatedAt) ? DateTime.UtcNow.ToString("o") : item.CreatedAt;
-        var updated = string.IsNullOrWhiteSpace(item.UpdatedAt) ? created : item.UpdatedAt;
-
-        using (var cmd = Database.Connection.CreateCommand())
-        {
-            cmd.Transaction = tx;
-            cmd.CommandText = """
-                INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence)
-                VALUES ($id, $content, $kind, $q, $due, $done, $remind, $reminded, $created, $updated, $archived, $pinned, $sort, $recurrence)
-                """;
-            cmd.Parameters.AddWithValue("$id", item.Id);
-            cmd.Parameters.AddWithValue("$content", item.Content.Trim());
-            cmd.Parameters.AddWithValue("$kind", kind);
-            cmd.Parameters.AddWithValue("$q", (object?)quadrant ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$due", (object?)item.DueAt ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$done", (object?)item.DoneAt ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$remind", (object?)item.RemindAt ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$reminded", (object?)item.RemindedAt ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$created", created);
-            cmd.Parameters.AddWithValue("$updated", updated);
-            cmd.Parameters.AddWithValue("$archived", (object?)item.ArchivedAt ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$pinned", (object?)item.PinnedAt ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("$sort", item.SortOrder);
-            cmd.Parameters.AddWithValue("$recurrence", string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence);
-            cmd.ExecuteNonQuery();
-        }
-
-        foreach (var tagId in item.TagIds ?? new List<string>())
-        {
-            using var cmd = Database.Connection.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = "INSERT OR IGNORE INTO item_tags (item_id, tag_id) VALUES ($item, $tag)";
-            cmd.Parameters.AddWithValue("$item", item.Id);
-            cmd.Parameters.AddWithValue("$tag", tagId);
-            cmd.ExecuteNonQuery();
-        }
-
-        foreach (var catId in item.CategoryIds ?? new List<string>())
-        {
-            using var cmd = Database.Connection.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = "INSERT OR IGNORE INTO item_categories (item_id, category_id) VALUES ($item, $cat)";
-            cmd.Parameters.AddWithValue("$item", item.Id);
-            cmd.Parameters.AddWithValue("$cat", catId);
-            cmd.ExecuteNonQuery();
-        }
     }
 }

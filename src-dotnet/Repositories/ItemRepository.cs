@@ -212,6 +212,24 @@ public sealed class ItemRepository
         });
     }
 
+    /// <summary>全量替换事项（导入用）：清空事项及关联表后按备份逐条写入（事务由调用方持有）。</summary>
+    /// <param name="items">备份中的事项集合。</param>
+    /// <param name="tx">由 Service 持有的事务，保证与标签/分类同原子提交。</param>
+    public void ReplaceAll(IEnumerable<ItemDto> items, IDbTransaction tx)
+    {
+        _db.Execute("DELETE FROM item_tags", null, tx);
+        _db.Execute("DELETE FROM item_categories", null, tx);
+        _db.Execute("DELETE FROM items", null, tx);
+        foreach (var item in items)
+        {
+            if (string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Content))
+            {
+                continue;
+            }
+            InsertFull(item, tx);
+        }
+    }
+
     /// <summary>更新字段与可选关联；改提醒时清空 reminded_at 以便重新触发。</summary>
     public void Update(
         string id,
@@ -433,6 +451,57 @@ public sealed class ItemRepository
                 Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence
             },
             tx);
+    }
+
+    /// <summary>导入全量写入单条事项：保留 updated_at，并补写标签/分类关联（事务由调用方持有）。</summary>
+    /// <remarks>与 <see cref="InsertRow"/> 的区别：导入需保留备份里的 updated_at，而非用 created_at 覆盖。</remarks>
+    private void InsertFull(ItemDto item, IDbTransaction tx)
+    {
+        var kind = item.Kind == ItemKind.Todo ? "todo" : "note";
+        var quadrant = item.Kind == ItemKind.Todo && item.Quadrant is not null
+            ? item.Quadrant.Value.ToString().ToLowerInvariant()
+            : null;
+        var created = string.IsNullOrWhiteSpace(item.CreatedAt) ? DateTime.UtcNow.ToString("o") : item.CreatedAt;
+        var updated = string.IsNullOrWhiteSpace(item.UpdatedAt) ? created : item.UpdatedAt;
+
+        _db.Execute(
+            """
+            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence)
+            VALUES (@Id, @Content, @Kind, @Q, @Due, @Done, @Remind, @Reminded, @Created, @Updated, @Archived, @Pinned, @Sort, @Recurrence)
+            """,
+            new
+            {
+                Id = item.Id,
+                Content = item.Content.Trim(),
+                Kind = kind,
+                Q = (object?)quadrant ?? DBNull.Value,
+                Due = (object?)item.DueAt ?? DBNull.Value,
+                Done = (object?)item.DoneAt ?? DBNull.Value,
+                Remind = (object?)item.RemindAt ?? DBNull.Value,
+                Reminded = (object?)item.RemindedAt ?? DBNull.Value,
+                Created = created,
+                Updated = updated,
+                Archived = (object?)item.ArchivedAt ?? DBNull.Value,
+                Pinned = (object?)item.PinnedAt ?? DBNull.Value,
+                Sort = item.SortOrder,
+                Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence
+            },
+            tx);
+
+        foreach (var tagId in item.TagIds ?? new List<string>())
+        {
+            _db.Execute(
+                "INSERT OR IGNORE INTO item_tags (item_id, tag_id) VALUES (@Item, @Tag)",
+                new { Item = item.Id, Tag = tagId },
+                tx);
+        }
+        foreach (var catId in item.CategoryIds ?? new List<string>())
+        {
+            _db.Execute(
+                "INSERT OR IGNORE INTO item_categories (item_id, category_id) VALUES (@Item, @Cat)",
+                new { Item = item.Id, Cat = catId },
+                tx);
+        }
     }
 
     private void ReplaceLinks(string itemId, List<string>? tagIds, List<string>? categoryIds, IDbTransaction tx)

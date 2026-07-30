@@ -1,3 +1,4 @@
+using System.Data;
 using Azrng.Dapper.Repository;
 using Dapper;
 using SmartVault.Sidecar.Models;
@@ -47,6 +48,36 @@ public sealed class CategoryRepository
             VALUES (@Id, @Name, @Color, @Icon, @Description, @SortOrder)
             """,
             category);
+    }
+
+    /// <summary>全量替换分类（导入用）：清空 categories 后按备份逐条写入（事务由调用方持有）。</summary>
+    /// <param name="categories">备份中的分类集合。</param>
+    /// <param name="tx">由 Service 持有的事务，保证与标签/事项同原子提交。</param>
+    public void ReplaceAll(IEnumerable<CategoryDto> categories, IDbTransaction tx)
+    {
+        _db.Execute("DELETE FROM categories", null, tx);
+        foreach (var cat in categories)
+        {
+            if (string.IsNullOrWhiteSpace(cat.Id) || string.IsNullOrWhiteSpace(cat.Name))
+            {
+                continue;
+            }
+            _db.Execute(
+                """
+                INSERT INTO categories (id, name, color, icon, description, sort_order)
+                VALUES (@Id, @Name, @Color, @Icon, @Description, @SortOrder)
+                """,
+                new
+                {
+                    Id = cat.Id,
+                    Name = cat.Name.Trim(),
+                    Color = string.IsNullOrWhiteSpace(cat.Color) ? "#2563eb" : cat.Color,
+                    Icon = string.IsNullOrWhiteSpace(cat.Icon) ? "📂" : cat.Icon,
+                    Description = cat.Description ?? string.Empty,
+                    SortOrder = cat.SortOrder
+                },
+                tx);
+        }
     }
 
     /// <summary>更新分类字段（仅更新传入的非 null 项）。</summary>

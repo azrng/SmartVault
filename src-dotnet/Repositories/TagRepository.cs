@@ -1,3 +1,4 @@
+using System.Data;
 using Azrng.Dapper.Repository;
 using Dapper;
 using SmartVault.Sidecar.Models;
@@ -42,6 +43,31 @@ public sealed class TagRepository
         _db.Execute(
             "INSERT INTO tags (id, name, color, sort_order) VALUES (@Id, @Name, @Color, @SortOrder)",
             tag);
+    }
+
+    /// <summary>全量替换标签（导入用）：清空 tags 后按备份逐条写入（事务由调用方持有）。</summary>
+    /// <param name="tags">备份中的标签集合。</param>
+    /// <param name="tx">由 Service 持有的事务，保证与分类/事项同原子提交。</param>
+    public void ReplaceAll(IEnumerable<TagDto> tags, IDbTransaction tx)
+    {
+        _db.Execute("DELETE FROM tags", null, tx);
+        foreach (var tag in tags)
+        {
+            if (string.IsNullOrWhiteSpace(tag.Id) || string.IsNullOrWhiteSpace(tag.Name))
+            {
+                continue;
+            }
+            _db.Execute(
+                "INSERT INTO tags (id, name, color, sort_order) VALUES (@Id, @Name, @Color, @SortOrder)",
+                new
+                {
+                    Id = tag.Id,
+                    Name = tag.Name.Trim(),
+                    Color = string.IsNullOrWhiteSpace(tag.Color) ? "#64748b" : tag.Color,
+                    SortOrder = tag.SortOrder
+                },
+                tx);
+        }
     }
 
     /// <summary>更新标签名称和/或颜色。</summary>

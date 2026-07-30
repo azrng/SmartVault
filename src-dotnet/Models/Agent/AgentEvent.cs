@@ -1,4 +1,4 @@
-namespace SmartVault.Sidecar.Services;
+namespace SmartVault.Sidecar.Models.Agent;
 
 /// <summary>
 /// Agent 流式事件（对齐「模型体验流式组件规范」）：事件类型为命名事件而非 type 字段，
