@@ -6,7 +6,7 @@ using SmartVault.Sidecar.Models;
 namespace SmartVault.Sidecar.Repositories;
 
 /// <summary>标签表数据访问（基于 Common.Dapper）。</summary>
-public sealed class TagRepository
+public sealed class TagRepository : ITagRepository
 {
     private readonly IDapperRepository _db;
 

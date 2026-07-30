@@ -6,7 +6,7 @@ using SmartVault.Sidecar.Models;
 namespace SmartVault.Sidecar.Repositories;
 
 /// <summary>事项表数据访问：查询、写入与关联标签/分类（基于 Common.Dapper）。</summary>
-public sealed class ItemRepository
+public sealed class ItemRepository : IItemRepository
 {
     private readonly IDapperRepository _db;
 

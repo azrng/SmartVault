@@ -6,11 +6,11 @@ namespace SmartVault.Sidecar.Services;
 /// <summary>统计汇总：总量、象限分布、近 7 天活跃、热门标签 / 分类等。</summary>
 public sealed class StatsService
 {
-    private readonly ItemRepository _items;
-    private readonly TagRepository _tags;
-    private readonly CategoryRepository _categories;
+    private readonly IItemRepository _items;
+    private readonly ITagRepository _tags;
+    private readonly ICategoryRepository _categories;
 
-    public StatsService(ItemRepository items, TagRepository tags, CategoryRepository categories)
+    public StatsService(IItemRepository items, ITagRepository tags, ICategoryRepository categories)
     {
         _items = items;
         _tags = tags;

@@ -7,9 +7,9 @@ namespace SmartVault.Sidecar.Services;
 /// <summary>事项业务服务：校验、状态流转与仓储调用。</summary>
 public sealed class ItemService
 {
-    private readonly ItemRepository _items;
+    private readonly IItemRepository _items;
 
-    public ItemService(ItemRepository items)
+    public ItemService(IItemRepository items)
     {
         _items = items;
     }

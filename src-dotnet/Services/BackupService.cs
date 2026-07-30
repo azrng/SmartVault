@@ -12,15 +12,17 @@ namespace SmartVault.Sidecar.Services;
 /// <summary>备份导入导出（含 ZIP 打包与全量覆盖导入）。</summary>
 public sealed class BackupService
 {
-    private readonly ItemRepository _items;
-    private readonly TagRepository _tags;
-    private readonly CategoryRepository _categories;
+    private readonly IItemRepository _items;
+    private readonly ITagRepository _tags;
+    private readonly ICategoryRepository _categories;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public BackupService(ItemRepository items, TagRepository tags, CategoryRepository categories)
+    public BackupService(IItemRepository items, ITagRepository tags, ICategoryRepository categories, IUnitOfWork unitOfWork)
     {
         _items = items;
         _tags = tags;
         _categories = categories;
+        _unitOfWork = unitOfWork;
     }
 
     /// <summary>导出逻辑备份对象（含活跃与归档事项、标签、分类与可选应用偏好）。</summary>
@@ -175,7 +177,7 @@ public sealed class BackupService
         var items = backup.Items ?? new List<ItemDto>();
 
         // 事务边界在 Service 层；表数据写入下沉到各 Repository（见分层依赖规则）
-        using var tx = Database.Connection.BeginTransaction();
+        using var tx = _unitOfWork.BeginTransaction();
         try
         {
             _items.ReplaceAll(items, tx);

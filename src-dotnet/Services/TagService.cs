@@ -7,9 +7,9 @@ namespace SmartVault.Sidecar.Services;
 /// <summary>标签业务服务：同名校验与增删改。</summary>
 public sealed class TagService
 {
-    private readonly TagRepository _tags;
+    private readonly ITagRepository _tags;
 
-    public TagService(TagRepository tags)
+    public TagService(ITagRepository tags)
     {
         _tags = tags;
     }

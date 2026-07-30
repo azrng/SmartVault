@@ -6,7 +6,7 @@ using SmartVault.Sidecar.Models;
 namespace SmartVault.Sidecar.Repositories;
 
 /// <summary>分类表数据访问（基于 Common.Dapper）。</summary>
-public sealed class CategoryRepository
+public sealed class CategoryRepository : ICategoryRepository
 {
     private readonly IDapperRepository _db;
 

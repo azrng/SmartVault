@@ -7,11 +7,11 @@ namespace SmartVault.Sidecar.Services;
 /// <summary>分类业务服务：增删改与详情聚合。</summary>
 public sealed class CategoryService
 {
-    private readonly CategoryRepository _categories;
-    private readonly ItemRepository _items;
-    private readonly TagRepository _tags;
+    private readonly ICategoryRepository _categories;
+    private readonly IItemRepository _items;
+    private readonly ITagRepository _tags;
 
-    public CategoryService(CategoryRepository categories, ItemRepository items, TagRepository tags)
+    public CategoryService(ICategoryRepository categories, IItemRepository items, ITagRepository tags)
     {
         _categories = categories;
         _items = items;
