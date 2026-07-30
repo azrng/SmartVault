@@ -5,8 +5,7 @@ namespace SmartVault.Sidecar.Services;
 
 /// <summary>
 /// 智匣 Agent 的 function tools：把 Item/Tag/Category 能力以「对自然语言友好（按名称/关键词，非 id）」方式暴露给大模型。
-/// 写工具（create/complete/update/convert/archive）执行前先经 <see cref="AgentApprovalScope"/> 请求用户审批；
-/// 读工具（search/list）直接执行。工具返回简短结构化文本供模型解读；内部异常捕获为「失败：...」字符串，不中断 agent 工具循环。
+/// 写工具是否执行由 MAF 原生审批（ApprovalRequiredAIFunction）决定，工具自身只负责执行；返回简短结构化文本供模型解读。
 /// </summary>
 public sealed class AgentTools
 {
@@ -22,19 +21,14 @@ public sealed class AgentTools
     }
 
     [Description("创建一条记录或待办。tagNames/categoryNames 按名称匹配，不存在则自动创建。")]
-    public async Task<string> CreateItem(
+    public string CreateItem(
         [Description("内容文本")] string content,
         [Description("类型：note（记录）或 todo（待办），默认 note")] string kind = "note",
         [Description("象限（仅 todo）：q1 重要紧急 / q2 重要不紧急 / q3 紧急不重要 / q4 不重要不紧急；可空")] string? quadrant = null,
         [Description("截止日，如 2026-08-01；可空")] string? dueAt = null,
         [Description("标签名称列表；可空")] List<string>? tagNames = null,
-        [Description("分类名称列表；可空")] List<string>? categoryNames = null,
-        CancellationToken ct = default)
+        [Description("分类名称列表；可空")] List<string>? categoryNames = null)
     {
-        if (!await ApproveAsync("创建事项", SummarizeCreate(content, kind, quadrant, dueAt, tagNames, categoryNames), ct).ConfigureAwait(false))
-        {
-            return "用户拒绝了创建事项。";
-        }
         try
         {
             var req = new CreateItemRequest
@@ -92,12 +86,8 @@ public sealed class AgentTools
     }
 
     [Description("把指定事项标记为完成。需先用 search_items 拿到 id。")]
-    public async Task<string> CompleteItem([Description("事项 id")] string id, CancellationToken ct = default)
+    public string CompleteItem([Description("事项 id")] string id)
     {
-        if (!await ApproveAsync("完成事项", $"完成事项（id={id}）", ct).ConfigureAwait(false))
-        {
-            return "用户拒绝了完成事项。";
-        }
         try
         {
             var item = _items.SetDone(id, new SetDoneRequest { Id = id, Done = true });
@@ -110,19 +100,14 @@ public sealed class AgentTools
     }
 
     [Description("更新事项：改内容、截止日、象限，或追加标签/分类（按名称，不存在则创建）。只传需要改的字段。")]
-    public async Task<string> UpdateItem(
+    public string UpdateItem(
         [Description("事项 id")] string id,
         [Description("新内容；可空")] string? content = null,
         [Description("截止日 yyyy-MM-dd；可空")] string? dueAt = null,
         [Description("象限 q1-q4；可空")] string? quadrant = null,
         [Description("要追加的标签名称列表；可空")] List<string>? addTagNames = null,
-        [Description("要追加的分类名称列表；可空")] List<string>? addCategoryNames = null,
-        CancellationToken ct = default)
+        [Description("要追加的分类名称列表；可空")] List<string>? addCategoryNames = null)
     {
-        if (!await ApproveAsync("更新事项", SummarizeUpdate(id, content, dueAt, quadrant, addTagNames, addCategoryNames), ct).ConfigureAwait(false))
-        {
-            return "用户拒绝了更新事项。";
-        }
         try
         {
             var existing = _items.Get(id);
@@ -155,16 +140,11 @@ public sealed class AgentTools
     }
 
     [Description("在记录(note)与待办(todo)之间转换；转 todo 时可指定象限。")]
-    public async Task<string> ConvertItem(
+    public string ConvertItem(
         [Description("事项 id")] string id,
         [Description("目标类型 note/todo")] string targetKind,
-        [Description("目标象限 q1-q4（转 todo 时可指定）；可空")] string? quadrant = null,
-        CancellationToken ct = default)
+        [Description("目标象限 q1-q4（转 todo 时可指定）；可空")] string? quadrant = null)
     {
-        if (!await ApproveAsync("转换类型", $"将事项转为{LabelKind(ParseKind(targetKind))}（id={id}）", ct).ConfigureAwait(false))
-        {
-            return "用户拒绝了转换类型。";
-        }
         try
         {
             var item = _items.Convert(id, new ConvertItemRequest { Id = id, TargetKind = ParseKind(targetKind), Quadrant = ParseQuadrant(quadrant) });
@@ -177,12 +157,8 @@ public sealed class AgentTools
     }
 
     [Description("归档（软删除，可在归档区恢复）指定事项。")]
-    public async Task<string> ArchiveItem([Description("事项 id")] string id, CancellationToken ct = default)
+    public string ArchiveItem([Description("事项 id")] string id)
     {
-        if (!await ApproveAsync("归档事项", $"归档事项（id={id}）", ct).ConfigureAwait(false))
-        {
-            return "用户拒绝了归档事项。";
-        }
         try
         {
             var item = _items.SetArchived(id, new SetArchivedRequest { Id = id, Archived = true });
@@ -220,20 +196,6 @@ public sealed class AgentTools
         {
             return Fail(ex);
         }
-    }
-
-    // ---- 审批 ----
-
-    /// <summary>经当前 async 作用域请求用户审批；无作用域（非 agent 调用）时直接放行。</summary>
-    private static async Task<bool> ApproveAsync(string tool, string summary, CancellationToken ct)
-    {
-        var scope = AgentApprovalScope.Current;
-        if (scope is null)
-        {
-            return true;
-        }
-        var req = new AgentApprovalRequest { ApprovalId = Guid.NewGuid().ToString("N"), Tool = tool, Summary = summary };
-        return await scope.RequestAsync(req, ct).ConfigureAwait(false);
     }
 
     // ---- 解析 / 名称解析辅助 ----
@@ -300,27 +262,6 @@ public sealed class AgentTools
     }
 
     private static string LabelKind(ItemKind k) => k == ItemKind.Todo ? "待办" : "记录";
-
-    private static string SummarizeCreate(string content, string? kind, string? quadrant, string? dueAt, List<string>? tagNames, List<string>? categoryNames)
-    {
-        var parts = new List<string> { $"创建{LabelKind(ParseKind(kind))}「{content}」" };
-        if (!string.IsNullOrWhiteSpace(quadrant)) parts.Add($"象限 {quadrant}");
-        if (!string.IsNullOrWhiteSpace(dueAt)) parts.Add($"截止 {dueAt}");
-        if (tagNames is { Count: > 0 }) parts.Add($"标签 {string.Join('、', tagNames)}");
-        if (categoryNames is { Count: > 0 }) parts.Add($"分类 {string.Join('、', categoryNames)}");
-        return string.Join("，", parts);
-    }
-
-    private static string SummarizeUpdate(string id, string? content, string? dueAt, string? quadrant, List<string>? addTagNames, List<string>? addCategoryNames)
-    {
-        var parts = new List<string> { $"更新事项（id={id}）" };
-        if (!string.IsNullOrWhiteSpace(content)) parts.Add($"内容改为「{content}」");
-        if (!string.IsNullOrWhiteSpace(dueAt)) parts.Add($"截止 {dueAt}");
-        if (!string.IsNullOrWhiteSpace(quadrant)) parts.Add($"象限 {quadrant}");
-        if (addTagNames is { Count: > 0 }) parts.Add($"加标签 {string.Join('、', addTagNames)}");
-        if (addCategoryNames is { Count: > 0 }) parts.Add($"加分类 {string.Join('、', addCategoryNames)}");
-        return string.Join("，", parts);
-    }
 
     private static string SummarizeCreated(ItemDto item)
     {

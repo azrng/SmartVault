@@ -1,6 +1,7 @@
 using System.ClientModel;
 using System.Collections.Concurrent;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using SmartVault.Sidecar.Errors;
@@ -12,10 +13,13 @@ namespace SmartVault.Sidecar.Services;
 /// <summary>
 /// 智匣 Agent 对话编排：基于 Microsoft Agent Framework 的工具化 AIAgent，
 /// 按 sessionId 缓存多轮会话（内存），流式分发文本增量与工具调用事件，并映射模型错误。
-/// 写工具经 <see cref="AgentApprovalScope"/> 请求用户审批（human-in-the-loop）。
+/// 写工具经 MAF 原生 <see cref="ApprovalRequiredAIFunction"/> 审批：流式中收集 ToolApprovalRequestContent，
+/// 请求用户裁决后用 CreateResponse 续跑同一会话。
 /// </summary>
 public sealed class AiAgentService
 {
+    private const int MaxApprovalRounds = 12;
+
     private readonly OpenAiClient _client;
     private readonly AgentTools _tools;
     private readonly ConcurrentDictionary<string, Entry> _sessions = new();
@@ -32,12 +36,8 @@ public sealed class AiAgentService
     }
 
     /// <summary>
-    /// 运行一轮对话：复用或创建会话，流式返回文本增量与工具调用事件；写工具会经审批门请求用户确认。
+    /// 运行一轮对话：复用或创建会话，流式返回文本增量与工具调用事件；写工具经 MAF 审批，用户裁决后续跑。
     /// </summary>
-    /// <param name="req">对话请求（含凭据与 sessionId）。</param>
-    /// <param name="onEvent">每个事件（chunk / tool 调用 / tool 结果）的回调。</param>
-    /// <param name="onApproval">写工具请求审批时回调（转发到前端弹窗）。</param>
-    /// <param name="ct">取消标记。</param>
     public async Task<AgentResultDto> RunAsync(
         AgentRequest req,
         Func<AgentEvent, Task> onEvent,
@@ -47,20 +47,21 @@ public sealed class AiAgentService
         var entry = await GetOrCreateAsync(req).ConfigureAwait(false);
         var full = new StringBuilder();
 
-        // 审批请求：发通知给前端，并等待 ai.agent.approve 裁决（或取消）
-        async Task<bool> RequestApprovalAsync(AgentApprovalRequest ar, CancellationToken token)
+        // 请求用户审批：发通知给前端，等待 ai.agent.approve 裁决（或取消）
+        async Task<bool> RequestApprovalAsync(string tool, string summary)
         {
-            var key = (req.RequestId, ar.ApprovalId);
+            var approvalId = Guid.NewGuid().ToString("N");
+            var key = (req.RequestId, approvalId);
             var tcs = new TaskCompletionSource<bool>();
             _approvals[key] = tcs;
-            using var reg = token.Register(() =>
+            using var reg = ct.Register(() =>
             {
                 _approvals.TryRemove(key, out _);
                 tcs.TrySetCanceled();
             });
             try
             {
-                await onApproval(ar).ConfigureAwait(false);
+                await onApproval(new AgentApprovalRequest { ApprovalId = approvalId, Tool = tool, Summary = summary }).ConfigureAwait(false);
                 return await tcs.Task.ConfigureAwait(false);
             }
             finally
@@ -69,26 +70,52 @@ public sealed class AiAgentService
             }
         }
 
-        AgentApprovalScope.Current = new AgentApprovalScope(RequestApprovalAsync);
         try
         {
-            await foreach (var u in entry.Agent.RunStreamingAsync(req.Message, entry.Session, cancellationToken: ct).ConfigureAwait(false))
+            List<ChatMessage>? pending = null; // null => 首轮用字符串消息
+            for (var round = 0; round < MaxApprovalRounds; round++)
             {
-                foreach (var c in u.Contents)
+                var stream = pending is null
+                    ? entry.Agent.RunStreamingAsync(req.Message, entry.Session, cancellationToken: ct)
+                    : entry.Agent.RunStreamingAsync(pending, entry.Session, cancellationToken: ct);
+
+                var approvals = new List<ToolApprovalRequestContent>();
+                await foreach (var u in stream.ConfigureAwait(false))
                 {
-                    switch (c)
+                    foreach (var c in u.Contents)
                     {
-                        case TextContent t when !string.IsNullOrEmpty(t.Text):
-                            full.Append(t.Text);
-                            await onEvent(new AgentEvent { Type = "chunk", Delta = t.Text }).ConfigureAwait(false);
-                            break;
-                        case FunctionCallContent fc:
-                            await onEvent(new AgentEvent { Type = "tool", Phase = "call", Name = fc.Name, CallId = fc.CallId, Args = fc.Arguments }).ConfigureAwait(false);
-                            break;
-                        case FunctionResultContent fr:
-                            await onEvent(new AgentEvent { Type = "tool", Phase = "result", CallId = fr.CallId, Result = fr.Result }).ConfigureAwait(false);
-                            break;
+                        switch (c)
+                        {
+                            case TextContent t when !string.IsNullOrEmpty(t.Text):
+                                full.Append(t.Text);
+                                await onEvent(new AgentEvent { Type = "chunk", Delta = t.Text }).ConfigureAwait(false);
+                                break;
+                            case FunctionCallContent fc:
+                                await onEvent(new AgentEvent { Type = "tool", Phase = "call", Name = fc.Name, CallId = fc.CallId, Args = fc.Arguments }).ConfigureAwait(false);
+                                break;
+                            case FunctionResultContent fr:
+                                await onEvent(new AgentEvent { Type = "tool", Phase = "result", CallId = fr.CallId, Result = fr.Result }).ConfigureAwait(false);
+                                break;
+                            case ToolApprovalRequestContent ar:
+                                approvals.Add(ar);
+                                break;
+                        }
                     }
+                }
+
+                if (approvals.Count == 0)
+                {
+                    break;
+                }
+
+                // 逐条请求审批，构造裁决消息后续跑
+                pending = new List<ChatMessage>();
+                foreach (var ar in approvals)
+                {
+                    var fc = ar.ToolCall as FunctionCallContent;
+                    var tool = fc?.Name ?? "工具";
+                    var approved = await RequestApprovalAsync(tool, BuildApprovalSummary(tool, fc?.Arguments)).ConfigureAwait(false);
+                    pending.Add(new ChatMessage(ChatRole.User, [ar.CreateResponse(approved)]));
                 }
             }
         }
@@ -112,15 +139,11 @@ public sealed class AiAgentService
         {
             throw new DomainException("ai_remote", $"调用模型失败：{ex.Message}");
         }
-        finally
-        {
-            AgentApprovalScope.Current = null;
-        }
 
         return new AgentResultDto { Text = full.ToString().Trim(), SessionId = req.SessionId };
     }
 
-    /// <summary>用户对某次审批做出裁决，唤醒挂起的写工具。</summary>
+    /// <summary>用户对某次审批做出裁决，唤醒挂起的审批等待。</summary>
     public void ResolveApproval(string requestId, string approvalId, bool approved)
     {
         if (_approvals.TryRemove((requestId, approvalId), out var tcs))
@@ -154,17 +177,81 @@ public sealed class AiAgentService
         return entry;
     }
 
+    /// <summary>写工具用 ApprovalRequiredAIFunction 包裹，读工具直接暴露。</summary>
     private IList<AITool> BuildTools() => new List<AITool>
     {
-        AIFunctionFactory.Create(_tools.CreateItem),
+        new ApprovalRequiredAIFunction(AIFunctionFactory.Create(_tools.CreateItem)),
         AIFunctionFactory.Create(_tools.SearchItems),
-        AIFunctionFactory.Create(_tools.CompleteItem),
-        AIFunctionFactory.Create(_tools.UpdateItem),
-        AIFunctionFactory.Create(_tools.ConvertItem),
-        AIFunctionFactory.Create(_tools.ArchiveItem),
+        new ApprovalRequiredAIFunction(AIFunctionFactory.Create(_tools.CompleteItem)),
+        new ApprovalRequiredAIFunction(AIFunctionFactory.Create(_tools.UpdateItem)),
+        new ApprovalRequiredAIFunction(AIFunctionFactory.Create(_tools.ConvertItem)),
+        new ApprovalRequiredAIFunction(AIFunctionFactory.Create(_tools.ArchiveItem)),
         AIFunctionFactory.Create(_tools.ListTags),
         AIFunctionFactory.Create(_tools.ListCategories)
     };
+
+    /// <summary>从工具调用参数生成人可读的审批摘要（兼容 JsonElement / 强类型值）。</summary>
+    private static string BuildApprovalSummary(string tool, IDictionary<string, object?>? args)
+    {
+        var label = tool switch
+        {
+            "CreateItem" => "创建事项",
+            "CompleteItem" => "完成事项",
+            "UpdateItem" => "更新事项",
+            "ConvertItem" => "转换类型",
+            "ArchiveItem" => "归档事项",
+            _ => tool
+        };
+        if (args is null || args.Count == 0)
+        {
+            return label;
+        }
+
+        var parts = new List<string>();
+        foreach (var (key, value) in args)
+        {
+            if (value is null)
+            {
+                continue;
+            }
+            var text = Stringify(value);
+            if (string.IsNullOrEmpty(text) || (key == "kind" && text.Equals("note", StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+            parts.Add($"{key}={text}");
+        }
+        return parts.Count > 0 ? $"{label}：{string.Join("，", parts)}" : label;
+    }
+
+    private static string Stringify(object? value)
+    {
+        if (value is JsonElement je)
+        {
+            return je.ValueKind switch
+            {
+                JsonValueKind.String => je.GetString() ?? string.Empty,
+                JsonValueKind.Array => string.Join("、", je.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() ?? string.Empty : x.GetRawText())),
+                JsonValueKind.True => "true",
+                JsonValueKind.False => "false",
+                JsonValueKind.Null => string.Empty,
+                _ => je.GetRawText()
+            };
+        }
+        if (value is string s)
+        {
+            return s;
+        }
+        if (value is bool b)
+        {
+            return b ? "true" : "false";
+        }
+        if (value is System.Collections.IEnumerable e)
+        {
+            return string.Join("、", e.Cast<object>().Select(Stringify));
+        }
+        return value?.ToString() ?? string.Empty;
+    }
 
     private const string SystemPrompt =
         "你是「智匣」应用里的事项助手。用户用自然语言管理记录与待办。" +
