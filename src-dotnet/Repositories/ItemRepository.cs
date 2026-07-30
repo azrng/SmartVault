@@ -244,8 +244,9 @@ public sealed class ItemRepository : IItemRepository
         {
             var sets = new List<string> { "due_at = @Due", "remind_at = @Remind", "reminded_at = NULL", "updated_at = @Updated" };
             var p = new DynamicParameters();
-            p.Add("Due", (object?)dueAt ?? DBNull.Value);
-            p.Add("Remind", (object?)remindAt ?? DBNull.Value);
+            // 显式 DbType.String：值为 DBNull 时 Dapper 无法从 DBNull 推断类型，会抛 NotSupportedException
+            p.Add("Due", (object?)dueAt ?? DBNull.Value, DbType.String);
+            p.Add("Remind", (object?)remindAt ?? DBNull.Value, DbType.String);
             p.Add("Updated", DateTime.UtcNow.ToString("o"));
             if (content != null)
             {
