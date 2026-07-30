@@ -6,7 +6,7 @@ namespace SmartVault.Sidecar.JsonRpc;
 /// <summary>
 /// stdin/stdout 的 JSON-RPC 主循环。
 /// 规则：stdout 仅承载协议消息；所有诊断日志输出到 stderr。
-/// 流式方法（ai.beautify 等）后台 detach 处理，避免长任务阻塞主循环导致读不到取消命令。
+/// 流式方法（ai.agent 等）后台 detach 处理，避免长任务阻塞主循环导致读不到取消命令。
 /// </summary>
 public sealed class JsonRpcProtocol
 {
