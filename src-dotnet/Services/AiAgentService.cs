@@ -286,7 +286,25 @@ public sealed class AiAgentService
         AIFunctionFactory.Create(_tools.ListCategories)
     };
 
-    /// <summary>从工具调用参数生成人可读的审批摘要（兼容 JsonElement / 强类型值）。</summary>
+    /// <summary>工具参数键 → 中文标签（审批摘要展示用）。</summary>
+    private static readonly Dictionary<string, string> ApprovalArgLabels = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["content"] = "内容",
+        ["kind"] = "类型",
+        ["targetKind"] = "目标类型",
+        ["quadrant"] = "象限",
+        ["dueAt"] = "截止时间",
+        ["tagNames"] = "标签",
+        ["categoryNames"] = "分类",
+        ["addTagNames"] = "追加标签",
+        ["addCategoryNames"] = "追加分类",
+        ["id"] = "事项编号",
+        ["keyword"] = "关键字",
+        ["done"] = "状态",
+        ["limit"] = "数量上限",
+    };
+
+    /// <summary>从工具调用参数生成中文审批摘要（参数键与枚举值均翻成中文）。</summary>
     private static string BuildApprovalSummary(string tool, IDictionary<string, object?>? args)
     {
         var label = tool switch
@@ -311,13 +329,47 @@ public sealed class AiAgentService
                 continue;
             }
             var text = Stringify(value);
-            if (string.IsNullOrEmpty(text) || (key == "kind" && text.Equals("note", StringComparison.OrdinalIgnoreCase)))
+            if (string.IsNullOrEmpty(text))
             {
                 continue;
             }
-            parts.Add($"{key}={text}");
+            // note 是默认类型，属隐含项，不展示
+            if (key.Equals("kind", StringComparison.OrdinalIgnoreCase)
+                && text.Equals("note", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            var name = ApprovalArgLabels.TryGetValue(key, out var zh) ? zh : key;
+            parts.Add($"{name}={DisplayApprovalValue(key, text)}");
         }
         return parts.Count > 0 ? $"{label}：{string.Join("，", parts)}" : label;
+    }
+
+    /// <summary>审批摘要里的枚举式取值翻中文（类型 / 象限 / 状态），其余原样返回。</summary>
+    private static string DisplayApprovalValue(string key, string text)
+    {
+        var lower = text.ToLowerInvariant();
+        if (key.Equals("kind", StringComparison.OrdinalIgnoreCase)
+            || key.Equals("targetKind", StringComparison.OrdinalIgnoreCase))
+        {
+            return lower switch { "todo" => "待办", "note" => "记录", _ => text };
+        }
+        if (key.Equals("quadrant", StringComparison.OrdinalIgnoreCase))
+        {
+            return lower switch
+            {
+                "q1" => "Q1·重要紧急",
+                "q2" => "Q2·重要不紧急",
+                "q3" => "Q3·紧急不重要",
+                "q4" => "Q4·都不紧急",
+                _ => text
+            };
+        }
+        if (key.Equals("done", StringComparison.OrdinalIgnoreCase))
+        {
+            return lower switch { "open" => "未完成", "done" => "已完成", _ => text };
+        }
+        return text;
     }
 
     private static string Stringify(object? value)

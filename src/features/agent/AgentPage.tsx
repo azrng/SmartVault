@@ -164,9 +164,6 @@ export function AgentPage() {
       >
         <DialogContent title="智匣请求执行操作">
           <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">
-              工具：<span className="font-medium text-foreground">{pendingApproval?.tool}</span>
-            </div>
             <p className="text-sm text-foreground">{pendingApproval?.summary}</p>
             <p className="text-xs text-muted-foreground">允许后才会真实执行该写操作。</p>
           </div>
