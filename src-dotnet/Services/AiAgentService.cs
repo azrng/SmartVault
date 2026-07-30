@@ -206,7 +206,9 @@ public sealed class AiAgentService
             return existing;
         }
 
-        var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, SystemPrompt, "SmartVaultAgent", BuildTools());
+        // 系统提示词：用户自定义优先，否则用内置默认
+        var prompt = string.IsNullOrWhiteSpace(req.SystemPrompt) ? DefaultSystemPrompt : req.SystemPrompt;
+        var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, prompt, "SmartVaultAgent", BuildTools());
         var session = await agent.CreateSessionAsync().ConfigureAwait(false);
         var entry = new Entry(agent, session);
         _sessions[sid] = entry;
@@ -289,7 +291,8 @@ public sealed class AiAgentService
         return value?.ToString() ?? string.Empty;
     }
 
-    private const string SystemPrompt =
+    /// <summary>智匣事项助手内置默认系统提示词（用户未自定义时使用）。</summary>
+    private const string DefaultSystemPrompt =
         "你是「智匣」(SmartVault) 的事项助手，帮用户用自然语言管理记录与待办。\n\n" +
         "可用工具：create_item（创建）、search_items（搜索）、complete_item（完成）、update_item（修改）、convert_item（转类型）、archive_item（归档）、list_tags / list_categories（查看标签 / 分类）。\n\n" +
         "行为准则：\n" +

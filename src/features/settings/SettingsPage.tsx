@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/stores/toastStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useThemeStore } from '@/stores/themeStore'
@@ -51,6 +52,7 @@ export function SettingsPage() {
   const [aiModel, setAiModel] = useState('')
   const [aiTemperature, setAiTemperature] = useState(0.3)
   const [aiHasApiKey, setAiHasApiKey] = useState(false)
+  const [aiSystemPrompt, setAiSystemPrompt] = useState('')
   const invalidateAppConfig = useInvalidateAppConfig()
 
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
@@ -70,6 +72,7 @@ export function SettingsPage() {
       setAiModel(c.ai?.model ?? '')
       setAiTemperature(c.ai?.temperature ?? 0.3)
       setAiHasApiKey(c.ai?.hasApiKey ?? false)
+      setAiSystemPrompt(c.ai?.systemPrompt ?? '')
     })
     return window.ipc.onUpdateStatus((status) => {
       setUpdateStatus(status)
@@ -109,10 +112,17 @@ export function SettingsPage() {
   }
 
   const saveAi = async () => {
-    const patch: { baseUrl?: string; apiKey?: string; model?: string; temperature?: number } = {
+    const patch: {
+      baseUrl?: string
+      apiKey?: string
+      model?: string
+      temperature?: number
+      systemPrompt?: string
+    } = {
       baseUrl: aiBaseUrl.trim(),
       model: aiModel.trim(),
-      temperature: aiTemperature
+      temperature: aiTemperature,
+      systemPrompt: aiSystemPrompt
     }
     // 仅当用户输入了新 apiKey 时才提交；留空保留原密钥
     if (aiApiKey !== '') patch.apiKey = aiApiKey
@@ -253,8 +263,17 @@ export function SettingsPage() {
               保存
             </Button>
           </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">智匣 Agent 系统提示词（可选）</Label>
+            <Textarea
+              value={aiSystemPrompt}
+              onChange={(e) => setAiSystemPrompt(e.target.value)}
+              placeholder="留空则使用智匣内置默认（事项助手：创建/查询/完成/整理事项）。可自定义 Agent 的人设与行为。"
+              className="min-h-[96px] text-sm"
+            />
+          </div>
           <p className="text-xs text-muted-foreground">
-            在「快速记录」弹窗点 ✨ 美化，把碎片念头润色为清晰事项描述（流式）。API Key 加密存储，不出本机。
+            ✨ 美化（快速记录）与智匣 Agent 对话页都使用上面的模型；API Key 加密存储，不出本机。
           </p>
         </div>
       </section>

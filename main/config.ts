@@ -40,6 +40,8 @@ export interface AiConfig {
   model: string
   /** 采样温度；较低值保证输出稳定相近 */
   temperature: number
+  /** 智匣 Agent 自定义系统提示词；空则使用内置默认 */
+  systemPrompt: string
 }
 
 export interface AppConfig {
@@ -79,7 +81,8 @@ const DEFAULTS: AppConfig = {
     baseUrl: '',
     apiKeyCipher: '',
     model: '',
-    temperature: 0.3
+    temperature: 0.3,
+    systemPrompt: ''
   }
 }
 

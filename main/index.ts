@@ -70,6 +70,7 @@ interface AiConfigPatch {
   apiKey?: string
   model?: string
   temperature?: number
+  systemPrompt?: string
 }
 
 /** 返回给渲染层的脱敏 AI 配置：以 hasApiKey 暴露密钥是否已设置，不返回密文。 */
@@ -78,6 +79,7 @@ interface AiConfigDto {
   model: string
   temperature: number
   hasApiKey: boolean
+  systemPrompt: string
 }
 
 function toAiConfigDto(ai: AiConfig): AiConfigDto {
@@ -85,7 +87,8 @@ function toAiConfigDto(ai: AiConfig): AiConfigDto {
     baseUrl: ai.baseUrl,
     model: ai.model,
     temperature: ai.temperature,
-    hasApiKey: !!ai.apiKeyCipher
+    hasApiKey: !!ai.apiKeyCipher,
+    systemPrompt: ai.systemPrompt
   }
 }
 
@@ -414,6 +417,7 @@ ipcMain.handle('app:setAiConfig', (_event, patch: AiConfigPatch): AiConfigDto =>
   if (patch.baseUrl !== undefined) nextAi.baseUrl = patch.baseUrl
   if (patch.model !== undefined) nextAi.model = patch.model
   if (patch.temperature !== undefined) nextAi.temperature = patch.temperature
+  if (patch.systemPrompt !== undefined) nextAi.systemPrompt = patch.systemPrompt
   // API Key：显式传入则加密覆盖（空串清除）；未传则保留原密文
   if (patch.apiKey !== undefined) {
     nextAi.apiKeyCipher = patch.apiKey ? encryptSecret(patch.apiKey) : ''

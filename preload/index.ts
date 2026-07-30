@@ -108,6 +108,7 @@ contextBridge.exposeInMainWorld('ipc', {
     apiKey?: string
     model?: string
     temperature?: number
+    systemPrompt?: string
   }) => ipcRenderer.invoke('app:setAiConfig', patch),
   reportSettings: (s: { notificationsEnabled: boolean; continueCapture: boolean; theme: string }) =>
     ipcRenderer.invoke('app:reportSettings', s),

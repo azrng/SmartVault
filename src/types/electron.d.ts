@@ -38,6 +38,7 @@ export interface AiConfigDto {
   model: string
   temperature: number
   hasApiKey: boolean
+  systemPrompt: string
 }
 
 export interface AppConfigDto {
@@ -132,6 +133,7 @@ declare global {
         apiKey?: string
         model?: string
         temperature?: number
+        systemPrompt?: string
       }) => Promise<AiConfigDto>
       reportSettings: (s: {
         notificationsEnabled: boolean

@@ -113,7 +113,8 @@ export async function startAgent(
         baseUrl: ai.baseUrl,
         apiKey,
         model: ai.model,
-        temperature: ai.temperature
+        temperature: ai.temperature,
+        systemPrompt: ai.systemPrompt
       },
       AI_TIMEOUT_MS
     )) as AgentResult

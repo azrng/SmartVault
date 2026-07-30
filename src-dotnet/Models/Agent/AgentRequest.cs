@@ -25,4 +25,7 @@ public sealed class AgentRequest
 
     /// <summary>采样温度。</summary>
     public double Temperature { get; set; } = 0.3;
+
+    /// <summary>自定义系统提示词；空则使用智匣内置默认（事项助手）。</summary>
+    public string SystemPrompt { get; set; } = string.Empty;
 }
