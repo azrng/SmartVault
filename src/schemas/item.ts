@@ -13,13 +13,13 @@ export const createItemSchema = z.object({
 })
 export type CreateItemInput = z.infer<typeof createItemSchema>
 
-/** 快速记录弹窗专用：单选分类、多选标签、可选象限，提交时映射为 createItem 的 payload */
+/** 快速记录弹窗专用：多选分类、多选标签、可选象限，提交时映射为 createItem 的 payload */
 export const captureItemSchema = z.object({
   content: z.string().trim().min(1, '内容不能为空').max(2000, '内容过长'),
   kind: itemKindSchema.default('note'),
   quadrant: quadrantSchema.nullish(),
   dueAt: z.string().nullish(),
-  categoryId: z.string().optional(),
+  categoryIds: z.array(z.string()).default([]),
   tagIds: z.array(z.string()).default([])
 })
 export type CaptureItemInput = z.infer<typeof captureItemSchema>

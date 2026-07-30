@@ -17,6 +17,7 @@ import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso, deriveLeadMinutes, i
 import { useUpdateItem, useMoveQuadrant, isIpcError } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { TagBadge } from './TagBadge'
+import { CategoryBadge } from './CategoryBadge'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
 import type { Item, Quadrant } from '@/types'
@@ -209,26 +210,14 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">分类（可选）</Label>
             <div className="flex flex-wrap gap-1.5">
-              {categories.map((c) => {
-                const active = categoryIds.includes(c.id)
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setCategoryIds((prev) => toggle(prev, c.id))}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-                      active
-                        ? 'border-transparent text-white'
-                        : 'border-border text-muted-foreground hover:bg-muted'
-                    )}
-                    style={active ? { backgroundColor: c.color } : undefined}
-                  >
-                    <span>{c.icon}</span>
-                    {c.name}
-                  </button>
-                )
-              })}
+              {categories.map((c) => (
+                <CategoryBadge
+                  key={c.id}
+                  category={c}
+                  active={categoryIds.includes(c.id)}
+                  onClick={() => setCategoryIds((prev) => toggle(prev, c.id))}
+                />
+              ))}
               {categories.length === 0 ? <span className="text-xs text-muted-foreground">暂无分类</span> : null}
             </div>
           </div>

@@ -23,13 +23,15 @@ import { useSettingsStore } from '@/stores/settingsStore'
 import { toast } from '@/stores/toastStore'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
+import { TagBadge } from './TagBadge'
+import { CategoryBadge } from './CategoryBadge'
 
 const DEFAULT_VALUES: CaptureItemInput = {
   content: '',
   kind: 'note',
   quadrant: 'q2',
   dueAt: '',
-  categoryId: '',
+  categoryIds: [],
   tagIds: []
 }
 
@@ -58,14 +60,17 @@ export function QuickCapture() {
   const kind = watch('kind')
   const dueAtVal = watch('dueAt') ?? ''
   const selectedTags = watch('tagIds') ?? []
+  const selectedCats = watch('categoryIds') ?? []
   const [reminderEnabled, setReminderEnabled] = useState(false)
   const [lead, setLead] = useState(0)
+  const [recurrence, setRecurrence] = useState('none')
 
   useEffect(() => {
     if (open) {
       reset(DEFAULT_VALUES)
       setReminderEnabled(false)
       setLead(0)
+      setRecurrence('none')
     }
   }, [open, reset])
 
@@ -74,6 +79,13 @@ export function QuickCapture() {
       ? selectedTags.filter((t) => t !== id)
       : [...selectedTags, id]
     setValue('tagIds', next, { shouldDirty: true })
+  }
+
+  const toggleCategory = (id: string) => {
+    const next = selectedCats.includes(id)
+      ? selectedCats.filter((c) => c !== id)
+      : [...selectedCats, id]
+    setValue('categoryIds', next, { shouldDirty: true })
   }
 
   const onSubmit = handleSubmit((values) => {
@@ -90,7 +102,8 @@ export function QuickCapture() {
           values.kind === 'todo' && reminderEnabled && values.dueAt
             ? computeRemindAt(values.dueAt, lead)
             : null,
-        categoryIds: values.categoryId ? [values.categoryId] : [],
+        recurrence: values.kind === 'todo' ? recurrence : 'none',
+        categoryIds: values.categoryIds ?? [],
         tagIds: values.tagIds ?? []
       },
       {
@@ -227,69 +240,60 @@ export function QuickCapture() {
               ) : (
                 <p className="text-xs text-muted-foreground">设置截止日后可开启提醒</p>
               )}
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                <Label className="text-xs text-muted-foreground">重复</Label>
+                <Select value={recurrence} onValueChange={setRecurrence}>
+                  <SelectTrigger className="h-8 w-36 bg-card">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">不重复</SelectItem>
+                    <SelectItem value="daily">每天</SelectItem>
+                    <SelectItem value="weekly">每周</SelectItem>
+                    <SelectItem value="monthly">每月</SelectItem>
+                  </SelectContent>
+                </Select>
+                <span className="text-xs text-muted-foreground">完成后自动生成下一次</span>
+              </div>
             </div>
           ) : null}
 
-          {/* 4. 归类：分类 + 标签同一区块 */}
+          {/* 4. 归类：标签 + 分类（顺序与编辑表单一致） */}
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">分类（可选）</Label>
-              <Controller
-                control={control}
-                name="categoryId"
-                render={({ field }) => (
-                  <Select
-                    value={field.value ?? 'none'}
-                    onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="不归类" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">不归类</SelectItem>
-                      {categories.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          <span className="flex items-center gap-2">
-                            <span>{c.icon}</span>
-                            {c.name}
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
+              <Label className="text-xs text-muted-foreground">标签（可选）</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {tags.map((t) => (
+                  <TagBadge
+                    key={t.id}
+                    tag={t}
+                    active={selectedTags.includes(t.id)}
+                    onClick={() => toggleTag(t.id)}
+                  />
+                ))}
+                {tags.length === 0 ? (
+                  <span className="text-xs text-muted-foreground">暂无标签，可在「标签」页添加</span>
+                ) : null}
+              </div>
             </div>
 
-            {tags.length > 0 ? (
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">标签（可选）</Label>
-                <div className="flex flex-wrap gap-1.5">
-                  {tags.map((t) => {
-                    const on = selectedTags.includes(t.id)
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => toggleTag(t.id)}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-                          on
-                            ? 'border-primary/40 bg-primary/10 text-foreground'
-                            : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
-                        )}
-                      >
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: t.color }}
-                        />
-                        {t.name}
-                      </button>
-                    )
-                  })}
-                </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">分类（可选）</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {categories.map((c) => (
+                  <CategoryBadge
+                    key={c.id}
+                    category={c}
+                    active={selectedCats.includes(c.id)}
+                    onClick={() => toggleCategory(c.id)}
+                  />
+                ))}
+                {categories.length === 0 ? (
+                  <span className="text-xs text-muted-foreground">暂无分类</span>
+                ) : null}
               </div>
-            ) : null}
+            </div>
           </div>
 
           {/* 5. 底栏：偏好 + 操作 */}
