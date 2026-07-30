@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, shell } from 'electron'
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, shell } from 'electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import {
@@ -17,6 +17,7 @@ import {
 import { approveAgent, cancelAgent, resetAgent, startAgent, testAiConnection } from './ai'
 import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
+import { showNotification } from './notify'
 import { startSyncScheduler, stopSyncScheduler } from './sync'
 import { setupUpdater } from './updater'
 
@@ -118,21 +119,17 @@ function registerCaptureShortcut(accelerator: string): boolean {
 // 渲染层请求弹 Windows 原生通知（可带 itemId，点击定位）
 ipcMain.handle(
   'notify',
-  (_event, payload: { title?: string; body?: string; itemId?: string }) => {
-    if (!Notification.isSupported()) return false
-    const notification = new Notification({
+  (_event, payload: { title?: string; body?: string; itemId?: string }) =>
+    showNotification({
       title: payload?.title ?? '智匣',
-      body: payload?.body ?? ''
-    })
-    notification.on('click', () => {
-      focusMain()
-      if (payload?.itemId) {
-        mainWindow?.webContents.send('open-item', { id: payload.itemId })
+      body: payload?.body ?? '',
+      onClick: () => {
+        focusMain()
+        if (payload?.itemId) {
+          mainWindow?.webContents.send('open-item', { id: payload.itemId })
+        }
       }
     })
-    notification.show()
-    return true
-  }
 )
 
 // 渲染层 → 主进程 → .NET sidecar 的 JSON-RPC 调用

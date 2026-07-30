@@ -1,5 +1,6 @@
-import { BrowserWindow, Notification } from 'electron'
+import { BrowserWindow } from 'electron'
 import { sidecar } from './sidecar'
+import { showNotification } from './notify'
 
 const POLL_MS = 30_000
 const FIRST_CHECK_MS = 3_000
@@ -23,17 +24,19 @@ export function startReminderScheduler(getWindow: () => BrowserWindow | null): v
       const items = (await sidecar.invoke('item.listDueReminders')) as DueItem[] | null
       if (!items || items.length === 0) return
       for (const item of items) {
-        const notification = new Notification({ title: '智匣 · 待办提醒', body: item.content })
-        notification.on('click', () => {
-          const win = getWindow()
-          if (win) {
-            if (win.isMinimized()) win.restore()
-            win.show()
-            win.focus()
-            win.webContents.send('open-item', { id: item.id })
+        showNotification({
+          title: '智匣 · 待办提醒',
+          body: item.content,
+          onClick: () => {
+            const win = getWindow()
+            if (win) {
+              if (win.isMinimized()) win.restore()
+              win.show()
+              win.focus()
+              win.webContents.send('open-item', { id: item.id })
+            }
           }
         })
-        notification.show()
         await sidecar.invoke('item.markReminded', { id: item.id })
       }
     } catch (error) {
