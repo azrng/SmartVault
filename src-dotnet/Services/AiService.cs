@@ -1,6 +1,5 @@
 using System.ClientModel;
 using System.Text;
-using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using SmartVault.Sidecar.Errors;
 using SmartVault.Sidecar.Integrations;
@@ -34,10 +33,15 @@ public sealed class AiService
     /// <returns>润色后的最终文本（取消时为已累积部分）。</returns>
     public async Task<string> BeautifyAsync(BeautifyRequest req, Func<string, Task> onDelta, CancellationToken ct)
     {
-        // 对齐 manhattan：instructions 进 agent 构造，Temperature 进 runOptions，消息以列表传入
-        var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, SystemPrompt, "SmartVaultBeautifier");
-        var messages = new List<ChatMessage> { new(ChatRole.User, req.Content) };
-        var runOptions = new ChatClientAgentRunOptions(new ChatOptions { Temperature = (float)req.Temperature });
+        // 美化不需要 agent（无工具/会话/审批），直接用裸 IChatClient 流式补全，
+        // 避免 ChatClientAgent 链路对部分模型/中转的兼容问题。
+        var chatClient = _client.CreateChatClient(req.BaseUrl, req.ApiKey, req.Model);
+        var chatHistory = new List<ChatMessage>
+        {
+            new(ChatRole.System, SystemPrompt),
+            new(ChatRole.User, req.Content)
+        };
+        var options = new ChatOptions { Temperature = (float)req.Temperature };
         var full = new StringBuilder();
         var isFirstTextDelta = true;
         var hadReasoning = false;
@@ -45,7 +49,7 @@ public sealed class AiService
         var lastFinish = string.Empty;
         try
         {
-            await foreach (var update in agent.RunStreamingAsync(messages, null, runOptions, ct).ConfigureAwait(false))
+            await foreach (var update in chatClient.GetStreamingResponseAsync(chatHistory, options, ct).ConfigureAwait(false))
             {
                 updateCount++;
                 lastFinish = update.FinishReason?.ToString() ?? lastFinish;

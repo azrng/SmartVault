@@ -44,4 +44,21 @@ public sealed class OpenAiClient
             .AsIChatClient();
         return new ChatClientAgent(chatClient, instructions: instructions, name: name, tools: tools);
     }
+
+    /// <summary>
+    /// 构建一个裸 IChatClient（OpenAI 兼容），用于不需要 agent 能力（工具/会话/审批）的纯流式补全，
+    /// 如内容美化。直接用 GetStreamingResponseAsync，避免 ChatClientAgent 链路对部分模型/中转的兼容问题。
+    /// </summary>
+    public IChatClient CreateChatClient(string baseUrl, string apiKey, string model)
+    {
+        var options = new OpenAIClientOptions();
+        if (!string.IsNullOrWhiteSpace(baseUrl))
+        {
+            options.Endpoint = new Uri(baseUrl.TrimEnd('/'));
+        }
+
+        return new OpenAIClient(new ApiKeyCredential(apiKey), options)
+            .GetChatClient(model)
+            .AsIChatClient();
+    }
 }
