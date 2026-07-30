@@ -57,7 +57,10 @@ export const REMIND_LEADS = [
   { label: '提前 15 分钟', value: 15 },
   { label: '提前 30 分钟', value: 30 },
   { label: '提前 1 小时', value: 60 },
-  { label: '提前 1 天', value: 1440 }
+  { label: '提前 1 天', value: 1440 },
+  { label: '提前 2 天', value: 2880 },
+  { label: '提前 3 天', value: 4320 },
+  { label: '提前 5 天', value: 7200 }
 ] as const
 
 /** HH:mm（仅时分），用于「今天到期」等今日场景，省去冗余日期 */
@@ -87,6 +90,13 @@ export function datetimeLocalToIso(value: string): string | null {
 export function computeRemindAt(dueLocal: string, leadMinutes: number): string {
   const due = new Date(dueLocal)
   return new Date(due.getTime() - leadMinutes * 60_000).toISOString()
+}
+
+/** 计算的提醒时间是否还在未来（提交前校验，避免设置已过期的提醒） */
+export function isReminderUpcoming(dueLocal: string, leadMinutes: number): boolean {
+  if (!dueLocal) return false
+  const remindAt = new Date(dueLocal).getTime() - leadMinutes * 60_000
+  return Number.isFinite(remindAt) && remindAt > Date.now()
 }
 
 /** 由截止与提醒时间反推提前分钟数（用于回填编辑表单） */

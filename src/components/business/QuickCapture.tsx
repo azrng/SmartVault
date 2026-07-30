@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso } from '@/lib/utils/date'
+import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso, isReminderUpcoming } from '@/lib/utils/date'
 import {
   Select,
   SelectContent,
@@ -89,6 +89,15 @@ export function QuickCapture() {
   }
 
   const onSubmit = handleSubmit((values) => {
+    if (
+      values.kind === 'todo' &&
+      reminderEnabled &&
+      values.dueAt &&
+      !isReminderUpcoming(values.dueAt, lead)
+    ) {
+      toast.error('提醒时间已过', '请调晚截止时间或减小提前量')
+      return
+    }
     createItem.mutate(
       {
         content: values.content,

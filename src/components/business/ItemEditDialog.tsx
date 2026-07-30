@@ -13,7 +13,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useTags, useCategories } from '@/lib/query/taxonomy'
-import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso, deriveLeadMinutes, isoToDatetimeLocal } from '@/lib/utils/date'
+import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso, deriveLeadMinutes, isoToDatetimeLocal, isReminderUpcoming } from '@/lib/utils/date'
 import { useUpdateItem, useMoveQuadrant, isIpcError } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { TagBadge } from './TagBadge'
@@ -64,6 +64,10 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
     const trimmed = content.trim()
     if (!trimmed) {
       toast.error('内容不能为空')
+      return
+    }
+    if (item.kind === 'todo' && reminderEnabled && dueAt && !isReminderUpcoming(dueAt, lead)) {
+      toast.error('提醒时间已过', '请调晚截止时间或减小提前量')
       return
     }
     update.mutate(
