@@ -218,6 +218,7 @@ public sealed class AiAgentService
     /// <summary>写工具用 ApprovalRequiredAIFunction 包裹，读工具直接暴露。</summary>
     private IList<AITool> BuildTools() => new List<AITool>
     {
+        AIFunctionFactory.Create(_tools.GetCurrentTime),
         new ApprovalRequiredAIFunction(AIFunctionFactory.Create(_tools.CreateItem)),
         AIFunctionFactory.Create(_tools.SearchItems),
         new ApprovalRequiredAIFunction(AIFunctionFactory.Create(_tools.CompleteItem)),

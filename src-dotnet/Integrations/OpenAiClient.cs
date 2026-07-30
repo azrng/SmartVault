@@ -32,16 +32,7 @@ public sealed class OpenAiClient
         string name,
         IList<AITool>? tools = null)
     {
-        // 自定义基地址（OpenAI / Ollama 等兼容服务）；为空时回退官方默认
-        var options = new OpenAIClientOptions();
-        if (!string.IsNullOrWhiteSpace(baseUrl))
-        {
-            options.Endpoint = new Uri(baseUrl.TrimEnd('/'));
-        }
-
-        var chatClient = new OpenAIClient(new ApiKeyCredential(apiKey), options)
-            .GetChatClient(model)
-            .AsIChatClient();
+        var chatClient = CreateChatClient(baseUrl, apiKey, model);
         return new ChatClientAgent(chatClient, instructions: instructions, name: name, tools: tools);
     }
 

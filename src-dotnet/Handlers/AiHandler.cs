@@ -71,13 +71,20 @@ public sealed class AiHandler
 
         using var cts = new CancellationTokenSource(StreamTimeoutMs);
         _streams[req.RequestId] = cts;
+        Console.Error.WriteLine($"[ai_beautify] start requestId={req.RequestId} model={req.Model} baseUrlLen={req.BaseUrl?.Length ?? 0} contentLen={req.Content?.Length ?? 0}");
 
-        Task OnDelta(string delta) =>
-            _writer.WriteNotificationAsync("ai.beautify.chunk", new { requestId = req.RequestId, delta });
+        // 每个 delta 回调：向主进程推送流式通知（requestId 关联），并计数
+        var chunkCount = 0;
+        Task OnDelta(string delta)
+        {
+            chunkCount++;
+            return _writer.WriteNotificationAsync("ai.beautify.chunk", new { requestId = req.RequestId, delta });
+        }
 
         try
         {
             var text = await _beautify.BeautifyAsync(req, OnDelta, cts.Token).ConfigureAwait(false);
+            Console.Error.WriteLine($"[ai_beautify] done requestId={req.RequestId} chunks={chunkCount} textLen={text.Length}");
             return new BeautifyResultDto { Text = text, Cancelled = cts.IsCancellationRequested };
         }
         finally

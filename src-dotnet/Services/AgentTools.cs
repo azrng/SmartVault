@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Azrng.Core.Extension;
 using SmartVault.Sidecar.Models;
 
 namespace SmartVault.Sidecar.Services;
@@ -19,6 +20,9 @@ public sealed class AgentTools
         _tags = tags;
         _categories = categories;
     }
+
+    [Description("获取当前时间")]
+    public string GetCurrentTime() => DateTime.Now.ToStandardString();
 
     [Description("创建一条记录或待办。tagNames/categoryNames 按名称匹配，不存在则自动创建。")]
     public string CreateItem(
