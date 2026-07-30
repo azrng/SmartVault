@@ -36,10 +36,14 @@ public sealed class AiService
         var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, req.Temperature, SystemPrompt, "SmartVaultBeautifier");
         var full = new StringBuilder();
         var hadReasoning = false;
+        var updateCount = 0;
+        var lastFinish = string.Empty;
         try
         {
             await foreach (var update in agent.RunStreamingAsync(req.Content, cancellationToken: ct).ConfigureAwait(false))
             {
+                updateCount++;
+                lastFinish = update.FinishReason?.ToString() ?? lastFinish;
                 // 诊断：模型是否只返回了推理内容（推理模型常见）
                 if (string.IsNullOrEmpty(update.Text) && update.Contents.Any(c => c is TextReasoningContent))
                 {
@@ -92,10 +96,13 @@ public sealed class AiService
         var text = full.ToString().Trim();
         if (string.IsNullOrEmpty(text))
         {
+            // 诊断日志：模型返回为空时记录流式细节，便于定位（流式不兼容 / 仅推理 / 模型空响应）
+            Console.Error.WriteLine(
+                $"[ai_empty] model={req.Model} updates={updateCount} hadReasoning={hadReasoning} finish={lastFinish} contentLen={req.Content?.Length ?? 0}");
             // 区分：仅推理无正文（多为推理模型） vs 完全无内容
             var msg = hadReasoning
                 ? "模型只返回了推理内容，未给出正文；请换用非推理模型或在设置页检查模型"
-                : "模型未返回有效内容";
+                : "模型未返回有效内容（若反复出现，可能是该服务对流式响应兼容不佳，可换模型或 BaseUrl）";
             throw new DomainException("ai_empty", msg);
         }
         return text;
@@ -103,8 +110,7 @@ public sealed class AiService
 
     /// <summary>系统提示词：约束只做内容润色，不推断元数据。</summary>
     private const string SystemPrompt =
-        "你是一个文字润色助手。把用户输入的碎片念头改写成清晰、简洁、完整的事项描述。" +
-        "要求：保留原意，不得编造用户未提及的信息；不要添加或推断日期、时间、截止日、象限、标签、分类、提醒等任何元数据；" +
-        "不要加标题、列表符号、Markdown 或多余前缀，只输出润色后的纯文本；" +
-        "输出语言与输入一致，保留用户原用的术语和专有名词；尽量精炼。";
+        "你是智匣的文字润色助手。请把用户发来的碎片念头改写为清晰、简洁、完整的事项描述，直接输出润色后的文字。" +
+        "保留原意，不要编造用户未提及的信息；不要添加日期、时间、象限、标签、分类等任何元数据；" +
+        "不要使用 Markdown、标题或列表符号；输出语言与输入一致，保留用户原用的术语。";
 }
