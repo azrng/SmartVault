@@ -37,7 +37,7 @@ import { QUADRANTS } from '@/lib/quadrant'
 import { TagBadge } from './TagBadge'
 import { ItemEditDialog } from './ItemEditDialog'
 import { ConfirmDialog } from './ConfirmDialog'
-import { formatDateTime } from '@/lib/utils/date'
+import { formatDateTime, formatTime } from '@/lib/utils/date'
 import { cn } from '@/lib/utils/cn'
 
 const RECURRENCE_LABEL: Record<string, string> = {
@@ -46,7 +46,7 @@ const RECURRENCE_LABEL: Record<string, string> = {
   monthly: '每月'
 }
 
-export function ItemCard({ item }: { item: Item }) {
+export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean }) {
   const { data: tags = [] } = useTags()
   const { data: categories = [] } = useCategories()
   const convert = useConvertItem()
@@ -120,7 +120,9 @@ export function ItemCard({ item }: { item: Item }) {
             </Badge>
           ) : null}
           {item.dueAt ? (
-            <span className="text-xs text-muted-foreground">截止 {formatDateTime(item.dueAt)}</span>
+            <span className="text-xs text-muted-foreground">
+              截止 {timeOnly ? formatTime(item.dueAt) : formatDateTime(item.dueAt)}
+            </span>
           ) : null}
           {recurrence ? (
             <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">

@@ -24,12 +24,14 @@ function Section({
   title,
   count,
   tone,
-  items
+  items,
+  timeOnly
 }: {
   title: string
   count: number
   tone: 'danger' | 'primary'
   items: Item[]
+  timeOnly?: boolean
 }) {
   if (items.length === 0) return null
   return (
@@ -46,7 +48,7 @@ function Section({
       </div>
       <div className="space-y-2">
         {items.map((item) => (
-          <ItemCard key={item.id} item={item} />
+          <ItemCard key={item.id} item={item} timeOnly={timeOnly} />
         ))}
       </div>
     </section>
@@ -103,7 +105,7 @@ export function TodayPage() {
       ) : (
         <div className="space-y-6">
           <Section title="逾期" count={overdue.length} tone="danger" items={overdue} />
-          <Section title="今天到期" count={today.length} tone="primary" items={today} />
+          <Section title="今天到期" count={today.length} tone="primary" items={today} timeOnly />
           <Section title="今天创建" count={createdToday.length} tone="primary" items={createdToday} />
         </div>
       )}

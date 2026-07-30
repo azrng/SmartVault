@@ -60,6 +60,14 @@ export const REMIND_LEADS = [
   { label: '提前 1 天', value: 1440 }
 ] as const
 
+/** HH:mm（仅时分），用于「今天到期」等今日场景，省去冗余日期 */
+export function formatTime(iso: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 /** ISO → datetime-local 输入值（YYYY-MM-DDTHH:mm，本地时区），用于回填 datetime-local 输入框 */
 export function isoToDatetimeLocal(iso: string | null | undefined): string {
   if (!iso) return ''
