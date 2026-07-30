@@ -16,6 +16,8 @@ import { TimelinePage } from '@/features/timeline/TimelinePage'
 import { DataPage } from '@/features/data/DataPage'
 import { AgentPage } from '@/features/agent/AgentPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { useAppConfig } from '@/lib/query/config'
+import type { ReactNode } from 'react'
 
 /** 上报渲染层偏好到主进程，供云备份写入 settings.json（globalShortcut 主进程自取）。 */
 function useReportSettings() {
@@ -27,6 +29,16 @@ function useReportSettings() {
   }, [notificationsEnabled, continueCapture, theme])
 }
 
+/** 仅在已配置 AI（baseUrl+model+apiKey）时放行到 Agent 页；否则重定向收件箱。 */
+function RequireAiConfig({ children }: { children: ReactNode }) {
+  const { data: appConfig, isLoading } = useAppConfig()
+  const configured = Boolean(
+    appConfig?.ai?.baseUrl && appConfig?.ai?.model && appConfig?.ai?.hasApiKey
+  )
+  if (isLoading) return null
+  return configured ? <>{children}</> : <Navigate to="/inbox" replace />
+}
+
 export default function App() {
   useReportSettings()
   return (
@@ -34,7 +46,14 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/today" element={<TodayPage />} />
-          <Route path="/agent" element={<AgentPage />} />
+          <Route
+            path="/agent"
+            element={
+              <RequireAiConfig>
+                <AgentPage />
+              </RequireAiConfig>
+            }
+          />
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/matrix" element={<MatrixPage />} />
           <Route path="/calendar" element={<CalendarPage />} />

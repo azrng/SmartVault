@@ -53,6 +53,8 @@ export function useAgent(): UseAgent {
   const streamRef = useRef<AgentStream | null>(null)
   const sessionRef = useRef(sessionId)
   sessionRef.current = sessionId
+  /** 本轮是否已收到 cancelled error 事件（用于 done.catch 区分取消与真实失败） */
+  const cancelledRef = useRef(false)
 
   const cancel = useCallback(() => {
     const stream = streamRef.current
@@ -77,6 +79,7 @@ export function useAgent(): UseAgent {
     const stream = agentStream(sessionRef.current, content)
     streamRef.current = stream
     setIsStreaming(true)
+    cancelledRef.current = false
 
     stream.onEvent((e) => {
       switch (e.event) {
@@ -113,9 +116,10 @@ export function useAgent(): UseAgent {
           )
           break
         case 'error':
-          setMessages((prev) =>
-            patchLast(prev, (m) => ({ ...m, status: 'error' }))
-          )
+          if (e.code === 'cancelled') {
+            cancelledRef.current = true
+          }
+          setMessages((prev) => patchLast(prev, (m) => ({ ...m, status: 'error' })))
           break
         // session_created / thinking_started：状态已由占位体现，无需额外动作
       }
@@ -133,8 +137,11 @@ export function useAgent(): UseAgent {
         streamRef.current = null
         setIsStreaming(false)
         setPendingApproval(null)
-        const message = (err as { message?: string })?.message
-        toast.error('对话出错', message || '请稍后重试或检查 AI 配置')
+        // 取消不算出错（error 事件已更新消息状态）；其他失败才 toast
+        if (!cancelledRef.current) {
+          const message = (err as { message?: string })?.message
+          toast.error('对话出错', message || '请稍后重试或检查 AI 配置')
+        }
       })
   }, [])
 

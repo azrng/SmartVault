@@ -15,6 +15,7 @@ import {
   Sparkles
 } from 'lucide-react'
 import { useCategories } from '@/lib/query/taxonomy'
+import { useAppConfig } from '@/lib/query/config'
 import { useUiStore } from '@/stores/uiStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { BrandMark } from '@/components/brand/BrandMark'
@@ -37,6 +38,11 @@ const NAV = [
 
 export function SidebarNav() {
   const { data: categories = [] } = useCategories()
+  const { data: appConfig } = useAppConfig()
+  const aiConfigured = Boolean(
+    appConfig?.ai?.baseUrl && appConfig?.ai?.model && appConfig?.ai?.hasApiKey
+  )
+  const navItems = NAV.filter((n) => n.to !== '/agent' || aiConfigured)
   const openCapture = useUiStore((s) => s.openCapture)
   const theme = useThemeStore((s) => s.theme)
   const toggleTheme = useThemeStore((s) => s.toggleTheme)
@@ -82,7 +88,7 @@ export function SidebarNav() {
 
       <nav className="mt-3 flex-1 overflow-y-auto px-2 pb-4">
         <ul className="space-y-0.5">
-          {NAV.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon
             return (
               <li key={item.to}>
