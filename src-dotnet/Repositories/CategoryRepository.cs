@@ -5,7 +5,7 @@ using SmartVault.Sidecar.Models;
 
 namespace SmartVault.Sidecar.Repositories;
 
-/// <summary>分类表数据访问（基于 Common.Dapper）。</summary>
+/// <summary>分类表数据访问（基于 Common.Dapper，全异步）。</summary>
 public sealed class CategoryRepository : ICategoryRepository
 {
     private readonly IDapperRepository _db;
@@ -20,49 +20,47 @@ public sealed class CategoryRepository : ICategoryRepository
     }
 
     /// <summary>列出全部分类（按 sort_order）。</summary>
-    public List<CategoryDto> List()
+    public async Task<List<CategoryDto>> List()
     {
-        return _db.Query<CategoryDto>($"SELECT {SelectCols} FROM categories ORDER BY sort_order") ?? new List<CategoryDto>();
+        return await _db.QueryAsync<CategoryDto>($"SELECT {SelectCols} FROM categories ORDER BY sort_order").ConfigureAwait(false) ?? new List<CategoryDto>();
     }
 
     /// <summary>按 id 查找分类。</summary>
-    public CategoryDto? FindById(string id)
+    public async Task<CategoryDto?> FindById(string id)
     {
-        return _db.QueryFirstOrDefault<CategoryDto>(
+        return await _db.QueryFirstOrDefaultAsync<CategoryDto>(
             $"SELECT {SelectCols} FROM categories WHERE id = @Id LIMIT 1",
-            new { Id = id });
+            new { Id = id }).ConfigureAwait(false);
     }
 
     /// <summary>分类总数（用于新建时的 sort_order）。</summary>
-    public int Count()
+    public async Task<int> Count()
     {
-        return _db.ExecuteScalar<int>("SELECT COUNT(*) FROM categories");
+        return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM categories").ConfigureAwait(false);
     }
 
     /// <summary>插入分类。</summary>
-    public void Insert(CategoryDto category)
+    public async Task Insert(CategoryDto category)
     {
-        _db.Execute(
+        await _db.ExecuteAsync(
             """
             INSERT INTO categories (id, name, color, icon, description, sort_order)
             VALUES (@Id, @Name, @Color, @Icon, @Description, @SortOrder)
             """,
-            category);
+            category).ConfigureAwait(false);
     }
 
     /// <summary>全量替换分类（导入用）：清空 categories 后按备份逐条写入（事务由调用方持有）。</summary>
-    /// <param name="categories">备份中的分类集合。</param>
-    /// <param name="tx">由 Service 持有的事务，保证与标签/事项同原子提交。</param>
-    public void ReplaceAll(IEnumerable<CategoryDto> categories, IDbTransaction tx)
+    public async Task ReplaceAll(IEnumerable<CategoryDto> categories, IDbTransaction tx)
     {
-        _db.Execute("DELETE FROM categories", null, tx);
+        await _db.ExecuteAsync("DELETE FROM categories", null, tx).ConfigureAwait(false);
         foreach (var cat in categories)
         {
             if (string.IsNullOrWhiteSpace(cat.Id) || string.IsNullOrWhiteSpace(cat.Name))
             {
                 continue;
             }
-            _db.Execute(
+            await _db.ExecuteAsync(
                 """
                 INSERT INTO categories (id, name, color, icon, description, sort_order)
                 VALUES (@Id, @Name, @Color, @Icon, @Description, @SortOrder)
@@ -76,12 +74,12 @@ public sealed class CategoryRepository : ICategoryRepository
                     Description = cat.Description ?? string.Empty,
                     SortOrder = cat.SortOrder
                 },
-                tx);
+                tx).ConfigureAwait(false);
         }
     }
 
     /// <summary>更新分类字段（仅更新传入的非 null 项）。</summary>
-    public void Update(string id, string? name, string? color, string? icon, string? description)
+    public async Task Update(string id, string? name, string? color, string? icon, string? description)
     {
         var sets = new List<string>();
         var p = new DynamicParameters();
@@ -91,31 +89,31 @@ public sealed class CategoryRepository : ICategoryRepository
         if (description != null) { sets.Add("description = @Description"); p.Add("Description", description); }
         if (sets.Count == 0) return;
         p.Add("Id", id);
-        _db.Execute($"UPDATE categories SET {string.Join(", ", sets)} WHERE id = @Id", p);
+        await _db.ExecuteAsync($"UPDATE categories SET {string.Join(", ", sets)} WHERE id = @Id", p).ConfigureAwait(false);
     }
 
     /// <summary>按给定 id 顺序重写 sort_order。</summary>
-    public void Reorder(IReadOnlyList<string> orderedIds)
+    public async Task Reorder(IReadOnlyList<string> orderedIds)
     {
-        _db.ExecuteInTransaction(tx =>
+        await _db.ExecuteInTransactionAsync(async tx =>
         {
             for (int i = 0; i < orderedIds.Count; i++)
             {
-                _db.Execute(
+                await _db.ExecuteAsync(
                     "UPDATE categories SET sort_order = @Sort WHERE id = @Id",
                     new { Sort = i, Id = orderedIds[i] },
-                    tx);
+                    tx).ConfigureAwait(false);
             }
-        });
+        }).ConfigureAwait(false);
     }
 
     /// <summary>删除分类仅解除归属，不删事项。</summary>
-    public void Delete(string id)
+    public async Task Delete(string id)
     {
-        _db.ExecuteInTransaction(tx =>
+        await _db.ExecuteInTransactionAsync(async tx =>
         {
-            _db.Execute("DELETE FROM item_categories WHERE category_id = @Id", new { Id = id }, tx);
-            _db.Execute("DELETE FROM categories WHERE id = @Id", new { Id = id }, tx);
-        });
+            await _db.ExecuteAsync("DELETE FROM item_categories WHERE category_id = @Id", new { Id = id }, tx).ConfigureAwait(false);
+            await _db.ExecuteAsync("DELETE FROM categories WHERE id = @Id", new { Id = id }, tx).ConfigureAwait(false);
+        }).ConfigureAwait(false);
     }
 }

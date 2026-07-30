@@ -5,7 +5,7 @@ using SmartVault.Sidecar.Models;
 
 namespace SmartVault.Sidecar.Repositories;
 
-/// <summary>事项表数据访问：查询、写入与关联标签/分类（基于 Common.Dapper）。</summary>
+/// <summary>事项表数据访问：查询、写入与关联标签/分类（基于 Common.Dapper，全异步）。</summary>
 public sealed class ItemRepository : IItemRepository
 {
     private readonly IDapperRepository _db;
@@ -26,7 +26,7 @@ public sealed class ItemRepository : IItemRepository
     /// 按条件列出事项，支持分页与多种排序。
     /// Limit&gt;0 时分页（单页最大 200）；Limit=0 表示不限制（导出等场景）。
     /// </summary>
-    public ItemListResultDto List(ItemListQuery query)
+    public async Task<ItemListResultDto> List(ItemListQuery query)
     {
         var where = new List<string> { "1=1" };
         var p = new DynamicParameters();
@@ -42,7 +42,7 @@ public sealed class ItemRepository : IItemRepository
         var whereSql = string.Join(" AND ", where);
         var orderSql = BuildOrderBy(query.SortBy);
 
-        var total = _db.ExecuteScalar<int>($"SELECT COUNT(*) FROM items WHERE {whereSql}", p);
+        var total = await _db.ExecuteScalarAsync<int>($"SELECT COUNT(*) FROM items WHERE {whereSql}", p).ConfigureAwait(false);
 
         var limit = query.Limit <= 0 ? 0 : Math.Min(query.Limit, 200);
         var offset = Math.Max(0, query.Offset);
@@ -55,10 +55,10 @@ public sealed class ItemRepository : IItemRepository
             p.Add("Offset", offset);
         }
 
-        var rows = _db.Query<ItemDto>(dataSql, p) ?? new List<ItemDto>();
+        var rows = await _db.QueryAsync<ItemDto>(dataSql, p).ConfigureAwait(false) ?? new List<ItemDto>();
         foreach (var item in rows)
         {
-            AttachLinks(item);
+            await AttachLinks(item).ConfigureAwait(false);
         }
 
         return new ItemListResultDto
@@ -72,11 +72,11 @@ public sealed class ItemRepository : IItemRepository
     }
 
     /// <summary>仅取 items 列表（兼容内部调用）。</summary>
-    public List<ItemDto> ListAll(ItemListQuery query)
+    public async Task<List<ItemDto>> ListAll(ItemListQuery query)
     {
         query.Limit = 0;
         query.Offset = 0;
-        return List(query).Items;
+        return (await List(query).ConfigureAwait(false)).Items;
     }
 
     private static void ApplyFilters(ItemListQuery query, Action<string, string?, object?> add)
@@ -190,48 +190,48 @@ public sealed class ItemRepository : IItemRepository
     }
 
     /// <summary>按主键查找事项；不存在返回 null。</summary>
-    public ItemDto? FindById(string id)
+    public async Task<ItemDto?> FindById(string id)
     {
-        var item = _db.QueryFirstOrDefault<ItemDto>(
+        var item = await _db.QueryFirstOrDefaultAsync<ItemDto>(
             $"SELECT {ItemCols} FROM items WHERE id = @Id LIMIT 1",
-            new { Id = id });
+            new { Id = id }).ConfigureAwait(false);
         if (item != null)
         {
-            AttachLinks(item);
+            await AttachLinks(item).ConfigureAwait(false);
         }
         return item;
     }
 
     /// <summary>插入事项及其标签/分类关联（事务）。</summary>
-    public void Insert(ItemDto item)
+    public async Task Insert(ItemDto item)
     {
-        _db.ExecuteInTransaction(tx =>
+        await _db.ExecuteInTransactionAsync(async tx =>
         {
-            InsertRow(item, tx);
-            ReplaceLinks(item.Id, item.TagIds, item.CategoryIds, tx);
-        });
+            await InsertRow(item, tx).ConfigureAwait(false);
+            await ReplaceLinks(item.Id, item.TagIds, item.CategoryIds, tx).ConfigureAwait(false);
+        }).ConfigureAwait(false);
     }
 
     /// <summary>全量替换事项（导入用）：清空事项及关联表后按备份逐条写入（事务由调用方持有）。</summary>
     /// <param name="items">备份中的事项集合。</param>
     /// <param name="tx">由 Service 持有的事务，保证与标签/分类同原子提交。</param>
-    public void ReplaceAll(IEnumerable<ItemDto> items, IDbTransaction tx)
+    public async Task ReplaceAll(IEnumerable<ItemDto> items, IDbTransaction tx)
     {
-        _db.Execute("DELETE FROM item_tags", null, tx);
-        _db.Execute("DELETE FROM item_categories", null, tx);
-        _db.Execute("DELETE FROM items", null, tx);
+        await _db.ExecuteAsync("DELETE FROM item_tags", null, tx).ConfigureAwait(false);
+        await _db.ExecuteAsync("DELETE FROM item_categories", null, tx).ConfigureAwait(false);
+        await _db.ExecuteAsync("DELETE FROM items", null, tx).ConfigureAwait(false);
         foreach (var item in items)
         {
             if (string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Content))
             {
                 continue;
             }
-            InsertFull(item, tx);
+            await InsertFull(item, tx).ConfigureAwait(false);
         }
     }
 
     /// <summary>更新字段与可选关联；改提醒时清空 reminded_at 以便重新触发。</summary>
-    public void Update(
+    public async Task Update(
         string id,
         string? content,
         string? dueAt,
@@ -240,7 +240,7 @@ public sealed class ItemRepository : IItemRepository
         List<string>? categoryIds,
         string? recurrence = null)
     {
-        _db.ExecuteInTransaction(tx =>
+        await _db.ExecuteInTransactionAsync(async tx =>
         {
             var sets = new List<string> { "due_at = @Due", "remind_at = @Remind", "reminded_at = NULL", "updated_at = @Updated" };
             var p = new DynamicParameters();
@@ -259,88 +259,88 @@ public sealed class ItemRepository : IItemRepository
                 p.Add("Recurrence", recurrence);
             }
             p.Add("Id", id);
-            _db.Execute($"UPDATE items SET {string.Join(", ", sets)} WHERE id = @Id", p, tx);
+            await _db.ExecuteAsync($"UPDATE items SET {string.Join(", ", sets)} WHERE id = @Id", p, tx).ConfigureAwait(false);
 
             if (tagIds != null || categoryIds != null)
             {
-                ReplaceLinks(id, tagIds, categoryIds, tx);
+                await ReplaceLinks(id, tagIds, categoryIds, tx).ConfigureAwait(false);
             }
-        });
+        }).ConfigureAwait(false);
     }
 
     /// <summary>设置或取消置顶。</summary>
-    public void SetPinned(string id, bool pinned)
+    public async Task SetPinned(string id, bool pinned)
     {
-        _db.Execute(
+        await _db.ExecuteAsync(
             "UPDATE items SET pinned_at = @P, updated_at = @U WHERE id = @Id",
             new
             {
                 P = pinned ? DateTime.UtcNow.ToString("o") : (object?)DBNull.Value,
                 U = DateTime.UtcNow.ToString("o"),
                 Id = id
-            });
+            }).ConfigureAwait(false);
     }
 
     /// <summary>按给定 id 顺序重写同一象限内的 sort_order。</summary>
-    public void Reorder(string quadrant, List<string> orderedIds)
+    public async Task Reorder(string quadrant, List<string> orderedIds)
     {
-        _db.ExecuteInTransaction(tx =>
+        await _db.ExecuteInTransactionAsync(async tx =>
         {
             for (var i = 0; i < orderedIds.Count; i++)
             {
-                _db.Execute(
+                await _db.ExecuteAsync(
                     "UPDATE items SET sort_order = @S, updated_at = @U WHERE id = @Id AND quadrant = @Q",
                     new { S = i, U = DateTime.UtcNow.ToString("o"), Id = orderedIds[i], Q = quadrant },
-                    tx);
+                    tx).ConfigureAwait(false);
             }
-        });
+        }).ConfigureAwait(false);
     }
 
     /// <summary>为事项追加标签（批量打标）。</summary>
-    public void AddTags(string id, List<string> tagIds)
+    public async Task AddTags(string id, List<string> tagIds)
     {
-        _db.ExecuteInTransaction(tx =>
+        await _db.ExecuteInTransactionAsync(async tx =>
         {
             foreach (var tagId in tagIds)
             {
-                _db.Execute(
+                await _db.ExecuteAsync(
                     "INSERT OR IGNORE INTO item_tags (item_id, tag_id) VALUES (@Item, @Tag)",
                     new { Item = id, Tag = tagId },
-                    tx);
+                    tx).ConfigureAwait(false);
             }
-            _db.Execute(
+            await _db.ExecuteAsync(
                 "UPDATE items SET updated_at = @U WHERE id = @Id",
                 new { U = DateTime.UtcNow.ToString("o"), Id = id },
-                tx);
-        });
+                tx).ConfigureAwait(false);
+        }).ConfigureAwait(false);
     }
 
     /// <summary>note↔todo 互转；todo→note 时清空象限、截止、完成与提醒。</summary>
-    public void Convert(string id, ItemKind targetKind, Quadrant? quadrant)
+    public async Task Convert(string id, ItemKind targetKind, Quadrant? quadrant)
     {
         if (targetKind == ItemKind.Todo)
         {
-            _db.Execute(
+            await _db.ExecuteAsync(
                 "UPDATE items SET kind = 'todo', quadrant = @Q, updated_at = @U WHERE id = @Id",
                 new
                 {
                     Q = (object?)(quadrant?.ToString().ToLowerInvariant()) ?? DBNull.Value,
                     U = DateTime.UtcNow.ToString("o"),
                     Id = id
-                });
+                }).ConfigureAwait(false);
         }
         else
         {
-            _db.Execute(
+            await _db.ExecuteAsync(
                 "UPDATE items SET kind = 'note', quadrant = NULL, due_at = NULL, done_at = NULL, remind_at = NULL, reminded_at = NULL, updated_at = @U WHERE id = @Id",
-                new { U = DateTime.UtcNow.ToString("o"), Id = id });
+                new { U = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
         }
     }
 
     /// <summary>拖拽改象限；若原为 note 则同时转为 todo（Q10）。</summary>
-    public void MoveQuadrant(string id, Quadrant quadrant)
+    public async Task MoveQuadrant(string id, Quadrant quadrant)
     {
-        _db.Execute(
+        await _db.ExecuteAsync(
             """
             UPDATE items
             SET kind = CASE WHEN kind = 'note' THEN 'todo' ELSE kind END,
@@ -348,48 +348,48 @@ public sealed class ItemRepository : IItemRepository
                 updated_at = @U
             WHERE id = @Id
             """,
-            new { Q = quadrant.ToString().ToLowerInvariant(), U = DateTime.UtcNow.ToString("o"), Id = id });
+            new { Q = quadrant.ToString().ToLowerInvariant(), U = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
     }
 
     /// <summary>设置或清除完成时间。</summary>
-    public void SetDone(string id, bool done)
+    public async Task SetDone(string id, bool done)
     {
-        _db.Execute(
+        await _db.ExecuteAsync(
             "UPDATE items SET done_at = @D, updated_at = @U WHERE id = @Id",
             new
             {
                 D = done ? DateTime.UtcNow.ToString("o") : (object?)DBNull.Value,
                 U = DateTime.UtcNow.ToString("o"),
                 Id = id
-            });
+            }).ConfigureAwait(false);
     }
 
     /// <summary>设置或清除归档时间。</summary>
-    public void SetArchived(string id, bool archived)
+    public async Task SetArchived(string id, bool archived)
     {
-        _db.Execute(
+        await _db.ExecuteAsync(
             "UPDATE items SET archived_at = @A, updated_at = @U WHERE id = @Id",
             new
             {
                 A = archived ? DateTime.UtcNow.ToString("o") : (object?)DBNull.Value,
                 U = DateTime.UtcNow.ToString("o"),
                 Id = id
-            });
+            }).ConfigureAwait(false);
     }
 
     /// <summary>硬删除事项及其标签/分类关联（事务）。</summary>
-    public void Delete(string id)
+    public async Task Delete(string id)
     {
-        _db.ExecuteInTransaction(tx =>
+        await _db.ExecuteInTransactionAsync(async tx =>
         {
-            _db.Execute("DELETE FROM item_tags WHERE item_id = @Id", new { Id = id }, tx);
-            _db.Execute("DELETE FROM item_categories WHERE item_id = @Id", new { Id = id }, tx);
-            _db.Execute("DELETE FROM items WHERE id = @Id", new { Id = id }, tx);
-        });
+            await _db.ExecuteAsync("DELETE FROM item_tags WHERE item_id = @Id", new { Id = id }, tx).ConfigureAwait(false);
+            await _db.ExecuteAsync("DELETE FROM item_categories WHERE item_id = @Id", new { Id = id }, tx).ConfigureAwait(false);
+            await _db.ExecuteAsync("DELETE FROM items WHERE id = @Id", new { Id = id }, tx).ConfigureAwait(false);
+        }).ConfigureAwait(false);
     }
 
     /// <summary>已到点且未提醒过的事项（未完成、未归档），按提醒时间升序。</summary>
-    public List<ItemDto> ListDueReminders()
+    public async Task<List<ItemDto>> ListDueReminders()
     {
         const string sql = """
             SELECT id AS Id, content AS Content, kind AS Kind, quadrant AS Quadrant,
@@ -404,37 +404,37 @@ public sealed class ItemRepository : IItemRepository
               AND archived_at IS NULL
             ORDER BY remind_at ASC
             """;
-        var rows = _db.Query<ItemDto>(sql, new { Now = DateTime.UtcNow.ToString("o") }) ?? new List<ItemDto>();
+        var rows = await _db.QueryAsync<ItemDto>(sql, new { Now = DateTime.UtcNow.ToString("o") }).ConfigureAwait(false) ?? new List<ItemDto>();
         foreach (var item in rows)
         {
-            AttachLinks(item);
+            await AttachLinks(item).ConfigureAwait(false);
         }
         return rows;
     }
 
     /// <summary>写入 reminded_at，表示已推送过提醒。</summary>
-    public void MarkReminded(string id)
+    public async Task MarkReminded(string id)
     {
-        _db.Execute(
+        await _db.ExecuteAsync(
             "UPDATE items SET reminded_at = @Now WHERE id = @Id",
-            new { Now = DateTime.UtcNow.ToString("o"), Id = id });
+            new { Now = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
     }
 
     /// <summary>返回事项所属分类 id 列表。</summary>
-    public List<string> CategoryIdsOf(string id) => LinkIds(id, "item_categories", "category_id");
+    public Task<List<string>> CategoryIdsOf(string id) => LinkIds(id, "item_categories", "category_id");
 
-    private void AttachLinks(ItemDto item)
+    private async Task AttachLinks(ItemDto item)
     {
-        item.TagIds = LinkIds(item.Id, "item_tags", "tag_id");
-        item.CategoryIds = LinkIds(item.Id, "item_categories", "category_id");
+        item.TagIds = await LinkIds(item.Id, "item_tags", "tag_id").ConfigureAwait(false);
+        item.CategoryIds = await LinkIds(item.Id, "item_categories", "category_id").ConfigureAwait(false);
     }
 
-    private void InsertRow(ItemDto item, IDbTransaction tx)
+    private async Task InsertRow(ItemDto item, IDbTransaction tx)
     {
-        _db.Execute(
+        await _db.ExecuteAsync(
             """
             INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence)
-            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @DoneAt, @RemindAt, @CreatedAt, @CreatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence)
+            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @Done, @RemindAt, @CreatedAt, @CreatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence)
             """,
             new
             {
@@ -443,7 +443,7 @@ public sealed class ItemRepository : IItemRepository
                 Kind = item.Kind.ToString().ToLowerInvariant(),
                 Quadrant = (object?)(item.Quadrant?.ToString().ToLowerInvariant()) ?? DBNull.Value,
                 DueAt = (object?)item.DueAt ?? DBNull.Value,
-                DoneAt = (object?)item.DoneAt ?? DBNull.Value,
+                Done = (object?)item.DoneAt ?? DBNull.Value,
                 RemindAt = (object?)item.RemindAt ?? DBNull.Value,
                 item.CreatedAt,
                 ArchivedAt = (object?)item.ArchivedAt ?? DBNull.Value,
@@ -451,12 +451,12 @@ public sealed class ItemRepository : IItemRepository
                 item.SortOrder,
                 Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence
             },
-            tx);
+            tx).ConfigureAwait(false);
     }
 
     /// <summary>导入全量写入单条事项：保留 updated_at，并补写标签/分类关联（事务由调用方持有）。</summary>
     /// <remarks>与 <see cref="InsertRow"/> 的区别：导入需保留备份里的 updated_at，而非用 created_at 覆盖。</remarks>
-    private void InsertFull(ItemDto item, IDbTransaction tx)
+    private async Task InsertFull(ItemDto item, IDbTransaction tx)
     {
         var kind = item.Kind == ItemKind.Todo ? "todo" : "note";
         var quadrant = item.Kind == ItemKind.Todo && item.Quadrant is not null
@@ -465,7 +465,7 @@ public sealed class ItemRepository : IItemRepository
         var created = string.IsNullOrWhiteSpace(item.CreatedAt) ? DateTime.UtcNow.ToString("o") : item.CreatedAt;
         var updated = string.IsNullOrWhiteSpace(item.UpdatedAt) ? created : item.UpdatedAt;
 
-        _db.Execute(
+        await _db.ExecuteAsync(
             """
             INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence)
             VALUES (@Id, @Content, @Kind, @Q, @Due, @Done, @Remind, @Reminded, @Created, @Updated, @Archived, @Pinned, @Sort, @Recurrence)
@@ -487,52 +487,52 @@ public sealed class ItemRepository : IItemRepository
                 Sort = item.SortOrder,
                 Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence
             },
-            tx);
+            tx).ConfigureAwait(false);
 
         foreach (var tagId in item.TagIds ?? new List<string>())
         {
-            _db.Execute(
+            await _db.ExecuteAsync(
                 "INSERT OR IGNORE INTO item_tags (item_id, tag_id) VALUES (@Item, @Tag)",
                 new { Item = item.Id, Tag = tagId },
-                tx);
+                tx).ConfigureAwait(false);
         }
         foreach (var catId in item.CategoryIds ?? new List<string>())
         {
-            _db.Execute(
+            await _db.ExecuteAsync(
                 "INSERT OR IGNORE INTO item_categories (item_id, category_id) VALUES (@Item, @Cat)",
                 new { Item = item.Id, Cat = catId },
-                tx);
+                tx).ConfigureAwait(false);
         }
     }
 
-    private void ReplaceLinks(string itemId, List<string>? tagIds, List<string>? categoryIds, IDbTransaction tx)
+    private async Task ReplaceLinks(string itemId, List<string>? tagIds, List<string>? categoryIds, IDbTransaction tx)
     {
         if (tagIds != null)
         {
-            ReplaceLinkTable(itemId, "item_tags", "tag_id", tagIds, tx);
+            await ReplaceLinkTable(itemId, "item_tags", "tag_id", tagIds, tx).ConfigureAwait(false);
         }
         if (categoryIds != null)
         {
-            ReplaceLinkTable(itemId, "item_categories", "category_id", categoryIds, tx);
+            await ReplaceLinkTable(itemId, "item_categories", "category_id", categoryIds, tx).ConfigureAwait(false);
         }
     }
 
-    private void ReplaceLinkTable(string itemId, string table, string column, List<string> ids, IDbTransaction tx)
+    private async Task ReplaceLinkTable(string itemId, string table, string column, List<string> ids, IDbTransaction tx)
     {
-        _db.Execute($"DELETE FROM {table} WHERE item_id = @Item", new { Item = itemId }, tx);
+        await _db.ExecuteAsync($"DELETE FROM {table} WHERE item_id = @Item", new { Item = itemId }, tx).ConfigureAwait(false);
         foreach (var linkId in ids)
         {
-            _db.Execute(
+            await _db.ExecuteAsync(
                 $"INSERT OR IGNORE INTO {table} (item_id, {column}) VALUES (@Item, @V)",
                 new { Item = itemId, V = linkId },
-                tx);
+                tx).ConfigureAwait(false);
         }
     }
 
-    private List<string> LinkIds(string itemId, string table, string column)
+    private async Task<List<string>> LinkIds(string itemId, string table, string column)
     {
-        return _db.Query<string>(
+        return await _db.QueryAsync<string>(
             $"SELECT {column} FROM {table} WHERE item_id = @Item",
-            new { Item = itemId }) ?? new List<string>();
+            new { Item = itemId }).ConfigureAwait(false) ?? new List<string>();
     }
 }

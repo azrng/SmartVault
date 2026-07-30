@@ -28,32 +28,24 @@ public sealed class TagHandler
     /// tag.update — 更新名称/颜色，params=UpdateTagRequest，返回 TagDto；
     /// tag.remove — 删除标签并解除事项关联，params=IdRequest，无 result。
     /// </remarks>
-    public Task<object?> HandleAsync(string method, JsonElement? p, CancellationToken ct)
+    public async Task<object?> HandleAsync(string method, JsonElement? p, CancellationToken ct)
     {
-        object? result;
         switch (method)
         {
             case "tag.list":
-                result = _service.List();
-                break;
+                return await _service.List().ConfigureAwait(false);
             case "tag.create":
-                result = _service.Create(HandlerParams.Parse<CreateTagRequest>(p));
-                break;
+                return await _service.Create(HandlerParams.Parse<CreateTagRequest>(p)).ConfigureAwait(false);
             case "tag.update":
-                result = _service.Update(HandlerParams.Parse<UpdateTagRequest>(p));
-                break;
+                return await _service.Update(HandlerParams.Parse<UpdateTagRequest>(p)).ConfigureAwait(false);
             case "tag.remove":
-                _service.Delete(HandlerParams.Parse<IdRequest>(p).Id);
-                result = null;
-                break;
+                await _service.Delete(HandlerParams.Parse<IdRequest>(p).Id).ConfigureAwait(false);
+                return null;
             case "tag.reorder":
-                _service.Reorder(HandlerParams.Parse<ReorderRequest>(p).OrderedIds);
-                result = null;
-                break;
+                await _service.Reorder(HandlerParams.Parse<ReorderRequest>(p).OrderedIds).ConfigureAwait(false);
+                return null;
             default:
                 throw new DomainException("method_not_found", $"未知方法: {method}");
         }
-
-        return Task.FromResult<object?>(result);
     }
 }

@@ -20,10 +20,6 @@ public sealed class DataHandler
     /// <summary>
     /// 处理备份与统计相关 JSON-RPC 方法。
     /// </summary>
-    /// <param name="method">方法名。</param>
-    /// <param name="p">请求 params。</param>
-    /// <param name="ct">取消标记。</param>
-    /// <returns>导出包、导入结果或统计摘要。</returns>
     /// <remarks>
     /// data.export — 导出逻辑备份对象 BackupDto（含归档）；
     /// data.exportZip — 导出 ZIP 包（base64），返回 BackupZipDto；
@@ -31,39 +27,38 @@ public sealed class DataHandler
     /// data.importZip — 从 ZIP base64 全量覆盖导入，params={ mode, base64 }；
     /// stats.summary — 统计仪表盘数据，返回 StatsSummaryDto。
     /// </remarks>
-    public Task<object?> HandleAsync(string method, JsonElement? p, CancellationToken ct)
+    public async Task<object?> HandleAsync(string method, JsonElement? p, CancellationToken ct)
     {
-        object? result = method switch
+        return method switch
         {
-            "data.export" => _backup.Export(HandlerParams.Parse<ExportSettingsRequest>(p).Settings),
-            "data.exportZip" => _backup.ExportZip(HandlerParams.Parse<ExportSettingsRequest>(p).Settings),
-            "data.import" => Import(p),
-            "data.importZip" => ImportZip(p),
-            "stats.summary" => _stats.GetStats(),
+            "data.export" => await _backup.Export(HandlerParams.Parse<ExportSettingsRequest>(p).Settings).ConfigureAwait(false),
+            "data.exportZip" => await _backup.ExportZip(HandlerParams.Parse<ExportSettingsRequest>(p).Settings).ConfigureAwait(false),
+            "data.import" => await Import(p).ConfigureAwait(false),
+            "data.importZip" => await ImportZip(p).ConfigureAwait(false),
+            "stats.summary" => await _stats.GetStats().ConfigureAwait(false),
             _ => throw new DomainException("method_not_found", $"未知方法: {method}")
         };
-        return Task.FromResult<object?>(result);
     }
 
     /// <summary>解析 import 请求并执行全量覆盖。</summary>
-    private ImportResultDto Import(JsonElement? p)
+    private async Task<ImportResultDto> Import(JsonElement? p)
     {
         var req = HandlerParams.Parse<ImportBackupRequest>(p);
         if (!string.Equals(req.Mode, "replace", StringComparison.OrdinalIgnoreCase))
         {
             throw new DomainException("invalid_params", "目前仅支持 mode=replace 全量覆盖导入");
         }
-        return _backup.ImportReplace(req.Backup);
+        return await _backup.ImportReplace(req.Backup).ConfigureAwait(false);
     }
 
     /// <summary>解析 importZip 请求并执行全量覆盖。</summary>
-    private ImportResultDto ImportZip(JsonElement? p)
+    private async Task<ImportResultDto> ImportZip(JsonElement? p)
     {
         var req = HandlerParams.Parse<ImportZipRequest>(p);
         if (!string.Equals(req.Mode, "replace", StringComparison.OrdinalIgnoreCase))
         {
             throw new DomainException("invalid_params", "目前仅支持 mode=replace 全量覆盖导入");
         }
-        return _backup.ImportFromZip(req.Base64);
+        return await _backup.ImportFromZip(req.Base64).ConfigureAwait(false);
     }
 }

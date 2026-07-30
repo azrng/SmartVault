@@ -9,7 +9,7 @@ using SmartVault.Sidecar.Repositories;
 
 namespace SmartVault.Sidecar.Services;
 
-/// <summary>备份导入导出（含 ZIP 打包与全量覆盖导入）。</summary>
+/// <summary>备份导入导出（含 ZIP 打包与全量覆盖导入，全异步）。</summary>
 public sealed class BackupService
 {
     private readonly IItemRepository _items;
@@ -27,23 +27,25 @@ public sealed class BackupService
 
     /// <summary>导出逻辑备份对象（含活跃与归档事项、标签、分类与可选应用偏好）。</summary>
     /// <param name="settings">应用偏好；非空时随备份携带。</param>
-    public BackupDto Export(AppSettingsDto? settings = null)
+    public async Task<BackupDto> Export(AppSettingsDto? settings = null)
     {
-        var all = _items.ListAll(new ItemListQuery
+        var all = await _items.ListAll(new ItemListQuery
         {
             ArchiveScope = "all",
             Kind = "all",
             Done = "all",
             Limit = 0
-        });
+        }).ConfigureAwait(false);
+        var tags = await _tags.List().ConfigureAwait(false);
+        var categories = await _categories.List().ConfigureAwait(false);
 
         return new BackupDto
         {
             Format = "smartvault-backup",
             Version = 1,
             ExportedAt = DateTime.UtcNow.ToString("o"),
-            Tags = _tags.List(),
-            Categories = _categories.List(),
+            Tags = tags,
+            Categories = categories,
             Items = all,
             Settings = settings
         };
@@ -53,9 +55,9 @@ public sealed class BackupService
     /// 导出为 ZIP 包（多文件）：manifest / tags / categories / items / [settings] / README。
     /// </summary>
     /// <param name="settings">应用偏好；非空时额外写入 settings.json。</param>
-    public BackupZipDto ExportZip(AppSettingsDto? settings = null)
+    public async Task<BackupZipDto> ExportZip(AppSettingsDto? settings = null)
     {
-        var backup = Export(settings);
+        var backup = await Export(settings).ConfigureAwait(false);
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
         var fileName = $"智匣备份-{stamp}.zip";
 
@@ -108,7 +110,7 @@ public sealed class BackupService
     }
 
     /// <summary>从 ZIP base64 解析并全量覆盖导入。</summary>
-    public ImportResultDto ImportFromZip(string base64)
+    public async Task<ImportResultDto> ImportFromZip(string base64)
     {
         if (string.IsNullOrWhiteSpace(base64))
         {
@@ -141,7 +143,7 @@ public sealed class BackupService
             throw new DomainException("invalid_backup", $"备份内容解析失败：{ex.Message}");
         }
 
-        var result = ImportReplace(backup);
+        var result = await ImportReplace(backup).ConfigureAwait(false);
         result.Settings = backup.Settings;
         return result;
     }
@@ -150,7 +152,7 @@ public sealed class BackupService
     /// 全量覆盖导入：清空现有数据后写入备份内容。
     /// 合并模式实现成本高（同名冲突、关联重映射），本期不做。
     /// </summary>
-    public ImportResultDto ImportReplace(BackupDto backup)
+    public async Task<ImportResultDto> ImportReplace(BackupDto backup)
     {
         if (backup is null)
         {
@@ -180,9 +182,9 @@ public sealed class BackupService
         using var tx = _unitOfWork.BeginTransaction();
         try
         {
-            _items.ReplaceAll(items, tx);
-            _tags.ReplaceAll(tags, tx);
-            _categories.ReplaceAll(categories, tx);
+            await _items.ReplaceAll(items, tx).ConfigureAwait(false);
+            await _tags.ReplaceAll(tags, tx).ConfigureAwait(false);
+            await _categories.ReplaceAll(categories, tx).ConfigureAwait(false);
             tx.Commit();
         }
         catch

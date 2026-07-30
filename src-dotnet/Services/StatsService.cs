@@ -3,7 +3,7 @@ using SmartVault.Sidecar.Repositories;
 
 namespace SmartVault.Sidecar.Services;
 
-/// <summary>统计汇总：总量、象限分布、近 7 天活跃、热门标签 / 分类等。</summary>
+/// <summary>统计汇总：总量、象限分布、近 7 天活跃、热门标签 / 分类等（全异步）。</summary>
 public sealed class StatsService
 {
     private readonly IItemRepository _items;
@@ -18,15 +18,15 @@ public sealed class StatsService
     }
 
     /// <summary>汇总统计：总量、象限、近 7 天、热门标签/分类等。</summary>
-    public StatsSummaryDto GetStats()
+    public async Task<StatsSummaryDto> GetStats()
     {
         var now = DateTime.UtcNow;
         var todayStart = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc);
         var todayEnd = todayStart.AddDays(1);
         var weekAgo = todayStart.AddDays(-7);
 
-        var active = _items.List(new ItemListQuery { Archived = false, Kind = "all", Done = "all" }).Items;
-        var archived = _items.List(new ItemListQuery { Archived = true, Kind = "all", Done = "all" }).Items;
+        var active = (await _items.List(new ItemListQuery { Archived = false, Kind = "all", Done = "all" }).ConfigureAwait(false)).Items;
+        var archived = (await _items.List(new ItemListQuery { Archived = true, Kind = "all", Done = "all" }).ConfigureAwait(false)).Items;
         var all = active.Concat(archived).ToList();
 
         var notes = active.Count(i => i.Kind == ItemKind.Note);
@@ -61,7 +61,7 @@ public sealed class StatsService
             if (byQ.ContainsKey(key)) byQ[key]++;
         }
 
-        var tagMap = _tags.List().ToDictionary(t => t.Id);
+        var tagMap = (await _tags.List().ConfigureAwait(false)).ToDictionary(t => t.Id);
         var tagCounts = new Dictionary<string, int>();
         foreach (var item in active)
         {
@@ -87,7 +87,7 @@ public sealed class StatsService
             })
             .ToList();
 
-        var catMap = _categories.List().ToDictionary(c => c.Id);
+        var catMap = (await _categories.List().ConfigureAwait(false)).ToDictionary(c => c.Id);
         var catCounts = new Dictionary<string, int>();
         foreach (var item in active)
         {

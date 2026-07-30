@@ -4,7 +4,7 @@ using SmartVault.Sidecar.Repositories;
 
 namespace SmartVault.Sidecar.Services;
 
-/// <summary>分类业务服务：增删改与详情聚合。</summary>
+/// <summary>分类业务服务：增删改与详情聚合（全异步）。</summary>
 public sealed class CategoryService
 {
     private readonly ICategoryRepository _categories;
@@ -19,10 +19,10 @@ public sealed class CategoryService
     }
 
     /// <summary>列出全部分类（按 sort_order）。</summary>
-    public List<CategoryDto> List() => _categories.List();
+    public Task<List<CategoryDto>> List() => _categories.List();
 
     /// <summary>创建分类；名称必填，默认图标与颜色。</summary>
-    public CategoryDto Create(CreateCategoryRequest request)
+    public async Task<CategoryDto> Create(CreateCategoryRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
         {
@@ -36,48 +36,44 @@ public sealed class CategoryService
             Color = string.IsNullOrEmpty(request.Color) ? "#2563eb" : request.Color,
             Icon = string.IsNullOrEmpty(request.Icon) ? "📂" : request.Icon,
             Description = request.Description ?? string.Empty,
-            SortOrder = _categories.Count()
+            SortOrder = await _categories.Count().ConfigureAwait(false)
         };
-        _categories.Insert(category);
+        await _categories.Insert(category).ConfigureAwait(false);
         return category;
     }
 
     /// <summary>更新分类名称、颜色、图标或描述。</summary>
-    public CategoryDto Update(UpdateCategoryRequest request)
+    public async Task<CategoryDto> Update(UpdateCategoryRequest request)
     {
-        _ = _categories.FindById(request.Id) ?? throw new DomainException("not_found", "分类不存在");
-        _categories.Update(request.Id, request.Name, request.Color, request.Icon, request.Description);
-        return _categories.FindById(request.Id)!;
+        _ = await _categories.FindById(request.Id).ConfigureAwait(false)
+            ?? throw new DomainException("not_found", "分类不存在");
+        await _categories.Update(request.Id, request.Name, request.Color, request.Icon, request.Description).ConfigureAwait(false);
+        return (await _categories.FindById(request.Id).ConfigureAwait(false))!;
     }
 
     /// <summary>删除分类，仅解除事项归属，不删除事项本身。</summary>
-    public void Delete(string id)
-    {
-        _categories.Delete(id);
-    }
+    public Task Delete(string id) => _categories.Delete(id);
 
     /// <summary>按给定 id 顺序重排分类。</summary>
-    public void Reorder(List<string> orderedIds)
-    {
-        _categories.Reorder(orderedIds);
-    }
+    public Task Reorder(List<string> orderedIds) => _categories.Reorder(orderedIds);
 
     /// <summary>聚合：分类 + 其下未归档事项 + 用到的标签（用于二次筛选）。</summary>
-    public CategoryDetailDto GetDetail(string id)
+    public async Task<CategoryDetailDto> GetDetail(string id)
     {
-        var category = _categories.FindById(id) ?? throw new DomainException("not_found", "分类不存在");
+        var category = await _categories.FindById(id).ConfigureAwait(false)
+            ?? throw new DomainException("not_found", "分类不存在");
 
         // 分类详情限制单页规模，避免超大分类一次拉爆
-        var page = _items.List(new ItemListQuery
+        var page = await _items.List(new ItemListQuery
         {
             CategoryId = id,
             ArchiveScope = "active",
             Limit = 200,
             Offset = 0,
             SortBy = "created"
-        });
+        }).ConfigureAwait(false);
         var usedTagIds = page.Items.SelectMany(i => i.TagIds).Distinct().ToHashSet();
-        var tags = _tags.List().Where(t => usedTagIds.Contains(t.Id)).ToList();
+        var tags = (await _tags.List().ConfigureAwait(false)).Where(t => usedTagIds.Contains(t.Id)).ToList();
 
         return new CategoryDetailDto { Category = category, Items = page.Items, Tags = tags };
     }
