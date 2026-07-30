@@ -70,6 +70,23 @@ public sealed class AiService
                     break;
                 }
             }
+
+            // 流式无正文 → 非流式兜底（部分中转服务流式不返回正文，但非流式正常）
+            if (full.Length == 0 && !ct.IsCancellationRequested)
+            {
+                Console.Error.WriteLine($"[ai_beautify] 流式无正文，尝试非流式兜底；updates={updateCount} finish={lastFinish}");
+                var resp = await agent.RunAsync(req.Content, cancellationToken: ct).ConfigureAwait(false);
+                var fallback = resp.Text ?? string.Empty;
+                if (fallback.Length > MaxLength)
+                {
+                    fallback = fallback[..MaxLength];
+                }
+                if (!string.IsNullOrWhiteSpace(fallback))
+                {
+                    full.Append(fallback);
+                    await onDelta(fallback).ConfigureAwait(false);
+                }
+            }
         }
         catch (OperationCanceledException)
         {
