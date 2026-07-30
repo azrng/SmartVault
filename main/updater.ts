@@ -1,5 +1,6 @@
-import { app, ipcMain, Notification, type BrowserWindow } from 'electron'
+import { app, ipcMain, type BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
+import { showPopupNotification } from './notificationWindow'
 
 /** 推送给渲染层的更新状态 */
 export type UpdateStatus =
@@ -116,13 +117,10 @@ export function setupUpdater(getWindow: () => BrowserWindow | null): void {
 
   autoUpdater.on('update-downloaded', (info) => {
     broadcast({ state: 'downloaded', version: info.version })
-    if (Notification.isSupported()) {
-      const notification = new Notification({
-        title: '智匣 · 更新已就绪',
-        body: `新版本 ${info.version} 已下载，可在设置中安装并重启。`
-      })
-      notification.show()
-    }
+    showPopupNotification({
+      title: '智匣 · 更新已就绪',
+      body: `新版本 ${info.version} 已下载，可在设置中安装并重启。`
+    })
   })
 
   autoUpdater.on('error', (error) => {

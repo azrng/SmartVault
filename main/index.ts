@@ -17,7 +17,7 @@ import {
 import { approveAgent, cancelAgent, resetAgent, startAgent, testAiConnection } from './ai'
 import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { startReminderScheduler, stopReminderScheduler } from './reminders'
-import { showNotification } from './notify'
+import { closePopupNotification, showPopupNotification } from './notificationWindow'
 import { startSyncScheduler, stopSyncScheduler } from './sync'
 import { setupUpdater } from './updater'
 
@@ -116,21 +116,27 @@ function registerCaptureShortcut(accelerator: string): boolean {
   return ok
 }
 
-// 渲染层请求弹 Windows 原生通知（可带 itemId，点击定位）
+// 渲染层请求弹应用内右下角通知（可带 itemId，点击定位）
 ipcMain.handle(
   'notify',
-  (_event, payload: { title?: string; body?: string; itemId?: string }) =>
-    showNotification({
+  (_event, payload: { title?: string; body?: string; itemId?: string }) => {
+    showPopupNotification({
       title: payload?.title ?? '智匣',
       body: payload?.body ?? '',
-      onClick: () => {
-        focusMain()
-        if (payload?.itemId) {
-          mainWindow?.webContents.send('open-item', { id: payload.itemId })
-        }
-      }
+      itemId: payload?.itemId
     })
+    return true
+  }
 )
+
+// 弹框通知点击/关闭：关闭弹框、唤起主窗口并定位事项（如有 itemId）
+ipcMain.handle('notification:action', (_event, itemId?: string) => {
+  closePopupNotification()
+  focusMain()
+  if (itemId) {
+    mainWindow?.webContents.send('open-item', { id: itemId })
+  }
+})
 
 // 渲染层 → 主进程 → .NET sidecar 的 JSON-RPC 调用
 // sync.* 方法：主进程从加密配置解密应用密码并注入，渲染层不接触明文凭据

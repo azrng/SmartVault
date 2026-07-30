@@ -97,6 +97,7 @@ declare global {
     ipc: {
       invoke: (method: string, payload?: unknown) => Promise<unknown>
       notify: (payload: { title?: string; body?: string; itemId?: string }) => Promise<boolean>
+      notificationAction: (itemId?: string) => Promise<void>
       onOpenCapture: (cb: () => void) => () => void
       onOpenItem: (cb: (payload: { id: string }) => void) => () => void
       agent: (requestId: string, sessionId: string, message: string) => Promise<AgentResult>

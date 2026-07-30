@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('ipc', {
   invoke: (method: string, payload?: unknown) => ipcRenderer.invoke('sidecar:invoke', method, payload),
   notify: (payload: { title?: string; body?: string; itemId?: string }) =>
     ipcRenderer.invoke('notify', payload),
+  notificationAction: (itemId?: string) => ipcRenderer.invoke('notification:action', itemId),
   onOpenCapture: (cb: () => void) => {
     const handler = () => cb()
     ipcRenderer.on('open-capture', handler)
