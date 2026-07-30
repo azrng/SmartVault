@@ -20,6 +20,9 @@ public sealed class AiAgentService
 {
     private const int MaxApprovalRounds = 12;
 
+    /// <summary>测试连接超时，避免慢网络卡住设置页。</summary>
+    private const int TestTimeoutMs = 15_000;
+
     private readonly OpenAiClient _client;
     private readonly AgentTools _tools;
     private readonly ConcurrentDictionary<string, Entry> _sessions = new();
@@ -196,6 +199,59 @@ public sealed class AiAgentService
         {
             _sessions.TryRemove(sessionId, out _);
         }
+    }
+
+    /// <summary>测试 AI 连接：用裸 IChatClient 发一条极短消息，验证可达性与鉴权（非流式，短超时）。</summary>
+    /// <param name="req">含 BaseUrl/ApiKey/Model 的请求（凭据由主进程注入）。</param>
+    /// <returns>ok=true 与模型回复（或「连接成功」）；失败抛 <see cref="DomainException"/>（ai_not_configured/ai_auth/ai_network/ai_remote）。</returns>
+    public async Task<object> TestConnectionAsync(AgentRequest req)
+    {
+        if (string.IsNullOrWhiteSpace(req.BaseUrl)
+            || string.IsNullOrWhiteSpace(req.ApiKey)
+            || string.IsNullOrWhiteSpace(req.Model))
+        {
+            throw new DomainException("ai_not_configured", "未配置 AI");
+        }
+
+        using var cts = new CancellationTokenSource(TestTimeoutMs);
+        var chatClient = _client.CreateChatClient(req.BaseUrl, req.ApiKey, req.Model);
+        var history = new List<ChatMessage>
+        {
+            new(ChatRole.User, "你好，请回复「连接成功」")
+        };
+        var options = new ChatOptions { Temperature = 0 };
+        var sb = new StringBuilder();
+        try
+        {
+            await foreach (var u in chatClient.GetStreamingResponseAsync(history, options, cts.Token).ConfigureAwait(false))
+            {
+                sb.Append(u.Text);
+                if (sb.Length >= 50) break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw new DomainException("ai_network", "连接超时，请检查网络或 BaseUrl");
+        }
+        catch (ClientResultException ex) when (ex.Status == 401 || ex.Status == 403)
+        {
+            throw new DomainException("ai_auth", "API Key 无效或无权限");
+        }
+        catch (ClientResultException ex)
+        {
+            throw new DomainException("ai_remote", $"模型返回 {ex.Status}");
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new DomainException("ai_network", $"连接失败：{ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            throw new DomainException("ai_remote", $"调用失败：{ex.Message}");
+        }
+
+        var reply = sb.ToString().Trim();
+        return new { ok = true, message = string.IsNullOrEmpty(reply) ? "连接成功" : reply };
     }
 
     private async Task<Entry> GetOrCreateAsync(AgentRequest req)
