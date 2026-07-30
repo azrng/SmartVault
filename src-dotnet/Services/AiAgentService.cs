@@ -145,8 +145,9 @@ public sealed class AiAgentService
         }
         catch (OperationCanceledException)
         {
-            await Emit(new AgentEvent { Event = "error", Code = "cancelled", Message = "用户取消或连接中断" }).ConfigureAwait(false);
-            throw new DomainException("cancelled", "用户取消或连接中断");
+            // 取消是正常终态，不视为错误：不发 error、不抛异常，直接返回已累积文本。
+            // 前端会保留已渲染内容，不弹错误。
+            return new AgentResultDto { Text = textBuilder.ToString().Trim(), SessionId = req.SessionId };
         }
         catch (ClientResultException ex) when (ex.Status == 401 || ex.Status == 403)
         {
