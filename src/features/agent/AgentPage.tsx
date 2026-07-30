@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Empty } from '@/components/ui/empty'
 import { useAppConfig } from '@/lib/query/config'
-import { useAgent } from '@/hooks/useAgent'
+import { useAgentStore } from '@/stores/agentStore'
 import { cn } from '@/lib/utils/cn'
 
 const TOOL_LABEL: Record<string, string> = {
@@ -26,7 +26,7 @@ export function AgentPage() {
   const aiConfigured = Boolean(
     appConfig?.ai?.baseUrl && appConfig?.ai?.model && appConfig?.ai?.hasApiKey
   )
-  const { messages, isStreaming, pendingApproval, send, cancel, newConversation, respondApproval } = useAgent()
+  const { messages, isStreaming, pendingApproval, send, cancel, newConversation, respondApproval } = useAgentStore()
   const [input, setInput] = useState('')
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
