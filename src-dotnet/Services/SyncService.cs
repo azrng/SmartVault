@@ -5,17 +5,17 @@ using SmartVault.Sidecar.Models;
 namespace SmartVault.Sidecar.Services;
 
 /// <summary>
-/// 坚果云数据同步编排：复用 DataService 的导出 / 导入，结合 WebDavClient 上传 / 下载。
+/// 坚果云数据同步编排：复用 BackupService 的导出 / 导入，结合 WebDavClient 上传 / 下载。
 /// 凭据由调用方（主进程）注入，本服务不持有也不持久化凭据。
 /// </summary>
 public sealed class SyncService
 {
-    private readonly DataService _data;
+    private readonly BackupService _backup;
     private readonly WebDavClient _webdav;
 
-    public SyncService(DataService data, WebDavClient webdav)
+    public SyncService(BackupService backup, WebDavClient webdav)
     {
-        _data = data;
+        _backup = backup;
         _webdav = webdav;
     }
 
@@ -35,7 +35,7 @@ public sealed class SyncService
             req.KeepCount = 1;
         }
 
-        var zip = _data.ExportZip(req.Settings);
+        var zip = _backup.ExportZip(req.Settings);
         var bytes = Convert.FromBase64String(zip.Base64);
         var name = BuildFileName();
 
@@ -88,7 +88,7 @@ public sealed class SyncService
 
         var bytes = await _webdav.DownloadAsync(req.Url, req.User, req.Token, req.Name, ct).ConfigureAwait(false);
         var base64 = Convert.ToBase64String(bytes);
-        return _data.ImportFromZip(base64);
+        return _backup.ImportFromZip(base64);
     }
 
     /// <summary>删除云端指定备份。</summary>

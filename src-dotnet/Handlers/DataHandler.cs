@@ -8,11 +8,13 @@ namespace SmartVault.Sidecar.Handlers;
 /// <summary>数据备份 / 统计 IPC Handler：data.* 与 stats.*。</summary>
 public sealed class DataHandler
 {
-    private readonly DataService _service;
+    private readonly BackupService _backup;
+    private readonly StatsService _stats;
 
-    public DataHandler(DataService service)
+    public DataHandler(BackupService backup, StatsService stats)
     {
-        _service = service;
+        _backup = backup;
+        _stats = stats;
     }
 
     /// <summary>
@@ -33,11 +35,11 @@ public sealed class DataHandler
     {
         object? result = method switch
         {
-            "data.export" => _service.Export(HandlerParams.Parse<ExportSettingsRequest>(p).Settings),
-            "data.exportZip" => _service.ExportZip(HandlerParams.Parse<ExportSettingsRequest>(p).Settings),
+            "data.export" => _backup.Export(HandlerParams.Parse<ExportSettingsRequest>(p).Settings),
+            "data.exportZip" => _backup.ExportZip(HandlerParams.Parse<ExportSettingsRequest>(p).Settings),
             "data.import" => Import(p),
             "data.importZip" => ImportZip(p),
-            "stats.summary" => _service.GetStats(),
+            "stats.summary" => _stats.GetStats(),
             _ => throw new DomainException("method_not_found", $"未知方法: {method}")
         };
         return Task.FromResult<object?>(result);
@@ -51,7 +53,7 @@ public sealed class DataHandler
         {
             throw new DomainException("invalid_params", "目前仅支持 mode=replace 全量覆盖导入");
         }
-        return _service.ImportReplace(req.Backup);
+        return _backup.ImportReplace(req.Backup);
     }
 
     /// <summary>解析 importZip 请求并执行全量覆盖。</summary>
@@ -62,6 +64,6 @@ public sealed class DataHandler
         {
             throw new DomainException("invalid_params", "目前仅支持 mode=replace 全量覆盖导入");
         }
-        return _service.ImportFromZip(req.Base64);
+        return _backup.ImportFromZip(req.Base64);
     }
 }

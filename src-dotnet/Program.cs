@@ -21,9 +21,10 @@ var categoryRepo = new CategoryRepository(dapper);
 var itemService = new ItemService(itemRepo);
 var tagService = new TagService(tagRepo);
 var categoryService = new CategoryService(categoryRepo, itemRepo, tagRepo);
-var dataService = new DataService(itemRepo, tagRepo, categoryRepo);
+var backupService = new BackupService(itemRepo, tagRepo, categoryRepo);
+var statsService = new StatsService(itemRepo, tagRepo, categoryRepo);
 var webDavClient = new WebDavClient();
-var syncService = new SyncService(dataService, webDavClient);
+var syncService = new SyncService(backupService, webDavClient);
 var writer = new JsonRpcWriter();
 var openAiClient = new OpenAiClient();
 var agentTools = new AgentTools(itemService, tagService, categoryService);
@@ -33,7 +34,7 @@ var dispatcher = new Dispatcher(
     new ItemHandler(itemService),
     new TagHandler(tagService),
     new CategoryHandler(categoryService),
-    new DataHandler(dataService),
+    new DataHandler(backupService, statsService),
     new SyncHandler(syncService),
     new AiHandler(aiAgentService, writer));
 
