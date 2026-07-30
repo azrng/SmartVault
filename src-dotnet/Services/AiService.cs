@@ -1,5 +1,6 @@
 using System.ClientModel;
 using System.Text;
+using Microsoft.Extensions.AI;
 using SmartVault.Sidecar.Errors;
 using SmartVault.Sidecar.Integrations;
 using SmartVault.Sidecar.Models.Ai;
@@ -34,10 +35,16 @@ public sealed class AiService
     {
         var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, req.Temperature, SystemPrompt, "SmartVaultBeautifier");
         var full = new StringBuilder();
+        var hadReasoning = false;
         try
         {
             await foreach (var update in agent.RunStreamingAsync(req.Content, cancellationToken: ct).ConfigureAwait(false))
             {
+                // 诊断：模型是否只返回了推理内容（推理模型常见）
+                if (string.IsNullOrEmpty(update.Text) && update.Contents.Any(c => c is TextReasoningContent))
+                {
+                    hadReasoning = true;
+                }
                 var piece = update.Text;
                 if (string.IsNullOrEmpty(piece))
                 {
@@ -85,7 +92,11 @@ public sealed class AiService
         var text = full.ToString().Trim();
         if (string.IsNullOrEmpty(text))
         {
-            throw new DomainException("ai_empty", "模型未返回有效内容");
+            // 区分：仅推理无正文（多为推理模型） vs 完全无内容
+            var msg = hadReasoning
+                ? "模型只返回了推理内容，未给出正文；请换用非推理模型或在设置页检查模型"
+                : "模型未返回有效内容";
+            throw new DomainException("ai_empty", msg);
         }
         return text;
     }
