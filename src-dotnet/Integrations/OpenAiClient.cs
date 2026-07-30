@@ -13,14 +13,14 @@ namespace SmartVault.Sidecar.Integrations;
 public sealed class OpenAiClient
 {
     /// <summary>
-    /// 构建一个 AIAgent：指定 OpenAI 兼容基地址、模型、系统指令、温度与可选 function tools。
+    /// 构建一个 AIAgent：指定 OpenAI 兼容基地址、模型、系统指令与可选 function tools。
+    /// 对齐 manhattan 写法：instructions 与 tools 进 ChatClientAgent 构造，Temperature 由调用方在 runOptions 传入。
     /// 传入 tools 时由框架默认自动调用（FunctionInvokingChatClient）。
     /// </summary>
     /// <param name="baseUrl">OpenAI 兼容基地址（空则用官方默认）。</param>
     /// <param name="apiKey">API Key。</param>
     /// <param name="model">模型名。</param>
-    /// <param name="temperature">采样温度。</param>
-    /// <param name="systemPrompt">系统指令。</param>
+    /// <param name="instructions">系统指令。</param>
     /// <param name="name">Agent 名称。</param>
     /// <param name="tools">可选 function tools。</param>
     /// <returns>可流式调用的 AIAgent。</returns>
@@ -28,8 +28,7 @@ public sealed class OpenAiClient
         string baseUrl,
         string apiKey,
         string model,
-        double temperature,
-        string systemPrompt,
+        string instructions,
         string name,
         IList<AITool>? tools = null)
     {
@@ -40,19 +39,9 @@ public sealed class OpenAiClient
             options.Endpoint = new Uri(baseUrl.TrimEnd('/'));
         }
 
-        var client = new OpenAIClient(new ApiKeyCredential(apiKey), options);
-        var chatOptions = new ChatOptions
-        {
-            Instructions = systemPrompt,
-            Temperature = (float)temperature
-        };
-        if (tools is { Count: > 0 })
-        {
-            chatOptions.Tools = tools;
-        }
-
-        return client
+        var chatClient = new OpenAIClient(new ApiKeyCredential(apiKey), options)
             .GetChatClient(model)
-            .AsAIAgent(new ChatClientAgentOptions { Name = name, ChatOptions = chatOptions });
+            .AsIChatClient();
+        return new ChatClientAgent(chatClient, instructions: instructions, name: name, tools: tools);
     }
 }

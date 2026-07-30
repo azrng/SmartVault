@@ -86,14 +86,17 @@ public sealed class AiAgentService
         await Emit(new AgentEvent { Event = "session_created", SessionId = req.SessionId }).ConfigureAwait(false);
         await Emit(new AgentEvent { Event = "thinking_started", SessionId = req.SessionId }).ConfigureAwait(false);
 
+        // 对齐 manhattan：Temperature 进 runOptions，消息以列表传入
+        var runOptions = new ChatClientAgentRunOptions(new ChatOptions { Temperature = (float)req.Temperature });
+        var firstMessages = new List<ChatMessage> { new(ChatRole.User, req.Message) };
+
         try
         {
-            List<ChatMessage>? pending = null; // null => 首轮用字符串消息
+            List<ChatMessage>? pending = null; // 首轮用 firstMessages；审批后续跑用裁决消息
             for (var round = 0; round < MaxApprovalRounds; round++)
             {
-                var stream = pending is null
-                    ? entry.Agent.RunStreamingAsync(req.Message, entry.Session, cancellationToken: ct)
-                    : entry.Agent.RunStreamingAsync(pending, entry.Session, cancellationToken: ct);
+                var input = pending ?? firstMessages;
+                var stream = entry.Agent.RunStreamingAsync(input, entry.Session, runOptions, cancellationToken: ct);
 
                 var approvals = new List<ToolApprovalRequestContent>();
                 await foreach (var u in stream.ConfigureAwait(false))
@@ -203,7 +206,7 @@ public sealed class AiAgentService
             return existing;
         }
 
-        var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, req.Temperature, SystemPrompt, "SmartVaultAgent", BuildTools());
+        var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, SystemPrompt, "SmartVaultAgent", BuildTools());
         var session = await agent.CreateSessionAsync().ConfigureAwait(false);
         var entry = new Entry(agent, session);
         _sessions[sid] = entry;

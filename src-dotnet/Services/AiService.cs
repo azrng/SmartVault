@@ -1,5 +1,6 @@
 using System.ClientModel;
 using System.Text;
+using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using SmartVault.Sidecar.Errors;
 using SmartVault.Sidecar.Integrations;
@@ -33,58 +34,56 @@ public sealed class AiService
     /// <returns>润色后的最终文本（取消时为已累积部分）。</returns>
     public async Task<string> BeautifyAsync(BeautifyRequest req, Func<string, Task> onDelta, CancellationToken ct)
     {
-        var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, req.Temperature, SystemPrompt, "SmartVaultBeautifier");
+        // 对齐 manhattan：instructions 进 agent 构造，Temperature 进 runOptions，消息以列表传入
+        var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, SystemPrompt, "SmartVaultBeautifier");
+        var messages = new List<ChatMessage> { new(ChatRole.User, req.Content) };
+        var runOptions = new ChatClientAgentRunOptions(new ChatOptions { Temperature = (float)req.Temperature });
         var full = new StringBuilder();
+        var isFirstTextDelta = true;
         var hadReasoning = false;
         var updateCount = 0;
         var lastFinish = string.Empty;
         try
         {
-            await foreach (var update in agent.RunStreamingAsync(req.Content, cancellationToken: ct).ConfigureAwait(false))
+            await foreach (var update in agent.RunStreamingAsync(messages, null, runOptions, ct).ConfigureAwait(false))
             {
                 updateCount++;
                 lastFinish = update.FinishReason?.ToString() ?? lastFinish;
-                // 诊断：模型是否只返回了推理内容（推理模型常见）
-                if (string.IsNullOrEmpty(update.Text) && update.Contents.Any(c => c is TextReasoningContent))
+                if (update.Contents.Any(c => c is TextReasoningContent))
                 {
                     hadReasoning = true;
                 }
-                var piece = update.Text;
-                if (string.IsNullOrEmpty(piece))
+
+                var delta = update.Text;
+                if (string.IsNullOrEmpty(delta))
                 {
                     continue;
                 }
+                if (isFirstTextDelta)
+                {
+                    // 仅忽略首段前导空白，后续保持原样
+                    delta = delta.TrimStart();
+                    if (string.IsNullOrEmpty(delta))
+                    {
+                        continue;
+                    }
+                    isFirstTextDelta = false;
+                }
+
                 var remaining = MaxLength - full.Length;
                 if (remaining <= 0)
                 {
                     break;
                 }
-                if (piece.Length > remaining)
+                if (delta.Length > remaining)
                 {
-                    piece = piece[..remaining];
+                    delta = delta[..remaining];
                 }
-                full.Append(piece);
-                await onDelta(piece).ConfigureAwait(false);
+                full.Append(delta);
+                await onDelta(delta).ConfigureAwait(false);
                 if (full.Length >= MaxLength)
                 {
                     break;
-                }
-            }
-
-            // 流式无正文 → 非流式兜底（部分中转服务流式不返回正文，但非流式正常）
-            if (full.Length == 0 && !ct.IsCancellationRequested)
-            {
-                Console.Error.WriteLine($"[ai_beautify] 流式无正文，尝试非流式兜底；updates={updateCount} finish={lastFinish}");
-                var resp = await agent.RunAsync(req.Content, cancellationToken: ct).ConfigureAwait(false);
-                var fallback = resp.Text ?? string.Empty;
-                if (fallback.Length > MaxLength)
-                {
-                    fallback = fallback[..MaxLength];
-                }
-                if (!string.IsNullOrWhiteSpace(fallback))
-                {
-                    full.Append(fallback);
-                    await onDelta(fallback).ConfigureAwait(false);
                 }
             }
         }
@@ -113,10 +112,8 @@ public sealed class AiService
         var text = full.ToString().Trim();
         if (string.IsNullOrEmpty(text))
         {
-            // 诊断日志：模型返回为空时记录流式细节，便于定位（流式不兼容 / 仅推理 / 模型空响应）
             Console.Error.WriteLine(
                 $"[ai_empty] model={req.Model} updates={updateCount} hadReasoning={hadReasoning} finish={lastFinish} contentLen={req.Content?.Length ?? 0}");
-            // 区分：仅推理无正文（多为推理模型） vs 完全无内容
             var msg = hadReasoning
                 ? "模型只返回了推理内容，未给出正文；请换用非推理模型或在设置页检查模型"
                 : "模型未返回有效内容（若反复出现，可能是该服务对流式响应兼容不佳，可换模型或 BaseUrl）";
