@@ -209,6 +209,12 @@ MyTask/
 
 不要手工修改 `src/lib/ipc/generated-contract.ts`。`npm run build` 会自动先执行 `npm run gen:ipc`，打包前会刷新契约文件。
 
+### AI 流式超时调整流程
+
+AI 对话使用两层超时：`src-dotnet/Handlers/AiHandler.cs` 的 `StreamTimeoutMs` 是 240 秒业务上限，会向页面发送 `ai_timeout`；`main/ai.ts` 的 `AI_TIMEOUT_MS` 是 255 秒主进程兜底，并在触发后调用 `ai.agent.cancel`。
+
+调整 AI 流式超时时，先修改 sidecar 的 `StreamTimeoutMs`，再将主进程兜底设为比它多至少 15 秒。不要把普通 `sidecar.invoke` 的默认 15 秒改大，它只适用于非流式 RPC。
+
 ---
 
 ## 数据与隐私

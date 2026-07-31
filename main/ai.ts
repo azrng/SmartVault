@@ -2,8 +2,11 @@ import type { BrowserWindow } from 'electron'
 import { decryptSecret, loadAppConfig } from './config'
 import { sidecar } from './sidecar'
 
-/** Agent 流式请求主进程侧超时；需大于 sidecar 内部 60s 上限，保证由 sidecar 先返回/报错。 */
-export const AI_TIMEOUT_MS = 120_000
+/**
+ * Agent 流式请求的主进程兜底超时。sidecar 内部在 240s 时负责业务超时和错误事件；
+ * 此处仅留 15s 传输缓冲，防止 sidecar 异常失去最终响应时请求永久挂起。
+ */
+export const AI_TIMEOUT_MS = 255_000
 
 /** 智匣 Agent 一轮对话结果。 */
 export interface AgentResult {
@@ -66,7 +69,15 @@ export async function startAgent(
         temperature: ai.temperature,
         systemPrompt: ai.systemPrompt
       },
-      AI_TIMEOUT_MS
+      {
+        timeoutMs: AI_TIMEOUT_MS,
+        onTimeout: () => {
+          // 主进程兜底超时后通知 sidecar 停止同一请求，避免页面已失败而后端继续运行。
+          void cancelAgent(requestId).catch((error: unknown) => {
+            console.error(`[ai] 取消超时请求失败 requestId=${requestId}`, error)
+          })
+        }
+      }
     )) as AgentResult
   } finally {
     unsubscribe()

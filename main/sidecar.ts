@@ -10,6 +10,11 @@ interface Pending {
   timer: NodeJS.Timeout
 }
 
+interface InvokeOptions {
+  timeoutMs?: number
+  onTimeout?: () => void
+}
+
 const REQUEST_TIMEOUT_MS = 15_000
 /** 同步上传内部为多步串行 WebDAV 调用，给更宽松超时，避免大库/慢网误报超时 */
 export const SYNC_UPLOAD_TIMEOUT_MS = 90_000
@@ -56,16 +61,20 @@ class SidecarClient {
     console.log(`[sidecar] 已启动: ${exe}`)
   }
 
-  invoke(method: string, params?: unknown, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<unknown> {
+  invoke(method: string, params?: unknown, options: number | InvokeOptions = REQUEST_TIMEOUT_MS): Promise<unknown> {
     const stdin = this.proc?.stdin
     if (!this.proc || !stdin || stdin.destroyed) {
       return Promise.reject({ code: 'sidecar_unavailable', message: '后端未就绪' })
     }
+    const { timeoutMs, onTimeout } = typeof options === 'number'
+      ? { timeoutMs: options, onTimeout: undefined }
+      : { timeoutMs: options.timeoutMs ?? REQUEST_TIMEOUT_MS, onTimeout: options.onTimeout }
     const id = this.nextId++
     const payload = JSON.stringify({ id, method, params: params ?? {} })
     return new Promise((resolveFn, rejectFn) => {
       const timer = setTimeout(() => {
         this.pending.delete(id)
+        onTimeout?.()
         rejectFn({ code: 'timeout', message: '请求超时' })
       }, timeoutMs)
       this.pending.set(id, { resolve: resolveFn, reject: rejectFn, timer })
