@@ -53,10 +53,10 @@ public sealed class ItemService
         return await Require(item.Id).ConfigureAwait(false);
     }
 
-    /// <summary>更新内容、截止、提醒、进度、标签、分类与重复规则。</summary>
+    /// <summary>更新内容、截止、提醒、标签、分类与重复规则。</summary>
     public async Task<ItemDto> Update(string id, UpdateItemRequest request)
     {
-        var existing = await Require(id).ConfigureAwait(false);
+        await Require(id).ConfigureAwait(false);
         await _items.Update(
             id,
             request.Content,
@@ -64,9 +64,20 @@ public sealed class ItemService
             request.RemindAt,
             request.TagIds,
             request.CategoryIds,
-            request.Recurrence is null ? null : NormalizeRecurrence(request.Recurrence),
-            request.Progress is null ? null : existing.Kind == ItemKind.Todo ? ValidateProgress(request.Progress.Value) : 0).ConfigureAwait(false);
+            request.Recurrence is null ? null : NormalizeRecurrence(request.Recurrence)).ConfigureAwait(false);
         return await Require(id).ConfigureAwait(false);
+    }
+
+    /// <summary>仅设置未完成待办的执行进度，不改变其他事项字段。</summary>
+    public async Task<ItemDto> SetProgress(SetProgressRequest request)
+    {
+        var item = await Require(request.Id).ConfigureAwait(false);
+        if (item.Kind != ItemKind.Todo || item.DoneAt is not null)
+        {
+            throw new DomainException("invalid_state", "只有未完成待办可以调整进度");
+        }
+        await _items.SetProgress(item.Id, ValidateProgress(request.Progress)).ConfigureAwait(false);
+        return await Require(item.Id).ConfigureAwait(false);
     }
 
     /// <summary>note↔todo 互转；降为 note 时清空象限/截止/完成/提醒。</summary>

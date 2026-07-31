@@ -21,6 +21,7 @@ public sealed class ItemHandler : IRpcRouteProvider
             RpcRoute.For<ConvertItemRequest, ItemDto>("item.convert", (req, _) => Convert(req)),
             RpcRoute.For<MoveQuadrantRequest, ItemDto>("item.moveQuadrant", (req, _) => MoveQuadrant(req)),
             RpcRoute.For<SetDoneRequest, ItemDto>("item.toggleDone", (req, _) => ToggleDone(req)),
+            RpcRoute.For<SetProgressRequest, ItemDto>("item.setProgress", (req, _) => _service.SetProgress(req)),
             RpcRoute.For<SetArchivedRequest, ItemDto>("item.archive", (req, _) => Archive(req)),
             RpcRoute.For<SetPinnedRequest, ItemDto>("item.setPinned", (req, _) => _service.SetPinned(req)),
             RpcRoute.For<ReorderItemsRequest, object>("item.reorder", (req, _) => _service.Reorder(req)),

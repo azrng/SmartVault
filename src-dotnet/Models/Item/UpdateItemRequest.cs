@@ -8,7 +8,6 @@ public sealed class UpdateItemRequest
     public string? DueAt { get; set; }
     public string? RemindAt { get; set; }
     public string? Recurrence { get; set; }
-    public int? Progress { get; set; }
     public List<string>? TagIds { get; set; }
     public List<string>? CategoryIds { get; set; }
 }

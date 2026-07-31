@@ -11,13 +11,14 @@ public interface IItemRepository
     Task<ItemDto?> FindById(string id);
     Task Insert(ItemDto item);
     Task ReplaceAll(IEnumerable<ItemDto> items, IDbTransaction tx);
-    Task Update(string id, string? content, string? dueAt, string? remindAt, List<string>? tagIds, List<string>? categoryIds, string? recurrence = null, int? progress = null);
+    Task Update(string id, string? content, string? dueAt, string? remindAt, List<string>? tagIds, List<string>? categoryIds, string? recurrence = null);
     Task SetPinned(string id, bool pinned);
     Task Reorder(string quadrant, List<string> orderedIds);
     Task AddTags(string id, List<string> tagIds);
     Task Convert(string id, ItemKind targetKind, Quadrant? quadrant);
     Task MoveQuadrant(string id, Quadrant quadrant);
     Task SetDone(string id, bool done);
+    Task SetProgress(string id, int progress);
     Task SetArchived(string id, bool archived);
     Task Delete(string id);
     Task<List<ItemDto>> ListDueReminders();

@@ -31,7 +31,7 @@ import {
   useArchiveItem,
   useSetPinned,
   useDeleteItem,
-  useUpdateItem
+  useSetProgress
 } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -66,7 +66,7 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
   const archive = useArchiveItem()
   const setPinned = useSetPinned()
   const deleteItem = useDeleteItem()
-  const updateItem = useUpdateItem()
+  const setProgress = useSetProgress()
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const focusItemId = useUiStore((s) => s.focusItemId)
@@ -239,16 +239,8 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
                     key={nextProgress}
                     disabled={progress === nextProgress}
                     onClick={() =>
-                      updateItem.mutate(
-                        {
-                          id: item.id,
-                          patch: {
-                            progress: nextProgress,
-                            dueAt: item.dueAt,
-                            remindAt: item.remindAt ?? null,
-                            recurrence: item.recurrence ?? 'none'
-                          }
-                        },
+                      setProgress.mutate(
+                        { id: item.id, progress: nextProgress },
                         { onSuccess: () => toast.success(`进度已更新为 ${nextProgress}%`) }
                       )
                     }

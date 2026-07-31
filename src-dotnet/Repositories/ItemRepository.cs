@@ -240,8 +240,7 @@ public sealed class ItemRepository : IItemRepository
         string? remindAt,
         List<string>? tagIds,
         List<string>? categoryIds,
-        string? recurrence = null,
-        int? progress = null)
+        string? recurrence = null)
     {
         await _db.ExecuteInTransactionAsync(async tx =>
         {
@@ -260,11 +259,6 @@ public sealed class ItemRepository : IItemRepository
             {
                 sets.Add("recurrence = @Recurrence");
                 p.Add("Recurrence", recurrence);
-            }
-            if (progress != null)
-            {
-                sets.Add("progress = @Progress");
-                p.Add("Progress", progress);
             }
             p.Add("Id", id);
             await _db.ExecuteAsync($"UPDATE items SET {string.Join(", ", sets)} WHERE id = @Id", p, tx).ConfigureAwait(false);
@@ -381,6 +375,14 @@ public sealed class ItemRepository : IItemRepository
                 U = DateTime.UtcNow.ToString("o"),
                 Id = id
             }).ConfigureAwait(false);
+    }
+
+    /// <summary>仅更新待办进度，不影响截止、提醒、标签等其他字段。</summary>
+    public async Task SetProgress(string id, int progress)
+    {
+        await _db.ExecuteAsync(
+            "UPDATE items SET progress = @Progress, updated_at = @Updated WHERE id = @Id",
+            new { Progress = progress, Updated = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
     }
 
     /// <summary>设置或清除归档时间。</summary>

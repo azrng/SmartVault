@@ -67,7 +67,6 @@ export const ipc = {
         dueAt?: string | null
         remindAt?: string | null
         recurrence?: string | null
-        progress?: number
         tagIds?: string[]
         categoryIds?: string[]
       }
@@ -78,6 +77,8 @@ export const ipc = {
       call(IPC_METHODS.item.moveQuadrant, { id, quadrant }) as Promise<Item>,
     toggleDone: (id: string, done: boolean): Promise<Item> =>
       call(IPC_METHODS.item.toggleDone, { id, done }) as Promise<Item>,
+    setProgress: (id: string, progress: number): Promise<Item> =>
+      call(IPC_METHODS.item.setProgress, { id, progress }) as Promise<Item>,
     archive: (id: string, archived: boolean): Promise<Item> =>
       call(IPC_METHODS.item.archive, { id, archived }) as Promise<Item>,
     delete: (id: string): Promise<void> =>

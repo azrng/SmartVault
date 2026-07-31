@@ -3,7 +3,7 @@ import type { ItemQuery } from '@/types'
 import {
   listItems,
   createItem,
-  updateItem,
+  setProgress,
   convertItem,
   moveQuadrant,
   toggleDone,
@@ -101,7 +101,7 @@ describe('事项流转', () => {
     const item = createItem({ content: '进度', kind: 'todo', quadrant: 'q2', progress: 50 })
     expect(item.progress).toBe(50)
 
-    const updated = updateItem(item.id, { progress: 75 })
+    const updated = setProgress(item.id, 75)
     expect(updated?.progress).toBe(75)
 
     const completed = toggleDone(item.id, true)

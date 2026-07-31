@@ -236,6 +236,11 @@ export interface SetPinnedRequest {
   pinned: boolean
 }
 
+export interface SetProgressRequest {
+  id: string
+  progress: number
+}
+
 export interface SetWeekPlanRequest {
   id: string
   weekStart?: string | null
@@ -320,7 +325,6 @@ export interface UpdateItemRequest {
   dueAt?: string | null
   remindAt?: string | null
   recurrence?: string | null
-  progress?: number | null
   tagIds?: string[] | null
   categoryIds?: string[] | null
 }
@@ -370,6 +374,7 @@ export const IPC_METHODS = {
     moveQuadrant: 'item.moveQuadrant',
     reorder: 'item.reorder',
     setPinned: 'item.setPinned',
+    setProgress: 'item.setProgress',
     setWeekPlan: 'item.setWeekPlan',
     snoozeReminder: 'item.snoozeReminder',
     toggleDone: 'item.toggleDone',
@@ -422,6 +427,7 @@ export interface SidecarContract {
   'item.moveQuadrant': { params: MoveQuadrantRequest; result: ItemDto }
   'item.reorder': { params: ReorderItemsRequest; result: Record<string, unknown> }
   'item.setPinned': { params: SetPinnedRequest; result: ItemDto }
+  'item.setProgress': { params: SetProgressRequest; result: ItemDto }
   'item.setWeekPlan': { params: SetWeekPlanRequest; result: ItemDto }
   'item.snoozeReminder': { params: SnoozeReminderRequest; result: ItemDto }
   'item.toggleDone': { params: SetDoneRequest; result: ItemDto }

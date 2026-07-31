@@ -109,6 +109,15 @@ export function useToggleDone() {
   })
 }
 
+/** 仅更新待办进度，不触碰截止、提醒、标签等其他字段。 */
+export function useSetProgress() {
+  const invalidate = useInvalidateItems()
+  return useMutation({
+    mutationFn: ({ id, progress }: { id: string; progress: number }) => ipc.item.setProgress(id, progress),
+    onSuccess: invalidate
+  })
+}
+
 export function useArchiveItem() {
   const invalidate = useInvalidateItems()
   return useMutation({

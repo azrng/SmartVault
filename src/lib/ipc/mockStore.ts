@@ -236,15 +236,23 @@ export function createItem(payload: CreatePayload): Item {
 
 export function updateItem(
   id: string,
-  patch: Partial<Pick<Item, 'content' | 'dueAt' | 'progress' | 'tagIds' | 'categoryIds'>>
+  patch: Partial<Pick<Item, 'content' | 'dueAt' | 'tagIds' | 'categoryIds'>>
 ): Item | null {
   const item = db.items.find((x) => x.id === id)
   if (!item) return null
   if (patch.content !== undefined) item.content = patch.content
   if (patch.dueAt !== undefined) item.dueAt = patch.dueAt
-  if (patch.progress !== undefined) item.progress = patch.progress
   if (patch.tagIds !== undefined) item.tagIds = patch.tagIds
   if (patch.categoryIds !== undefined) item.categoryIds = patch.categoryIds
+  item.updatedAt = nowIso()
+  commit()
+  return clone(item)
+}
+
+export function setProgress(id: string, progress: number): Item | null {
+  const item = db.items.find((x) => x.id === id)
+  if (!item || item.kind !== 'todo' || item.doneAt !== null) return null
+  item.progress = progress
   item.updatedAt = nowIso()
   commit()
   return clone(item)

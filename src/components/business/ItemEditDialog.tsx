@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/select'
 import { useTags, useCategories } from '@/lib/query/taxonomy'
 import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso, deriveLeadMinutes, isoToDatetimeLocal, isReminderUpcoming } from '@/lib/utils/date'
-import { useUpdateItem, useMoveQuadrant, isIpcError } from '@/lib/query/items'
+import { useUpdateItem, useMoveQuadrant, useSetProgress, isIpcError } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { TagBadge } from './TagBadge'
 import { CategoryBadge } from './CategoryBadge'
@@ -34,6 +34,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
   const { data: categories = [] } = useCategories()
   const update = useUpdateItem()
   const moveQuadrant = useMoveQuadrant()
+  const setProgressMutation = useSetProgress()
 
   const [content, setContent] = useState(item.content)
   const [tagIds, setTagIds] = useState<string[]>(item.tagIds)
@@ -84,18 +85,32 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
               ? computeRemindAt(dueAt, lead)
               : null,
           recurrence: item.kind === 'todo' ? recurrence : 'none',
-          progress: item.kind === 'todo' ? progress : 0,
           tagIds,
           categoryIds
         }
       },
       {
         onSuccess: () => {
-          if (item.kind === 'todo' && quadrant !== item.quadrant) {
-            moveQuadrant.mutate({ id: item.id, quadrant })
+          const finishSave = () => {
+            if (item.kind === 'todo' && quadrant !== item.quadrant) {
+              moveQuadrant.mutate({ id: item.id, quadrant })
+            }
+            toast.success('已保存')
+            onOpenChange(false)
           }
-          toast.success('已保存')
-          onOpenChange(false)
+          if (item.kind === 'todo' && !item.doneAt && progress !== (item.progress ?? 0)) {
+            setProgressMutation.mutate(
+              { id: item.id, progress },
+              {
+                onSuccess: finishSave,
+                onError: (error: unknown) => {
+                  toast.error('进度保存失败', isIpcError(error) ? error.message : undefined)
+                }
+              }
+            )
+            return
+          }
+          finishSave()
         },
         onError: (error: unknown) => {
           toast.error('保存失败', isIpcError(error) ? error.message : undefined)
@@ -150,10 +165,12 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
                 </div>
               </div>
 
-              <div className="space-y-1.5 border-t border-border/60 pt-3">
-                <Label className="text-xs text-muted-foreground">进度</Label>
-                <TodoProgressPicker value={progress} onChange={setProgress} />
-              </div>
+              {!item.doneAt ? (
+                <div className="space-y-1.5 border-t border-border/60 pt-3">
+                  <Label className="text-xs text-muted-foreground">进度</Label>
+                  <TodoProgressPicker value={progress} onChange={setProgress} />
+                </div>
+              ) : null}
 
               {dueAt ? (
                 <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-3">
@@ -240,7 +257,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             取消
           </Button>
-          <Button onClick={handleSave} disabled={update.isPending}>
+          <Button onClick={handleSave} disabled={update.isPending || setProgressMutation.isPending}>
             保存
           </Button>
         </DialogFooter>
