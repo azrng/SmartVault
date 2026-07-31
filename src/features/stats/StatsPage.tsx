@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   BarChart3,
@@ -21,6 +22,7 @@ import { useItems } from '@/lib/query/items'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { buildWeeklyReport } from '@/lib/utils/weeklyReport'
 import { WeeklyReviewPanel } from './WeeklyReviewPanel'
+import { WeeklyReportDialog } from './WeeklyReportDialog'
 import { toast } from '@/stores/toastStore'
 import { cn } from '@/lib/utils/cn'
 
@@ -59,6 +61,7 @@ function StatCard({
 }
 
 export function StatsPage() {
+  const [weeklyReport, setWeeklyReport] = useState<string | null>(null)
   const { data, isLoading, isError } = useQuery({
     queryKey: queryKeys.stats(),
     queryFn: () => ipc.stats.summary()
@@ -70,21 +73,28 @@ export function StatsPage() {
     ? Math.max(1, ...QUADRANT_ORDER.map((q) => data.byQuadrant[q] ?? 0))
     : 1
 
-  const exportWeekly = async () => {
-    if (!data) return
-    const md = buildWeeklyReport(data, [...active, ...archived])
+  const openWeeklyReport = () => {
+    if (data) setWeeklyReport(buildWeeklyReport(data, [...active, ...archived]))
+  }
+
+  const copyWeeklyReport = async () => {
+    if (!weeklyReport) return
+    try {
+      await navigator.clipboard.writeText(weeklyReport)
+      toast.success('周报已复制到剪贴板')
+    } catch {
+      toast.error('复制失败', '请检查系统剪贴板权限后重试。')
+    }
+  }
+
+  const downloadWeeklyReport = async () => {
+    if (!weeklyReport) return
     const path = await window.ipc.saveTextFile({
       defaultPath: `智匣周报-${new Date().toISOString().slice(0, 10)}.md`,
-      content: md,
+      content: weeklyReport,
       filters: [{ name: 'Markdown', extensions: ['md'] }]
     })
     if (path) toast.success('周报已导出', path)
-    try {
-      await navigator.clipboard.writeText(md)
-      toast.success('周报已复制到剪贴板')
-    } catch {
-      /* 忽略剪贴板失败 */
-    }
   }
 
   return (
@@ -93,7 +103,7 @@ export function StatsPage() {
         title="统计"
         description="看看念头收了多少、事情推进得怎样。"
         actions={
-          <Button variant="outline" size="sm" onClick={() => void exportWeekly()} disabled={!data}>
+          <Button variant="outline" size="sm" onClick={openWeeklyReport} disabled={!data}>
             <FileText className="h-4 w-4" /> 生成周报
           </Button>
         }
@@ -228,6 +238,15 @@ export function StatsPage() {
           </div>
         </div>
       )}
+      <WeeklyReportDialog
+        open={weeklyReport !== null}
+        report={weeklyReport ?? ''}
+        onOpenChange={(open) => {
+          if (!open) setWeeklyReport(null)
+        }}
+        onCopy={() => void copyWeeklyReport()}
+        onDownload={() => void downloadWeeklyReport()}
+      />
     </PageContainer>
   )
 }
