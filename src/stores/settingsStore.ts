@@ -3,9 +3,6 @@ import { persist } from 'zustand/middleware'
 
 /** 用户偏好设置（持久化到 localStorage） */
 interface SettingsState {
-  /** 是否启用 Windows 原生通知（今日/逾期待办提醒） */
-  notificationsEnabled: boolean
-  setNotificationsEnabled: (value: boolean) => void
   /** 快速记录成功后是否继续下一条 */
   continueCapture: boolean
   setContinueCapture: (value: boolean) => void
@@ -20,8 +17,6 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
-      notificationsEnabled: true,
-      setNotificationsEnabled: (value) => set({ notificationsEnabled: value }),
       continueCapture: false,
       setContinueCapture: (value) => set({ continueCapture: value }),
       onboardingDone: false,
@@ -29,6 +24,14 @@ export const useSettingsStore = create<SettingsState>()(
       lastBackupAt: null,
       setLastBackupAt: (value) => set({ lastBackupAt: value })
     }),
-    { name: 'smartvault:settings' }
+    {
+      name: 'smartvault:settings',
+      version: 1,
+      migrate: (persisted) => {
+        if (!persisted || typeof persisted !== 'object') return persisted
+        const { notificationsEnabled: _legacy, ...settings } = persisted as Record<string, unknown>
+        return settings
+      }
+    }
   )
 )

@@ -57,8 +57,6 @@ export function SettingsPage() {
   const [testingAi, setTestingAi] = useState(false)
   const invalidateAppConfig = useInvalidateAppConfig()
 
-  const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
-  const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled)
   const continueCapture = useSettingsStore((s) => s.continueCapture)
   const setContinueCapture = useSettingsStore((s) => s.setContinueCapture)
   const theme = useThemeStore((s) => s.theme)
@@ -174,7 +172,7 @@ export function SettingsPage() {
 
   return (
     <PageContainer className="mx-auto max-w-2xl">
-      <PageHeader title="设置" description="外观、通知、AI 智能体与应用信息。" />
+      <PageHeader title="设置" description="外观、快速记录、AI 智能体与应用信息。" />
 
       <Tabs defaultValue="general">
         <TabsList>
@@ -206,14 +204,7 @@ export function SettingsPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-sm font-semibold text-foreground">通知与记录</h2>
-            <label className="flex cursor-pointer items-center gap-2.5">
-              <Checkbox
-                checked={notificationsEnabled}
-                onCheckedChange={(v) => setNotificationsEnabled(Boolean(v))}
-              />
-              <span className="text-sm text-foreground">启用 Windows 通知</span>
-            </label>
+            <h2 className="text-sm font-semibold text-foreground">快速记录</h2>
             <label className="flex cursor-pointer items-center gap-2.5">
               <Checkbox
                 checked={continueCapture}
@@ -221,9 +212,6 @@ export function SettingsPage() {
               />
               <span className="text-sm text-foreground">快速记录默认「创建后继续下一条」</span>
             </label>
-            <p className="text-xs text-muted-foreground">
-              应用启动及每 10 分钟检查今日与逾期待办；精确提醒点击可定位到对应事项。
-            </p>
           </section>
 
           <section className="space-y-2">

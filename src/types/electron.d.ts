@@ -140,7 +140,6 @@ declare global {
         systemPrompt?: string
       }) => Promise<AiConfigDto>
       reportSettings: (s: {
-        notificationsEnabled: boolean
         continueCapture: boolean
         theme: string
       }) => Promise<void>

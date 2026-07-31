@@ -66,7 +66,6 @@ export function DataPage() {
   const collectSettings = async () => {
     const cfg = await window.ipc.getAppConfig()
     return {
-      notificationsEnabled: useSettingsStore.getState().notificationsEnabled,
       continueCapture: useSettingsStore.getState().continueCapture,
       theme: useThemeStore.getState().theme,
       globalShortcut: cfg.globalShortcut
@@ -77,7 +76,6 @@ export function DataPage() {
   const applySettings = (s: AppSettings | null | undefined) => {
     if (!s) return
     const ss = useSettingsStore.getState()
-    if (s.notificationsEnabled !== undefined) ss.setNotificationsEnabled(s.notificationsEnabled)
     if (s.continueCapture !== undefined) ss.setContinueCapture(s.continueCapture)
     if (s.theme === 'light' || s.theme === 'dark') {
       useThemeStore.getState().setTheme(s.theme)

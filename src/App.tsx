@@ -21,12 +21,11 @@ import type { ReactNode } from 'react'
 
 /** 上报渲染层偏好到主进程，供云备份写入 settings.json（globalShortcut 主进程自取）。 */
 function useReportSettings() {
-  const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled)
   const continueCapture = useSettingsStore((s) => s.continueCapture)
   const theme = useThemeStore((s) => s.theme)
   useEffect(() => {
-    void window.ipc.reportSettings({ notificationsEnabled, continueCapture, theme })
-  }, [notificationsEnabled, continueCapture, theme])
+    void window.ipc.reportSettings({ continueCapture, theme })
+  }, [continueCapture, theme])
 }
 
 /** 仅在已配置 AI（baseUrl+model+apiKey）时放行到 Agent 页；否则重定向收件箱。 */

@@ -2,7 +2,6 @@ import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { Providers } from './app/providers'
-import { ReminderEngine } from '@/components/business/ReminderEngine'
 import { NotificationPopup } from '@/components/business/NotificationPopup'
 import { applyTheme, useThemeStore } from '@/stores/themeStore'
 import './styles/globals.css'
@@ -39,7 +38,6 @@ createRoot(rootElement).render(
     ) : (
       <Providers>
         <ThemeManager />
-        <ReminderEngine />
         <App />
       </Providers>
     )}

@@ -109,7 +109,7 @@ contextBridge.exposeInMainWorld('ipc', {
     temperature?: number
     systemPrompt?: string
   }) => ipcRenderer.invoke('app:setAiConfig', patch),
-  reportSettings: (s: { notificationsEnabled: boolean; continueCapture: boolean; theme: string }) =>
+  reportSettings: (s: { continueCapture: boolean; theme: string }) =>
     ipcRenderer.invoke('app:reportSettings', s),
   pickDataDir: () => ipcRenderer.invoke('app:pickDataDir') as Promise<string | null>,
   relaunchApp: () => ipcRenderer.invoke('app:relaunch') as Promise<void>,

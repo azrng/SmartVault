@@ -226,9 +226,8 @@ export function decryptSecret(cipher: string): string {
   }
 }
 
-/** 渲染层上报的偏好（通知/快速记录继续/主题），用于云备份写入 settings.json。globalShortcut 由主进程自取。 */
+/** 渲染层上报的偏好（快速记录继续/主题），用于云备份写入 settings.json。globalShortcut 由主进程自取。 */
 export interface ReportedSettings {
-  notificationsEnabled: boolean
   continueCapture: boolean
   theme: string
 }

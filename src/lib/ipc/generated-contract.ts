@@ -28,7 +28,6 @@ export interface AgentResultDto {
 }
 
 export interface AppSettingsDto {
-  notificationsEnabled?: boolean | null
   continueCapture?: boolean | null
   theme?: string | null
   globalShortcut?: string | null

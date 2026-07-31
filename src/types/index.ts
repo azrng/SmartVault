@@ -96,7 +96,6 @@ export interface CategoryDetail {
 
 /** 应用偏好（随备份导出 / 导入还原） */
 export interface AppSettings {
-  notificationsEnabled?: boolean
   continueCapture?: boolean
   theme?: 'light' | 'dark'
   globalShortcut?: string
