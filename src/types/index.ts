@@ -42,6 +42,8 @@ export interface Item {
   recurrence?: Recurrence | string
   /** 计划所属周的周一（YYYY-MM-DD）；空表示未计划。 */
   plannedForWeek?: string | null
+  /** 待办执行进度，仅支持 0、25、50、75、100。 */
+  progress?: number
   tagIds: string[]
   categoryIds: string[]
 }

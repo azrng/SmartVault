@@ -49,6 +49,7 @@ export interface CreateItemPayload {
   dueAt?: string | null
   remindAt?: string | null
   recurrence?: string | null
+  progress?: number
   tagIds?: string[]
   categoryIds?: string[]
 }
@@ -66,6 +67,7 @@ export const ipc = {
         dueAt?: string | null
         remindAt?: string | null
         recurrence?: string | null
+        progress?: number
         tagIds?: string[]
         categoryIds?: string[]
       }

@@ -22,6 +22,8 @@ public sealed class ItemDto
     public string Recurrence { get; set; } = "none";
     /// <summary>计划所属周的周一日期（YYYY-MM-DD）；空表示未计划。</summary>
     public string? PlannedForWeek { get; set; }
+    /// <summary>待办执行进度，仅支持 0、25、50、75、100。</summary>
+    public int Progress { get; set; }
     public List<string> TagIds { get; set; } = new();
     public List<string> CategoryIds { get; set; } = new();
 }

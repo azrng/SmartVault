@@ -207,6 +207,7 @@ interface CreatePayload {
   kind: 'note' | 'todo'
   quadrant?: string | null
   dueAt?: string | null
+  progress?: number
   tagIds?: string[]
   categoryIds?: string[]
 }
@@ -220,6 +221,7 @@ export function createItem(payload: CreatePayload): Item {
     quadrant: payload.kind === 'todo' ? (payload.quadrant as Item['quadrant']) : null,
     dueAt: payload.dueAt ?? null,
     doneAt: null,
+    progress: payload.kind === 'todo' ? (payload.progress ?? 0) : 0,
     createdAt: ts,
     updatedAt: ts,
     archivedAt: null,
@@ -233,12 +235,13 @@ export function createItem(payload: CreatePayload): Item {
 
 export function updateItem(
   id: string,
-  patch: Partial<Pick<Item, 'content' | 'dueAt' | 'tagIds' | 'categoryIds'>>
+  patch: Partial<Pick<Item, 'content' | 'dueAt' | 'progress' | 'tagIds' | 'categoryIds'>>
 ): Item | null {
   const item = db.items.find((x) => x.id === id)
   if (!item) return null
   if (patch.content !== undefined) item.content = patch.content
   if (patch.dueAt !== undefined) item.dueAt = patch.dueAt
+  if (patch.progress !== undefined) item.progress = patch.progress
   if (patch.tagIds !== undefined) item.tagIds = patch.tagIds
   if (patch.categoryIds !== undefined) item.categoryIds = patch.categoryIds
   item.updatedAt = nowIso()
@@ -256,11 +259,13 @@ export function convertItem(
   item.kind = targetKind
   if (targetKind === 'todo') {
     item.quadrant = (quadrant as Item['quadrant']) ?? item.quadrant
+    item.progress ??= 0
   } else {
     // todo → note：清空象限相关字段（doneAt 一并清，回退为未完成记录）
     item.quadrant = null
     item.dueAt = null
     item.doneAt = null
+    item.progress = 0
   }
   item.updatedAt = nowIso()
   commit()
@@ -273,6 +278,7 @@ export function moveQuadrant(id: string, quadrant: Item['quadrant']): Item | nul
   // 拖拽只对 todo 生效；note 拖入象限时先转 todo（Q10）
   if (item.kind === 'note') {
     item.kind = 'todo'
+    item.progress = 0
   }
   item.quadrant = quadrant
   item.updatedAt = nowIso()
@@ -284,6 +290,7 @@ export function toggleDone(id: string, done: boolean): Item | null {
   const item = db.items.find((x) => x.id === id)
   if (!item) return null
   item.doneAt = done ? nowIso() : null
+  item.progress = done ? 100 : 0
   item.updatedAt = nowIso()
   commit()
   return clone(item)

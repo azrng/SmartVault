@@ -42,6 +42,7 @@ public sealed class ItemService
             Recurrence = request.Kind == ItemKind.Todo
                 ? NormalizeRecurrence(request.Recurrence)
                 : "none",
+            Progress = request.Kind == ItemKind.Todo ? ValidateProgress(request.Progress) : 0,
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -52,10 +53,10 @@ public sealed class ItemService
         return await Require(item.Id).ConfigureAwait(false);
     }
 
-    /// <summary>更新内容、截止、提醒、标签、分类与重复规则。</summary>
+    /// <summary>更新内容、截止、提醒、进度、标签、分类与重复规则。</summary>
     public async Task<ItemDto> Update(string id, UpdateItemRequest request)
     {
-        await Require(id).ConfigureAwait(false);
+        var existing = await Require(id).ConfigureAwait(false);
         await _items.Update(
             id,
             request.Content,
@@ -63,7 +64,8 @@ public sealed class ItemService
             request.RemindAt,
             request.TagIds,
             request.CategoryIds,
-            request.Recurrence is null ? null : NormalizeRecurrence(request.Recurrence)).ConfigureAwait(false);
+            request.Recurrence is null ? null : NormalizeRecurrence(request.Recurrence),
+            request.Progress is null ? null : existing.Kind == ItemKind.Todo ? ValidateProgress(request.Progress.Value) : 0).ConfigureAwait(false);
         return await Require(id).ConfigureAwait(false);
     }
 
@@ -243,6 +245,15 @@ public sealed class ItemService
         return v is "daily" or "weekly" or "monthly" ? v : "none";
     }
 
+    private static int ValidateProgress(int value)
+    {
+        if (value is 0 or 25 or 50 or 75 or 100)
+        {
+            return value;
+        }
+        throw new DomainException("invalid", "进度仅支持 0%、25%、50%、75%、100%");
+    }
+
     /// <summary>完成重复待办后生成下一次未完成副本。</summary>
     private async Task SpawnNextOccurrence(ItemDto source)
     {
@@ -278,6 +289,7 @@ public sealed class ItemService
             DueAt = nextDue.Value.ToString("o"),
             RemindAt = nextRemind,
             Recurrence = source.Recurrence,
+            Progress = 0,
             SortOrder = source.SortOrder,
             CreatedAt = now,
             UpdatedAt = now

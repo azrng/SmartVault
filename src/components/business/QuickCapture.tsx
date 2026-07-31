@@ -25,12 +25,14 @@ import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
 import { TagBadge } from './TagBadge'
 import { CategoryBadge } from './CategoryBadge'
+import { TodoProgressPicker } from './TodoProgressPicker'
 
 const DEFAULT_VALUES: CaptureItemInput = {
   content: '',
   kind: 'note',
   quadrant: 'q2',
   dueAt: '',
+  progress: 0,
   categoryIds: [],
   tagIds: []
 }
@@ -59,6 +61,7 @@ export function QuickCapture() {
 
   const kind = watch('kind')
   const dueAtVal = watch('dueAt') ?? ''
+  const progress = watch('progress') ?? 0
   const selectedTags = watch('tagIds') ?? []
   const selectedCats = watch('categoryIds') ?? []
   const [reminderEnabled, setReminderEnabled] = useState(false)
@@ -112,6 +115,7 @@ export function QuickCapture() {
             ? computeRemindAt(values.dueAt, lead)
             : null,
         recurrence: values.kind === 'todo' ? recurrence : 'none',
+        progress: values.kind === 'todo' ? values.progress ?? 0 : 0,
         categoryIds: values.categoryIds ?? [],
         tagIds: values.tagIds ?? []
       },
@@ -218,6 +222,17 @@ export function QuickCapture() {
                   <Label className="text-xs text-muted-foreground">截止时间</Label>
                   <Input type="datetime-local" {...register('dueAt')} className="w-full bg-card" />
                 </div>
+              </div>
+
+              <div className="space-y-1.5 border-t border-border/60 pt-3">
+                <Label className="text-xs text-muted-foreground">进度</Label>
+                <Controller
+                  control={control}
+                  name="progress"
+                  render={({ field }) => (
+                    <TodoProgressPicker value={progress} onChange={field.onChange} />
+                  )}
+                />
               </div>
 
               {dueAtVal ? (

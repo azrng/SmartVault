@@ -119,6 +119,7 @@ export interface CreateItemRequest {
   dueAt?: string | null
   remindAt?: string | null
   recurrence?: string | null
+  progress: number
   tagIds: string[]
   categoryIds: string[]
 }
@@ -170,6 +171,7 @@ export interface ItemDto {
   sortOrder: number
   recurrence: string
   plannedForWeek?: string | null
+  progress: number
   tagIds: string[]
   categoryIds: string[]
 }
@@ -317,6 +319,7 @@ export interface UpdateItemRequest {
   dueAt?: string | null
   remindAt?: string | null
   recurrence?: string | null
+  progress?: number | null
   tagIds?: string[] | null
   categoryIds?: string[] | null
 }

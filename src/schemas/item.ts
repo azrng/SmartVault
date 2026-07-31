@@ -19,6 +19,7 @@ export const captureItemSchema = z.object({
   kind: itemKindSchema.default('note'),
   quadrant: quadrantSchema.nullish(),
   dueAt: z.string().nullish(),
+  progress: z.union([z.literal(0), z.literal(25), z.literal(50), z.literal(75), z.literal(100)]).default(0),
   categoryIds: z.array(z.string()).default([]),
   tagIds: z.array(z.string()).default([])
 })

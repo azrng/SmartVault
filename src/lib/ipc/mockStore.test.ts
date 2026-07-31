@@ -3,6 +3,7 @@ import type { ItemQuery } from '@/types'
 import {
   listItems,
   createItem,
+  updateItem,
   convertItem,
   moveQuadrant,
   toggleDone,
@@ -94,6 +95,17 @@ describe('事项流转', () => {
     const item = createItem({ content: '完成', kind: 'todo', quadrant: 'q2' })
     const done = toggleDone(item.id, true)
     expect(done?.doneAt).not.toBeNull()
+  })
+
+  it('待办进度可设置，并在完成时自动归为 100%', () => {
+    const item = createItem({ content: '进度', kind: 'todo', quadrant: 'q2', progress: 50 })
+    expect(item.progress).toBe(50)
+
+    const updated = updateItem(item.id, { progress: 75 })
+    expect(updated?.progress).toBe(75)
+
+    const completed = toggleDone(item.id, true)
+    expect(completed?.progress).toBe(100)
   })
 
   it('归档后默认列表不可见，归档列表可见', () => {

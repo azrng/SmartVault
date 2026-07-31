@@ -15,7 +15,7 @@ public sealed class ItemRepository : IItemRepository
         due_at AS DueAt, done_at AS DoneAt, created_at AS CreatedAt, updated_at AS UpdatedAt,
         archived_at AS ArchivedAt, remind_at AS RemindAt, reminded_at AS RemindedAt,
         pinned_at AS PinnedAt, sort_order AS SortOrder, recurrence AS Recurrence,
-        planned_for_week AS PlannedForWeek
+        planned_for_week AS PlannedForWeek, progress AS Progress
         """;
 
     public ItemRepository(IDapperRepository db)
@@ -239,7 +239,8 @@ public sealed class ItemRepository : IItemRepository
         string? remindAt,
         List<string>? tagIds,
         List<string>? categoryIds,
-        string? recurrence = null)
+        string? recurrence = null,
+        int? progress = null)
     {
         await _db.ExecuteInTransactionAsync(async tx =>
         {
@@ -258,6 +259,11 @@ public sealed class ItemRepository : IItemRepository
             {
                 sets.Add("recurrence = @Recurrence");
                 p.Add("Recurrence", recurrence);
+            }
+            if (progress != null)
+            {
+                sets.Add("progress = @Progress");
+                p.Add("Progress", progress);
             }
             p.Add("Id", id);
             await _db.ExecuteAsync($"UPDATE items SET {string.Join(", ", sets)} WHERE id = @Id", p, tx).ConfigureAwait(false);
@@ -333,7 +339,7 @@ public sealed class ItemRepository : IItemRepository
         else
         {
             await _db.ExecuteAsync(
-            "UPDATE items SET kind = 'note', quadrant = NULL, due_at = NULL, done_at = NULL, remind_at = NULL, reminded_at = NULL, planned_for_week = NULL, updated_at = @U WHERE id = @Id",
+            "UPDATE items SET kind = 'note', quadrant = NULL, due_at = NULL, done_at = NULL, remind_at = NULL, reminded_at = NULL, planned_for_week = NULL, progress = 0, updated_at = @U WHERE id = @Id",
                 new { U = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
         }
     }
@@ -356,10 +362,11 @@ public sealed class ItemRepository : IItemRepository
     public async Task SetDone(string id, bool done)
     {
         await _db.ExecuteAsync(
-            "UPDATE items SET done_at = @D, updated_at = @U WHERE id = @Id",
+            "UPDATE items SET done_at = @D, progress = @Progress, updated_at = @U WHERE id = @Id",
             new
             {
                 D = done ? DateTime.UtcNow.ToString("o") : (object?)DBNull.Value,
+                Progress = done ? 100 : 0,
                 U = DateTime.UtcNow.ToString("o"),
                 Id = id
             }).ConfigureAwait(false);
@@ -397,7 +404,7 @@ public sealed class ItemRepository : IItemRepository
                    due_at AS DueAt, done_at AS DoneAt, created_at AS CreatedAt, updated_at AS UpdatedAt,
                    archived_at AS ArchivedAt, remind_at AS RemindAt, reminded_at AS RemindedAt,
                    pinned_at AS PinnedAt, sort_order AS SortOrder, recurrence AS Recurrence,
-                   planned_for_week AS PlannedForWeek
+                   planned_for_week AS PlannedForWeek, progress AS Progress
             FROM items
             WHERE remind_at IS NOT NULL
               AND reminded_at IS NULL
@@ -476,8 +483,8 @@ public sealed class ItemRepository : IItemRepository
     {
         await _db.ExecuteAsync(
             """
-            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week)
-            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @Done, @RemindAt, @CreatedAt, @CreatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence, @PlannedForWeek)
+            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week, progress)
+            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @Done, @RemindAt, @CreatedAt, @CreatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence, @PlannedForWeek, @Progress)
             """,
             new
             {
@@ -493,7 +500,8 @@ public sealed class ItemRepository : IItemRepository
                 PinnedAt = (object?)item.PinnedAt ?? DBNull.Value,
                 item.SortOrder,
                 Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence,
-                PlannedForWeek = (object?)item.PlannedForWeek ?? DBNull.Value
+                PlannedForWeek = (object?)item.PlannedForWeek ?? DBNull.Value,
+                item.Progress
             },
             tx).ConfigureAwait(false);
     }
@@ -511,8 +519,8 @@ public sealed class ItemRepository : IItemRepository
 
         await _db.ExecuteAsync(
             """
-            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week)
-            VALUES (@Id, @Content, @Kind, @Q, @Due, @Done, @Remind, @Reminded, @Created, @Updated, @Archived, @Pinned, @Sort, @Recurrence, @PlannedForWeek)
+            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week, progress)
+            VALUES (@Id, @Content, @Kind, @Q, @Due, @Done, @Remind, @Reminded, @Created, @Updated, @Archived, @Pinned, @Sort, @Recurrence, @PlannedForWeek, @Progress)
             """,
             new
             {
@@ -530,7 +538,8 @@ public sealed class ItemRepository : IItemRepository
                 Pinned = (object?)item.PinnedAt ?? DBNull.Value,
                 Sort = item.SortOrder,
                 Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence,
-                PlannedForWeek = (object?)item.PlannedForWeek ?? DBNull.Value
+                PlannedForWeek = (object?)item.PlannedForWeek ?? DBNull.Value,
+                Progress = item.Kind == ItemKind.Todo ? item.Progress : 0
             },
             tx).ConfigureAwait(false);
 

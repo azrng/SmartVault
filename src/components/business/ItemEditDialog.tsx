@@ -21,6 +21,7 @@ import { CategoryBadge } from './CategoryBadge'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
 import type { Item, Quadrant } from '@/types'
+import { TodoProgressPicker } from './TodoProgressPicker'
 
 interface Props {
   item: Item
@@ -42,6 +43,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
   const [reminderEnabled, setReminderEnabled] = useState(false)
   const [lead, setLead] = useState(0)
   const [recurrence, setRecurrence] = useState('none')
+  const [progress, setProgress] = useState(item.progress ?? 0)
 
   // 每次打开以最新 item 重置
   useEffect(() => {
@@ -54,6 +56,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
       setReminderEnabled(Boolean(item.remindAt))
       setLead(deriveLeadMinutes(item.dueAt, item.remindAt))
       setRecurrence(item.recurrence && item.recurrence !== 'none' ? item.recurrence : 'none')
+      setProgress(item.progress ?? 0)
     }
   }, [open, item])
 
@@ -81,6 +84,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
               ? computeRemindAt(dueAt, lead)
               : null,
           recurrence: item.kind === 'todo' ? recurrence : 'none',
+          progress: item.kind === 'todo' ? progress : 0,
           tagIds,
           categoryIds
         }
@@ -144,6 +148,11 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
                     className="w-full bg-card"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1.5 border-t border-border/60 pt-3">
+                <Label className="text-xs text-muted-foreground">进度</Label>
+                <TodoProgressPicker value={progress} onChange={setProgress} />
               </div>
 
               {dueAt ? (

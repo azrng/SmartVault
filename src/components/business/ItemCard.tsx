@@ -46,6 +46,14 @@ const RECURRENCE_LABEL: Record<string, string> = {
   monthly: '每月'
 }
 
+const PROGRESS_WIDTH_CLASS: Record<number, string> = {
+  0: 'w-0',
+  25: 'w-1/4',
+  50: 'w-1/2',
+  75: 'w-3/4',
+  100: 'w-full'
+}
+
 export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean }) {
   const { data: tags = [] } = useTags()
   const { data: categories = [] } = useCategories()
@@ -83,6 +91,7 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
   const selected = selectedIds.includes(item.id)
   const q = item.quadrant ? QUADRANTS[item.quadrant] : null
   const recurrence = item.recurrence && item.recurrence !== 'none' ? item.recurrence : null
+  const progress = done ? 100 : item.progress ?? 0
 
   return (
     <div
@@ -139,6 +148,14 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
             </span>
           ))}
         </div>
+        {isTodo ? (
+          <div className="mt-2 flex items-center gap-2" aria-label={`进度 ${progress}%`}>
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+              <div className={cn('h-full rounded-full bg-primary transition-[width]', PROGRESS_WIDTH_CLASS[progress] ?? 'w-0')} />
+            </div>
+            <span className="text-xs tabular-nums text-muted-foreground">{progress}%</span>
+          </div>
+        ) : null}
       </div>
 
       <div className="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
