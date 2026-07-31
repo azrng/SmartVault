@@ -3,8 +3,8 @@ import { join } from 'node:path'
 
 // 应用内"托盘式"右下角弹框通知：独立无边框置顶窗口，替代 Windows 原生 toast。
 // 主窗口最小化时也能从屏幕右下角冒出；点击唤起主窗口并定位事项。
-const WIDTH = 380
-const HEIGHT = 140
+const WIDTH = 360
+const HEIGHT = 124
 const MARGIN = 16
 const DISPLAY_MS = 6000
 

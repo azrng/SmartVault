@@ -50,6 +50,12 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* 独立的通知窗口需要露出透明画布，避免无边框窗口周围出现实色底板。 */
+  body.notification-window {
+    background-color: transparent;
+    overflow: hidden;
+  }
+
   /* 桌面端细滚动条 */
   ::-webkit-scrollbar {
     width: 10px;

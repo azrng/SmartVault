@@ -23,6 +23,10 @@ if (!rootElement) throw new Error('找不到 #root 挂载节点')
 const params = new URLSearchParams(window.location.search)
 const isNotificationWindow = params.get('notification') === '1'
 
+if (isNotificationWindow) {
+  document.body.classList.add('notification-window')
+}
+
 createRoot(rootElement).render(
   <StrictMode>
     {isNotificationWindow ? (
