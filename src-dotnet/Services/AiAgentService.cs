@@ -30,7 +30,7 @@ public sealed class AiAgentService
     /// <summary>requestId+approvalId → 等待用户裁决的审批。</summary>
     private readonly ConcurrentDictionary<(string RequestId, string ApprovalId), TaskCompletionSource<bool>> _approvals = new();
 
-    private sealed record Entry(AIAgent Agent, AgentSession Session)
+    private sealed record Entry(AIAgent Agent, AgentSession Session, byte[] ConfigurationFingerprint)
     {
         /// <summary>会话内消息序号（每轮 +1），用于构造 componentId。</summary>
         public int Seq;
@@ -51,7 +51,8 @@ public sealed class AiAgentService
         Func<AgentEvent, Task> onEvent,
         Func<AgentApprovalRequest, Task> onApproval,
         CancellationToken ct,
-        CancellationToken timeoutToken)
+        CancellationToken timeoutToken,
+        CancellationToken idleTimeoutToken)
     {
         var entry = await GetOrCreateAsync(req).ConfigureAwait(false);
         var textBuilder = new StringBuilder();
@@ -136,6 +137,17 @@ public sealed class AiAgentService
                     break;
                 }
 
+                if (round == MaxApprovalRounds - 1)
+                {
+                    await Emit(new AgentEvent
+                    {
+                        Event = "error",
+                        Code = "approval_limit",
+                        Message = "连续工具审批次数过多，已中止。请简化后重试"
+                    }).ConfigureAwait(false);
+                    throw new DomainException("ai_approval_limit", "连续工具审批次数过多");
+                }
+
                 // 逐条请求审批，构造裁决消息后续跑
                 pending = new List<ChatMessage>();
                 foreach (var ar in approvals)
@@ -153,11 +165,25 @@ public sealed class AiAgentService
             await Emit(new AgentEvent { Event = "error", Code = "timeout", Message = "响应超时（240s），已中止。可重试或简化问题" }).ConfigureAwait(false);
             throw new DomainException("ai_timeout", "响应超时");
         }
+        catch (OperationCanceledException) when (idleTimeoutToken.IsCancellationRequested)
+        {
+            await Emit(new AgentEvent
+            {
+                Event = "error",
+                Code = "idle_timeout",
+                Message = "连续 60 秒未收到响应，已中止。可重试或检查模型服务"
+            }).ConfigureAwait(false);
+            throw new DomainException("ai_idle_timeout", "响应空闲超时");
+        }
         catch (OperationCanceledException)
         {
             // 用户主动取消是正常终态：不发 error、不抛异常，直接返回已累积文本。
             // 前端会保留已渲染内容，不弹错误。
             return new AgentResultDto { Text = textBuilder.ToString().Trim(), SessionId = req.SessionId };
+        }
+        catch (DomainException ex) when (ex.Code == "ai_approval_limit")
+        {
+            throw;
         }
         catch (ClientResultException ex) when (ex.Status == 401 || ex.Status == 403)
         {
@@ -265,18 +291,34 @@ public sealed class AiAgentService
     {
         var sid = string.IsNullOrWhiteSpace(req.SessionId) ? req.RequestId : req.SessionId;
         req.SessionId = sid;
-        if (_sessions.TryGetValue(sid, out var existing))
+        var prompt = string.IsNullOrWhiteSpace(req.SystemPrompt) ? DefaultSystemPrompt : req.SystemPrompt;
+        var fingerprint = CreateConfigurationFingerprint(req, prompt);
+        if (_sessions.TryGetValue(sid, out var existing)
+            && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                existing.ConfigurationFingerprint,
+                fingerprint))
         {
             return existing;
         }
 
-        // 系统提示词：用户自定义优先，否则用内置默认
-        var prompt = string.IsNullOrWhiteSpace(req.SystemPrompt) ? DefaultSystemPrompt : req.SystemPrompt;
         var agent = _client.CreateAgent(req.BaseUrl, req.ApiKey, req.Model, prompt, "SmartVaultAgent", BuildTools());
         var session = await agent.CreateSessionAsync().ConfigureAwait(false);
-        var entry = new Entry(agent, session);
+        var entry = new Entry(agent, session, fingerprint);
         _sessions[sid] = entry;
         return entry;
+    }
+
+    /// <summary>计算会话所绑定模型配置的指纹，避免在内存中额外保留明文凭据。</summary>
+    private static byte[] CreateConfigurationFingerprint(AgentRequest req, string prompt)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            req.BaseUrl,
+            req.ApiKey,
+            req.Model,
+            Prompt = prompt
+        });
+        return System.Security.Cryptography.SHA256.HashData(bytes);
     }
 
     /// <summary>写工具用 ApprovalRequiredAIFunction 包裹，读工具直接暴露。</summary>

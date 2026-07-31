@@ -17,8 +17,38 @@ public sealed class AiHandler : IRpcRouteProvider
     private readonly JsonRpcWriter _writer;
     private readonly IReadOnlyCollection<RpcRoute> _routes;
 
-    /// <summary>requestId → 取消源，供 cancel 中止进行中的流式请求。</summary>
-    private readonly ConcurrentDictionary<string, CancellationTokenSource> _streams = new();
+    /// <summary>requestId → 取消状态，供 cancel 中止进行中的流式请求。</summary>
+    private readonly ConcurrentDictionary<string, StreamCancellation> _streams = new();
+
+    private sealed class StreamCancellation : IDisposable
+    {
+        public CancellationTokenSource User { get; } = new();
+        public CancellationTokenSource Idle { get; } = new();
+
+        public void Cancel(string reason)
+        {
+            try
+            {
+                if (string.Equals(reason, "idle", StringComparison.OrdinalIgnoreCase))
+                {
+                    Idle.Cancel();
+                    return;
+                }
+
+                User.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // 流刚结束时取消请求可能与资源清理交错，按幂等取消处理。
+            }
+        }
+
+        public void Dispose()
+        {
+            User.Dispose();
+            Idle.Dispose();
+        }
+    }
 
     public AiHandler(AiAgentService agent, JsonRpcWriter writer)
     {
@@ -57,11 +87,19 @@ public sealed class AiHandler : IRpcRouteProvider
             throw new DomainException("ai_not_configured", "未配置 AI");
         }
 
-        // 超时 CTS（自动计时，240s）；用户取消 CTS（ai.agent.cancel 触发）；二者链接为实际取消令牌
+        // 总时长、用户停止与空闲超时独立建模，服务层据此返回正确的用户可见结果。
         using var timeoutCts = new CancellationTokenSource(StreamTimeoutMs);
-        var userCts = new CancellationTokenSource();
-        _streams[req.RequestId] = userCts;
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token, userCts.Token);
+        var cancellation = new StreamCancellation();
+        if (!_streams.TryAdd(req.RequestId, cancellation))
+        {
+            cancellation.Dispose();
+            throw new DomainException("request_conflict", "请求正在处理中");
+        }
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+            ct,
+            timeoutCts.Token,
+            cancellation.User.Token,
+            cancellation.Idle.Token);
 
         Task OnEvent(AgentEvent e) =>
             _writer.WriteNotificationAsync("ai.agent.event", new
@@ -93,16 +131,22 @@ public sealed class AiHandler : IRpcRouteProvider
 
         try
         {
-            // timeoutCts.Token 传入服务层，用于区分"超时"与"用户主动取消"
-            return await _agent.RunAsync(req, OnEvent, OnApproval, linked.Token, timeoutCts.Token).ConfigureAwait(false);
+            return await _agent.RunAsync(
+                req,
+                OnEvent,
+                OnApproval,
+                linked.Token,
+                timeoutCts.Token,
+                cancellation.Idle.Token).ConfigureAwait(false);
         }
         finally
         {
-            if (_streams.TryRemove(req.RequestId, out var removed))
+            if (_streams.TryGetValue(req.RequestId, out var current)
+                && ReferenceEquals(current, cancellation))
             {
-                removed.Dispose();
+                _streams.TryRemove(req.RequestId, out _);
             }
-            userCts.Dispose();
+            cancellation.Dispose();
         }
     }
 
@@ -110,9 +154,9 @@ public sealed class AiHandler : IRpcRouteProvider
     private CancelResultDto Cancel(CancelRequest req)
     {
         if (!string.IsNullOrWhiteSpace(req.RequestId)
-            && _streams.TryGetValue(req.RequestId, out var cts))
+            && _streams.TryGetValue(req.RequestId, out var cancellation))
         {
-            cts.Cancel();
+            cancellation.Cancel(req.Reason ?? "user");
         }
         return new CancelResultDto();
     }

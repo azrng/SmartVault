@@ -69,6 +69,7 @@ export interface BatchItemRequest {
 
 export interface CancelRequest {
   requestId: string
+  reason?: string | null
 }
 
 export interface CancelResultDto {

@@ -75,8 +75,10 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     const stream = agentStream(sessionId, content)
     activeStream = stream
     let cancelled = false
+    const isCurrentStream = () => activeStream === stream
 
     stream.onEvent((e) => {
+      if (!isCurrentStream()) return
       switch (e.event) {
         case 'message_delta':
           if (e.content) {
@@ -114,14 +116,18 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       }
     })
 
-    stream.onApproval((a) => set({ pendingApproval: a }))
+    stream.onApproval((a) => {
+      if (isCurrentStream()) set({ pendingApproval: a })
+    })
 
     stream.done
       .then(() => {
+        if (!isCurrentStream()) return
         activeStream = null
         set({ isStreaming: false, pendingApproval: null })
       })
       .catch((err: unknown) => {
+        if (!isCurrentStream()) return
         activeStream = null
         set({ isStreaming: false, pendingApproval: null })
         if (!cancelled) {

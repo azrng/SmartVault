@@ -17,6 +17,7 @@ let approvalCb:
   | ((a: { requestId: string; approvalId: string; tool: string; summary: string }) => void)
   | null = null
 let resolveAgent!: (r: AgentResult) => void
+let resolveAgents: Array<(r: AgentResult) => void> = []
 
 function mockIpc(): IpcMock {
   eventCb = null
@@ -26,6 +27,7 @@ function mockIpc(): IpcMock {
       () =>
         new Promise<AgentResult>((res) => {
           resolveAgent = res
+          resolveAgents.push(res)
         })
     ),
     agentCancel: vi.fn(),
@@ -61,6 +63,7 @@ function flush(): Promise<void> {
 
 beforeEach(() => {
   mockIpc()
+  resolveAgents = []
   useAgentStore.setState({
     messages: [],
     sessionId: createId('agent'),
@@ -99,6 +102,24 @@ describe('agentStore', () => {
     const requestId = currentIpc().agent.mock.calls[0][0] as string
     useAgentStore.getState().cancel()
     expect(currentIpc().agentCancel).toHaveBeenCalledWith(requestId)
+    expect(useAgentStore.getState().isStreaming).toBe(false)
+  })
+
+  it('取消旧请求后，其完成回调不会清空新请求的流状态', async () => {
+    useAgentStore.getState().send('第一条')
+    const resolveOld = resolveAgents[0]
+    useAgentStore.getState().cancel()
+
+    useAgentStore.getState().send('第二条')
+    expect(useAgentStore.getState().isStreaming).toBe(true)
+    expect(currentIpc().agent).toHaveBeenCalledTimes(2)
+
+    resolveOld({ text: '', sessionId: useAgentStore.getState().sessionId })
+    await flush()
+    expect(useAgentStore.getState().isStreaming).toBe(true)
+
+    resolveAgent({ text: '第二条完成', sessionId: useAgentStore.getState().sessionId })
+    await flush()
     expect(useAgentStore.getState().isStreaming).toBe(false)
   })
 

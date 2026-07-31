@@ -52,7 +52,7 @@ function createAgentIdleWatchdog(requestId: string): AgentIdleWatchdog {
       timer = undefined
       paused = true
       console.error(`[ai] 流式响应空闲超时 requestId=${requestId}`)
-      void cancelAgent(requestId).catch((error: unknown) => {
+      void cancelAgent(requestId, 'idle').catch((error: unknown) => {
         console.error(`[ai] 取消空闲超时请求失败 requestId=${requestId}`, error)
       })
     }, AI_IDLE_TIMEOUT_MS)
@@ -152,9 +152,9 @@ export function approveAgent(requestId: string, approvalId: string, approved: bo
 }
 
 /** 取消进行中的智匣对话请求。 */
-export function cancelAgent(requestId: string): Promise<unknown> {
+export function cancelAgent(requestId: string, reason: 'user' | 'idle' = 'user'): Promise<unknown> {
   agentIdleWatchdogs.get(requestId)?.dispose()
-  return sidecar.invoke('ai.agent.cancel', { requestId })
+  return sidecar.invoke('ai.agent.cancel', { requestId, reason })
 }
 
 /** 清空某智匣会话的内存上下文（新建对话用）。 */
