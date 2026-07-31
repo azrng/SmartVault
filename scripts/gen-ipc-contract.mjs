@@ -19,7 +19,7 @@ try {
       }
     }
   )
-  const contract = JSON.parse(raw)
+  const contract = JSON.parse(extractContractJson(raw))
   const output = renderContract(contract)
   const target = join(root, 'src', 'lib', 'ipc', 'generated-contract.ts')
   writeFileSync(target, output, 'utf8')
@@ -68,6 +68,43 @@ export type SidecarMethod = keyof SidecarContract
 export type SidecarParams<M extends SidecarMethod> = SidecarContract[M]['params']
 export type SidecarResult<M extends SidecarMethod> = SidecarContract[M]['result']
 `
+}
+
+// `dotnet run` 的 MSBuild 控制台日志会把 NuGet 审计警告（NU1903 等）、还原摘要
+// 等写入 stdout，导致整段 stdout 不是合法 JSON。这里按花括号配对从输出中提取
+// 第一个完整的顶层 JSON 对象，忽略前导/尾随的非 JSON 噪声行。
+function extractContractJson(output) {
+  const start = output.indexOf('{')
+  if (start === -1) {
+    throw new Error('未在 sidecar 输出中找到 IPC 契约 JSON。原始输出：\n' + output)
+  }
+  let depth = 0
+  let inString = false
+  let escape = false
+  for (let i = start; i < output.length; i++) {
+    const ch = output[i]
+    if (inString) {
+      if (escape) {
+        escape = false
+      } else if (ch === '\\') {
+        escape = true
+      } else if (ch === '"') {
+        inString = false
+      }
+      continue
+    }
+    if (ch === '"') {
+      inString = true
+    } else if (ch === '{') {
+      depth++
+    } else if (ch === '}') {
+      depth--
+      if (depth === 0) {
+        return output.slice(start, i + 1)
+      }
+    }
+  }
+  throw new Error('sidecar 输出中的 IPC 契约 JSON 不完整（花括号未闭合）。原始输出：\n' + output)
 }
 
 function quoteKey(key) {
