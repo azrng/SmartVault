@@ -240,7 +240,15 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
                     disabled={progress === nextProgress}
                     onClick={() =>
                       updateItem.mutate(
-                        { id: item.id, patch: { progress: nextProgress } },
+                        {
+                          id: item.id,
+                          patch: {
+                            progress: nextProgress,
+                            dueAt: item.dueAt,
+                            remindAt: item.remindAt ?? null,
+                            recurrence: item.recurrence ?? 'none'
+                          }
+                        },
                         { onSuccess: () => toast.success(`进度已更新为 ${nextProgress}%`) }
                       )
                     }

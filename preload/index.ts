@@ -8,6 +8,9 @@ contextBridge.exposeInMainWorld('ipc', {
     itemId?: string
     action?: 'open' | 'dismiss' | 'complete' | 'snooze-10m' | 'snooze-tomorrow'
   }) => ipcRenderer.invoke('notification:action', payload),
+  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggleMaximize'),
+  closeWindow: () => ipcRenderer.invoke('window:close'),
   onOpenCapture: (cb: () => void) => {
     const handler = () => cb()
     ipcRenderer.on('open-capture', handler)

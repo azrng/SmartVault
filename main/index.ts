@@ -171,6 +171,15 @@ ipcMain.handle('notification:action', async (_event, payload: NotificationAction
   }
 })
 
+/** 自定义标题栏窗口控制，仅操作主窗口。 */
+ipcMain.handle('window:minimize', () => mainWindow?.minimize())
+ipcMain.handle('window:toggleMaximize', () => {
+  if (!mainWindow) return
+  if (mainWindow.isMaximized()) mainWindow.unmaximize()
+  else mainWindow.maximize()
+})
+ipcMain.handle('window:close', () => mainWindow?.close())
+
 // 渲染层 → 主进程 → .NET sidecar 的 JSON-RPC 调用
 // sync.* 方法：主进程从加密配置解密应用密码并注入，渲染层不接触明文凭据
 ipcMain.handle('sidecar:invoke', async (_event, method: string, params?: unknown) => {
@@ -286,6 +295,7 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     show: false,
+    frame: false,
     autoHideMenuBar: true,
     backgroundColor: '#f8fafc',
     icon: isDev ? join(root, 'build', 'icon.png') : undefined,

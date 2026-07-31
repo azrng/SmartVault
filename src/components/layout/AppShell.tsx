@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { SidebarNav } from './SidebarNav'
+import { WindowTitleBar } from './WindowTitleBar'
 import { QuickCapture } from '@/components/business/QuickCapture'
 import { Onboarding } from '@/components/business/Onboarding'
 import { useUiStore } from '@/stores/uiStore'
@@ -35,12 +36,15 @@ export function AppShell() {
   }, [focusItem, navigate])
 
   return (
-    <div className="flex h-full">
-      <SidebarNav />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <main className="flex-1 overflow-y-auto">
-          <Outlet />
-        </main>
+    <div className="flex h-full flex-col">
+      <WindowTitleBar />
+      <div className="flex min-h-0 flex-1">
+        <SidebarNav />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="flex-1 overflow-y-auto">
+            <Outlet />
+          </main>
+        </div>
       </div>
       <QuickCapture />
       <Onboarding />

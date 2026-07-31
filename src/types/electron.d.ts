@@ -106,6 +106,9 @@ declare global {
         itemId?: string
         action?: 'open' | 'dismiss' | 'complete' | 'snooze-10m' | 'snooze-tomorrow'
       }) => Promise<void>
+      minimizeWindow: () => Promise<void>
+      toggleMaximizeWindow: () => Promise<void>
+      closeWindow: () => Promise<void>
       onOpenCapture: (cb: () => void) => () => void
       onOpenItem: (cb: (payload: { id: string }) => void) => () => void
       agent: (requestId: string, sessionId: string, message: string) => Promise<AgentResult>
