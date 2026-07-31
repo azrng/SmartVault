@@ -31,13 +31,23 @@ var openAiClient = new OpenAiClient();
 var agentTools = new AgentTools(itemService, tagService, categoryService);
 var aiAgentService = new AiAgentService(openAiClient, agentTools);
 
-var dispatcher = new Dispatcher(
+var routeProviders = new IRpcRouteProvider[]
+{
     new ItemHandler(itemService),
     new TagHandler(tagService),
     new CategoryHandler(categoryService),
     new DataHandler(backupService, statsService),
     new SyncHandler(syncService),
-    new AiHandler(aiAgentService, writer));
+    new AiHandler(aiAgentService, writer)
+};
+
+var dispatcher = new Dispatcher(routeProviders);
+
+if (args.Contains("--dump-ipc-contract"))
+{
+    Console.WriteLine(RpcContractExporter.ExportJson(dispatcher.Routes));
+    return;
+}
 
 var protocol = new JsonRpcProtocol(dispatcher, writer);
 

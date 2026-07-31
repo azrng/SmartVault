@@ -1,5 +1,7 @@
 export {}
 
+import type { SidecarMethod, SidecarParams, SidecarResult } from '@/lib/ipc/generated-contract'
+
 /** 与 main/updater.ts 的 UpdateStatus 对齐 */
 export type UpdateStatus =
   | { state: 'idle' }
@@ -95,7 +97,10 @@ export interface AgentApproval {
 declare global {
   interface Window {
     ipc: {
-      invoke: (method: string, payload?: unknown) => Promise<unknown>
+      invoke: <M extends SidecarMethod>(
+        method: M,
+        payload?: SidecarParams<M>
+      ) => Promise<SidecarResult<M>>
       notify: (payload: { title?: string; body?: string; itemId?: string }) => Promise<boolean>
       notificationAction: (itemId?: string) => Promise<void>
       onOpenCapture: (cb: () => void) => () => void

@@ -1,87 +1,60 @@
-using System.Text.Json;
-using SmartVault.Sidecar.Errors;
+using SmartVault.Sidecar.JsonRpc;
 using SmartVault.Sidecar.Models;
 using SmartVault.Sidecar.Services;
 
 namespace SmartVault.Sidecar.Handlers;
 
 /// <summary>事项域 IPC Handler：转发 item.* 到 ItemService。</summary>
-public sealed class ItemHandler
+public sealed class ItemHandler : IRpcRouteProvider
 {
     private readonly ItemService _service;
+    private readonly IReadOnlyCollection<RpcRoute> _routes;
 
     public ItemHandler(ItemService service)
     {
         _service = service;
-    }
-
-    /// <summary>
-    /// 处理事项相关 JSON-RPC 方法。
-    /// </summary>
-    /// <remarks>
-    /// item.list / create / update / convert / moveQuadrant / toggleDone / archive /
-    /// setPinned / reorder / batch / delete / listDueReminders / markReminded。
-    /// </remarks>
-    public async Task<object?> HandleAsync(string method, JsonElement? p, CancellationToken ct)
-    {
-        return method switch
+        _routes = new RpcRoute[]
         {
-            "item.list" => await _service.List(HandlerParams.Parse<ItemListQuery>(p)).ConfigureAwait(false),
-            "item.create" => await _service.Create(HandlerParams.Parse<CreateItemRequest>(p)).ConfigureAwait(false),
-            "item.update" => await Update(p).ConfigureAwait(false),
-            "item.convert" => await Convert(p).ConfigureAwait(false),
-            "item.moveQuadrant" => await MoveQuadrant(p).ConfigureAwait(false),
-            "item.toggleDone" => await ToggleDone(p).ConfigureAwait(false),
-            "item.archive" => await Archive(p).ConfigureAwait(false),
-            "item.setPinned" => await _service.SetPinned(HandlerParams.Parse<SetPinnedRequest>(p)).ConfigureAwait(false),
-            "item.reorder" => await _service.Reorder(HandlerParams.Parse<ReorderItemsRequest>(p)).ConfigureAwait(false),
-            "item.batch" => await _service.Batch(HandlerParams.Parse<BatchItemRequest>(p)).ConfigureAwait(false),
-            "item.delete" => await Delete(p).ConfigureAwait(false),
-            "item.listDueReminders" => await _service.ListDueReminders().ConfigureAwait(false),
-            "item.markReminded" => await MarkReminded(p).ConfigureAwait(false),
-            _ => throw new DomainException("method_not_found", $"未知方法: {method}")
+            RpcRoute.For<ItemListQuery, ItemListResultDto>("item.list", (req, _) => _service.List(req)),
+            RpcRoute.For<CreateItemRequest, ItemDto>("item.create", (req, _) => _service.Create(req)),
+            RpcRoute.For<UpdateItemRequest, ItemDto>("item.update", (req, _) => Update(req)),
+            RpcRoute.For<ConvertItemRequest, ItemDto>("item.convert", (req, _) => Convert(req)),
+            RpcRoute.For<MoveQuadrantRequest, ItemDto>("item.moveQuadrant", (req, _) => MoveQuadrant(req)),
+            RpcRoute.For<SetDoneRequest, ItemDto>("item.toggleDone", (req, _) => ToggleDone(req)),
+            RpcRoute.For<SetArchivedRequest, ItemDto>("item.archive", (req, _) => Archive(req)),
+            RpcRoute.For<SetPinnedRequest, ItemDto>("item.setPinned", (req, _) => _service.SetPinned(req)),
+            RpcRoute.For<ReorderItemsRequest, object>("item.reorder", (req, _) => _service.Reorder(req)),
+            RpcRoute.For<BatchItemRequest, object>("item.batch", (req, _) => _service.Batch(req)),
+            RpcRoute.For<IdRequest>("item.delete", async (req, _) => await _service.Delete(req.Id).ConfigureAwait(false)),
+            RpcRoute.NoParams<List<ItemDto>>("item.listDueReminders", _ => _service.ListDueReminders()),
+            RpcRoute.For<IdRequest>("item.markReminded", async (req, _) => await _service.MarkReminded(req.Id).ConfigureAwait(false))
         };
     }
 
-    private async Task<ItemDto> Update(JsonElement? p)
+    public IReadOnlyCollection<RpcRoute> Routes => _routes;
+
+    private async Task<ItemDto> Update(UpdateItemRequest r)
     {
-        var r = HandlerParams.Parse<UpdateItemRequest>(p);
         return await _service.Update(r.Id, r).ConfigureAwait(false);
     }
 
-    private async Task<ItemDto> Convert(JsonElement? p)
+    private async Task<ItemDto> Convert(ConvertItemRequest r)
     {
-        var r = HandlerParams.Parse<ConvertItemRequest>(p);
         return await _service.Convert(r.Id, r).ConfigureAwait(false);
     }
 
-    private async Task<ItemDto> MoveQuadrant(JsonElement? p)
+    private async Task<ItemDto> MoveQuadrant(MoveQuadrantRequest r)
     {
-        var r = HandlerParams.Parse<MoveQuadrantRequest>(p);
         return await _service.MoveQuadrant(r.Id, r).ConfigureAwait(false);
     }
 
-    private async Task<ItemDto> ToggleDone(JsonElement? p)
+    private async Task<ItemDto> ToggleDone(SetDoneRequest r)
     {
-        var r = HandlerParams.Parse<SetDoneRequest>(p);
         return await _service.SetDone(r.Id, r).ConfigureAwait(false);
     }
 
-    private async Task<ItemDto> Archive(JsonElement? p)
+    private async Task<ItemDto> Archive(SetArchivedRequest r)
     {
-        var r = HandlerParams.Parse<SetArchivedRequest>(p);
         return await _service.SetArchived(r.Id, r).ConfigureAwait(false);
-    }
-
-    private async Task<object?> MarkReminded(JsonElement? p)
-    {
-        await _service.MarkReminded(HandlerParams.Parse<IdRequest>(p).Id).ConfigureAwait(false);
-        return null;
-    }
-
-    private async Task<object?> Delete(JsonElement? p)
-    {
-        await _service.Delete(HandlerParams.Parse<IdRequest>(p).Id).ConfigureAwait(false);
-        return null;
     }
 }

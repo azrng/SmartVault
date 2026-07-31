@@ -73,9 +73,10 @@ npm run dev
 | 命令 | 作用 |
 | --- | --- |
 | `npm run dev` | 启动开发模式（Electron + HMR + sidecar） |
+| `npm run gen:ipc` | 从 .NET sidecar 路由表生成前端 IPC 契约类型与 method 常量 |
 | `npm run typecheck` | TypeScript 类型检查（web + node） |
 | `npm run test` | 运行单元测试（Vitest） |
-| `npm run build` | 构建渲染层与主/preload（electron-vite，输出 `out/`） |
+| `npm run build` | 先刷新 IPC 契约，再构建渲染层与主/preload（electron-vite，输出 `out/`） |
 | `npm run build:sidecar` | 发布自包含 sidecar（`dotnet publish -r win-x64 --self-contained`） |
 | `npm run gen:icon` | 由 `build/icon.svg` 生成 1024 图标 PNG（需 sharp） |
 | `npm run dist` | 一键打包 Windows 安装包（不上传，不需要 Token） |
@@ -192,6 +193,21 @@ MyTask/
 - `doc/requirement.md`：业务需求基准。
 - `doc/design/设计文档.md`：架构 / 功能 / 界面原型 / 交互 / 各阶段实现记录。
 - `TASK.md`：活动任务与最近完成记录。
+
+### IPC 契约修改流程
+
+渲染层到 .NET sidecar 仍走 `window.ipc.invoke → sidecar:invoke → stdin/stdout JSON-RPC`。JSON-RPC method 的事实源在 .NET Handler 路由表中，前端契约由脚本生成。
+
+新增或修改 sidecar 方法时：
+
+1. 在 `src-dotnet/Models/` 新增或调整请求 / 响应 DTO。
+2. 在对应 `src-dotnet/Handlers/*Handler.cs` 的 `Routes` 中登记 `RpcRoute`，写清 method、参数类型、返回类型和服务调用。
+3. 如有业务变化，同步调整 `Services/`、`Repositories/` 和相关测试。
+4. 执行 `npm run gen:ipc`，刷新 `src/lib/ipc/generated-contract.ts`。
+5. 在 `src/lib/ipc/index.ts` 里引用生成的 `IPC_METHODS` 常量封装业务调用，避免手写 method 字符串。
+6. 执行 `dotnet build src-dotnet/SmartVault.Sidecar.csproj`、`npm run typecheck`；涉及行为变化时再执行 `npm test` 或对应 smoke test。
+
+不要手工修改 `src/lib/ipc/generated-contract.ts`。`npm run build` 会自动先执行 `npm run gen:ipc`，打包前会刷新契约文件。
 
 ---
 
