@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils/cn'
 
 interface Props {
   open: boolean
@@ -28,8 +29,26 @@ export function WeeklyReportDialog({ open, report, onOpenChange, onCopy, onDownl
               h1: ({ children }) => <h1 className="mb-4 text-xl font-semibold">{children}</h1>,
               h2: ({ children }) => <h2 className="mb-2 mt-5 text-base font-semibold">{children}</h2>,
               p: ({ children }) => <p className="my-2">{children}</p>,
-              ul: ({ children }) => <ul className="my-2 list-disc space-y-1 pl-5">{children}</ul>,
-              li: ({ children }) => <li>{children}</li>,
+              ul: ({ children, className }) => (
+                <ul
+                  className={cn(
+                    'my-2 space-y-1',
+                    className?.includes('contains-task-list') ? 'list-none pl-0' : 'list-disc pl-5'
+                  )}
+                >
+                  {children}
+                </ul>
+              ),
+              li: ({ children, className }) => <li className={className}>{children}</li>,
+              input: ({ checked }) => (
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  readOnly
+                  disabled
+                  className="mr-2 align-middle accent-primary"
+                />
+              ),
               hr: () => <hr className="my-4 border-border" />
             }}
           >
