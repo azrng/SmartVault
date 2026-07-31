@@ -12,6 +12,9 @@
     <PackageReference Include="Azrng.Core" Version="1.20.0" />
     <PackageReference Include="Common.Dapper" Version="0.2.0" />
     <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.15.0" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.10" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.10" />
+    <!-- 覆盖传递依赖到已修复的 3.x 线，修正 SQLitePCLRaw.lib.e_sqlite3 2.1.x 漏洞（GHSA-2m69-gcr7-jv3q / CVE-2025-6965）。
+         Microsoft.Data.Sqlite 10.x 仍锁定 2.1.11（含漏洞），必须显式抬到 3.x 才能消除。 -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
   </ItemGroup>
 </Project>
