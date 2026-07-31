@@ -2,11 +2,21 @@ import type { BrowserWindow } from 'electron'
 import { decryptSecret, loadAppConfig } from './config'
 import { sidecar } from './sidecar'
 
-/**
- * Agent 流式请求的主进程兜底超时。sidecar 内部在 240s 时负责业务超时和错误事件；
- * 此处仅留 15s 传输缓冲，防止 sidecar 异常失去最终响应时请求永久挂起。
- */
+/** 连续 60s 未收到同一请求的流式进度事件时，主动取消该请求。 */
+export const AI_IDLE_TIMEOUT_MS = 60_000
+
+/** sidecar 的 240s 总时长上限之外的主进程失联兜底。 */
 export const AI_TIMEOUT_MS = 255_000
+
+interface AgentIdleWatchdog {
+  refresh: () => void
+  pause: () => void
+  resume: () => void
+  dispose: () => void
+}
+
+/** 正在运行的 Agent 请求按 requestId 管理空闲计时，审批等待期间会暂停。 */
+const agentIdleWatchdogs = new Map<string, AgentIdleWatchdog>()
 
 /** 智匣 Agent 一轮对话结果。 */
 export interface AgentResult {
@@ -26,6 +36,48 @@ export interface AgentEvent {
   result?: unknown
 }
 
+function createAgentIdleWatchdog(requestId: string): AgentIdleWatchdog {
+  let timer: NodeJS.Timeout | undefined
+  let paused = false
+  let disposed = false
+
+  const clear = () => {
+    if (timer) clearTimeout(timer)
+    timer = undefined
+  }
+  const arm = () => {
+    clear()
+    if (disposed || paused) return
+    timer = setTimeout(() => {
+      timer = undefined
+      paused = true
+      console.error(`[ai] 流式响应空闲超时 requestId=${requestId}`)
+      void cancelAgent(requestId).catch((error: unknown) => {
+        console.error(`[ai] 取消空闲超时请求失败 requestId=${requestId}`, error)
+      })
+    }, AI_IDLE_TIMEOUT_MS)
+  }
+
+  return {
+    refresh: () => {
+      paused = false
+      arm()
+    },
+    pause: () => {
+      paused = true
+      clear()
+    },
+    resume: () => {
+      paused = false
+      arm()
+    },
+    dispose: () => {
+      disposed = true
+      clear()
+    }
+  }
+}
+
 /**
  * 启动一轮智匣对话：注入解密凭据转发 sidecar，把流式事件（chunk / tool 调用 / tool 结果）
  * 推送到渲染层。明文 apiKey 仅在此处出现，不落盘、不进日志。
@@ -42,17 +94,23 @@ export async function startAgent(
 ): Promise<AgentResult> {
   const ai = loadAppConfig().ai
   const apiKey = decryptSecret(ai.apiKeyCipher)
+  const watchdog = createAgentIdleWatchdog(requestId)
+  agentIdleWatchdogs.set(requestId, watchdog)
+  watchdog.refresh()
 
   // 订阅本请求的流式事件（chunk / tool），按 requestId 过滤后转发渲染层
   const unsubscribe = sidecar.onNotification('ai.agent.event', (params) => {
     const p = params as AgentEvent | undefined
     if (p?.requestId !== requestId) return
+    watchdog.refresh()
     win.webContents.send('ai:agent:event', p)
   })
   // 订阅写工具的审批请求，转发渲染层弹窗
   const unsubscribeApproval = sidecar.onNotification('ai.agent.approval', (params) => {
     const p = params as { requestId?: string; approvalId?: string; tool?: string; summary?: string } | undefined
     if (p?.requestId !== requestId) return
+    // 审批等待的是用户输入，不应被模型流式空闲计时误杀；裁决提交后再恢复计时。
+    watchdog.pause()
     win.webContents.send('ai:agent:approval', p)
   })
 
@@ -80,6 +138,8 @@ export async function startAgent(
       }
     )) as AgentResult
   } finally {
+    watchdog.dispose()
+    if (agentIdleWatchdogs.get(requestId) === watchdog) agentIdleWatchdogs.delete(requestId)
     unsubscribe()
     unsubscribeApproval()
   }
@@ -87,11 +147,13 @@ export async function startAgent(
 
 /** 用户对写工具审批做出裁决（允许 / 拒绝）。 */
 export function approveAgent(requestId: string, approvalId: string, approved: boolean): Promise<unknown> {
+  agentIdleWatchdogs.get(requestId)?.resume()
   return sidecar.invoke('ai.agent.approve', { requestId, approvalId, approved })
 }
 
 /** 取消进行中的智匣对话请求。 */
 export function cancelAgent(requestId: string): Promise<unknown> {
+  agentIdleWatchdogs.get(requestId)?.dispose()
   return sidecar.invoke('ai.agent.cancel', { requestId })
 }
 

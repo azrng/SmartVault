@@ -211,9 +211,9 @@ MyTask/
 
 ### AI 流式超时调整流程
 
-AI 对话使用两层超时：`src-dotnet/Handlers/AiHandler.cs` 的 `StreamTimeoutMs` 是 240 秒业务上限，会向页面发送 `ai_timeout`；`main/ai.ts` 的 `AI_TIMEOUT_MS` 是 255 秒主进程兜底，并在触发后调用 `ai.agent.cancel`。
+AI 对话区分三种时间语义：`src-dotnet/Handlers/AiHandler.cs` 的 `StreamTimeoutMs` 是 240 秒整轮业务上限；`main/ai.ts` 的 `AI_IDLE_TIMEOUT_MS` 是 60 秒流式空闲上限，每次收到同一 `requestId` 的 `ai.agent.event` 都会续时；`AI_TIMEOUT_MS` 是 255 秒主进程失联兜底。写工具等待用户审批时，空闲计时暂停，用户提交裁决后恢复；用户取消、sidecar 返回或发生错误时都会清理计时器。
 
-调整 AI 流式超时时，先修改 sidecar 的 `StreamTimeoutMs`，再将主进程兜底设为比它多至少 15 秒。不要把普通 `sidecar.invoke` 的默认 15 秒改大，它只适用于非流式 RPC。
+调整 AI 流式超时时，分别评估总时长、无进度时长和审批等待：总时长由 sidecar 管理，主进程失联兜底须比它多至少 15 秒；不要把普通 `sidecar.invoke` 的默认 15 秒改大，它只适用于非流式 RPC。
 
 ---
 
