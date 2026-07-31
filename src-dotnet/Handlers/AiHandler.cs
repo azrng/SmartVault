@@ -11,8 +11,8 @@ namespace SmartVault.Sidecar.Handlers;
 /// <summary>AI 智能体 IPC Handler：ai.*（智匣对话 Agent + 配置测试）。</summary>
 public sealed class AiHandler
 {
-    /// <summary>单条流式请求 60s 上限，避免长挂占用资源。</summary>
-    private const int StreamTimeoutMs = 60_000;
+    /// <summary>单条流式请求 240s 上限，避免长挂占用资源；超时向前端发提示。</summary>
+    private const int StreamTimeoutMs = 240_000;
 
     private readonly AiAgentService _agent;
     private readonly JsonRpcWriter _writer;
@@ -74,8 +74,11 @@ public sealed class AiHandler
             throw new DomainException("ai_not_configured", "未配置 AI");
         }
 
-        using var cts = new CancellationTokenSource(StreamTimeoutMs);
-        _streams[req.RequestId] = cts;
+        // 超时 CTS（自动计时，240s）；用户取消 CTS（ai.agent.cancel 触发）；二者链接为实际取消令牌
+        using var timeoutCts = new CancellationTokenSource(StreamTimeoutMs);
+        var userCts = new CancellationTokenSource();
+        _streams[req.RequestId] = userCts;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, userCts.Token);
 
         Task OnEvent(AgentEvent e) =>
             _writer.WriteNotificationAsync("ai.agent.event", new
@@ -107,7 +110,8 @@ public sealed class AiHandler
 
         try
         {
-            return await _agent.RunAsync(req, OnEvent, OnApproval, cts.Token).ConfigureAwait(false);
+            // timeoutCts.Token 传入服务层，用于区分"超时"与"用户主动取消"
+            return await _agent.RunAsync(req, OnEvent, OnApproval, linked.Token, timeoutCts.Token).ConfigureAwait(false);
         }
         finally
         {
@@ -115,6 +119,7 @@ public sealed class AiHandler
             {
                 removed.Dispose();
             }
+            userCts.Dispose();
         }
     }
 

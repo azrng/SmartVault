@@ -50,7 +50,8 @@ public sealed class AiAgentService
         AgentRequest req,
         Func<AgentEvent, Task> onEvent,
         Func<AgentApprovalRequest, Task> onApproval,
-        CancellationToken ct)
+        CancellationToken ct,
+        CancellationToken timeoutToken)
     {
         var entry = await GetOrCreateAsync(req).ConfigureAwait(false);
         var textBuilder = new StringBuilder();
@@ -146,9 +147,15 @@ public sealed class AiAgentService
                 }
             }
         }
+        catch (OperationCanceledException) when (timeoutToken.IsCancellationRequested)
+        {
+            // 超时（非用户主动取消）：发 error 事件提示，并抛 ai_timeout
+            await Emit(new AgentEvent { Event = "error", Code = "timeout", Message = "响应超时（240s），已中止。可重试或简化问题" }).ConfigureAwait(false);
+            throw new DomainException("ai_timeout", "响应超时");
+        }
         catch (OperationCanceledException)
         {
-            // 取消是正常终态，不视为错误：不发 error、不抛异常，直接返回已累积文本。
+            // 用户主动取消是正常终态：不发 error、不抛异常，直接返回已累积文本。
             // 前端会保留已渲染内容，不弹错误。
             return new AgentResultDto { Text = textBuilder.ToString().Trim(), SessionId = req.SessionId };
         }
