@@ -8,5 +8,7 @@ export const queryKeys = {
   categories: () => ['categories'] as const,
   categoryDetail: (id: string) => ['category', id, 'detail'] as const,
   stats: () => ['stats', 'summary'] as const,
+  weekPlan: (weekStart: string) => ['week-plan', weekStart] as const,
+  weekPlanAll: () => ['week-plan'] as const,
   appConfig: () => ['app-config'] as const
 }

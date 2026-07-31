@@ -43,6 +43,15 @@ export const moveQuadrantSchema = z.object({
 })
 export type MoveQuadrantInput = z.infer<typeof moveQuadrantSchema>
 
+/** 周一日期（本地自然周），用于周计划读取与写入。 */
+export const weekStartSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '周计划日期格式无效')
+
+export const setWeekPlanSchema = z.object({
+  id: z.string().min(1),
+  weekStart: weekStartSchema.nullable()
+})
+export type SetWeekPlanInput = z.infer<typeof setWeekPlanSchema>
+
 export const itemQuerySchema = z.object({
   kind: z.enum(['note', 'todo', 'all']).default('all'),
   quadrant: z.enum(['q1', 'q2', 'q3', 'q4', 'all']).default('all'),

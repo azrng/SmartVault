@@ -93,7 +93,11 @@ export const ipc = {
     listDueReminders: (): Promise<Item[]> =>
       call(IPC_METHODS.item.listDueReminders) as Promise<Item[]>,
     markReminded: (id: string): Promise<void> =>
-      call(IPC_METHODS.item.markReminded, { id }) as unknown as Promise<void>
+      call(IPC_METHODS.item.markReminded, { id }) as unknown as Promise<void>,
+    listWeekPlan: (weekStart: string): Promise<Item[]> =>
+      call(IPC_METHODS.item.listWeekPlan, { weekStart }) as Promise<Item[]>,
+    setWeekPlan: (id: string, weekStart: string | null): Promise<Item> =>
+      call(IPC_METHODS.item.setWeekPlan, { id, weekStart }) as Promise<Item>
   },
   tag: {
     list: (): Promise<Tag[]> => call(IPC_METHODS.tag.list) as Promise<Tag[]>,

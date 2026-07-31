@@ -22,5 +22,8 @@ public interface IItemRepository
     Task Delete(string id);
     Task<List<ItemDto>> ListDueReminders();
     Task MarkReminded(string id);
+    Task SnoozeReminder(string id, string until);
+    Task<List<ItemDto>> ListWeekPlan(string weekStart);
+    Task SetWeekPlan(string id, string? weekStart);
     Task<List<string>> CategoryIdsOf(string id);
 }

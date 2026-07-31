@@ -5,6 +5,7 @@ import { join } from 'node:path'
 // 主窗口最小化时也能从屏幕右下角冒出；点击唤起主窗口并定位事项。
 const WIDTH = 360
 const HEIGHT = 124
+const REMINDER_HEIGHT = 174
 const MARGIN = 16
 const DISPLAY_MS = 6000
 
@@ -25,12 +26,19 @@ function loadNotification(win: BrowserWindow, search: string): void {
  * 在主屏幕右下角弹出通知卡片（复用同一窗口刷新内容），DISPLAY_MS 后自动关闭。
  * 点击由渲染端经 notification:action 回调主进程（唤起主窗口 + 定位事项）。
  */
-export function showPopupNotification(opts: { title: string; body: string; itemId?: string }): void {
+export function showPopupNotification(opts: {
+  title: string
+  body: string
+  itemId?: string
+  reminder?: boolean
+}): void {
+  const height = opts.reminder ? REMINDER_HEIGHT : HEIGHT
   const search = new URLSearchParams({
     notification: '1',
     title: opts.title,
     body: opts.body,
-    ...(opts.itemId ? { itemId: opts.itemId } : {})
+    ...(opts.itemId ? { itemId: opts.itemId } : {}),
+    ...(opts.reminder ? { reminder: '1' } : {})
   }).toString()
 
   if (hideTimer) {
@@ -39,14 +47,21 @@ export function showPopupNotification(opts: { title: string; body: string; itemI
   }
 
   if (popup && !popup.isDestroyed()) {
+    const { workArea } = screen.getPrimaryDisplay()
+    popup.setBounds({
+      width: WIDTH,
+      height,
+      x: Math.round(workArea.x + workArea.width - WIDTH - MARGIN),
+      y: Math.round(workArea.y + workArea.height - height - MARGIN)
+    })
     loadNotification(popup, search)
   } else {
     const { workArea } = screen.getPrimaryDisplay()
     popup = new BrowserWindow({
       width: WIDTH,
-      height: HEIGHT,
+      height,
       x: Math.round(workArea.x + workArea.width - WIDTH - MARGIN),
-      y: Math.round(workArea.y + workArea.height - HEIGHT - MARGIN),
+      y: Math.round(workArea.y + workArea.height - height - MARGIN),
       frame: false,
       transparent: true,
       resizable: false,

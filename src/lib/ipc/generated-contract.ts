@@ -169,6 +169,7 @@ export interface ItemDto {
   pinnedAt?: string | null
   sortOrder: number
   recurrence: string
+  plannedForWeek?: string | null
   tagIds: string[]
   categoryIds: string[]
 }
@@ -230,6 +231,16 @@ export interface SetDoneRequest {
 export interface SetPinnedRequest {
   id: string
   pinned: boolean
+}
+
+export interface SetWeekPlanRequest {
+  id: string
+  weekStart?: string | null
+}
+
+export interface SnoozeReminderRequest {
+  id: string
+  until: string
 }
 
 export interface StatsSummaryDto {
@@ -316,6 +327,10 @@ export interface UpdateTagRequest {
   color?: string | null
 }
 
+export interface WeekPlanRequest {
+  weekStart: string
+}
+
 export const IPC_METHODS = {
   ai: {
     agent: 'ai.agent',
@@ -346,10 +361,13 @@ export const IPC_METHODS = {
     delete: 'item.delete',
     list: 'item.list',
     listDueReminders: 'item.listDueReminders',
+    listWeekPlan: 'item.listWeekPlan',
     markReminded: 'item.markReminded',
     moveQuadrant: 'item.moveQuadrant',
     reorder: 'item.reorder',
     setPinned: 'item.setPinned',
+    setWeekPlan: 'item.setWeekPlan',
+    snoozeReminder: 'item.snoozeReminder',
     toggleDone: 'item.toggleDone',
     update: 'item.update',
   },
@@ -395,10 +413,13 @@ export interface SidecarContract {
   'item.delete': { params: IdRequest; result: void }
   'item.list': { params: ItemListQuery; result: ItemListResultDto }
   'item.listDueReminders': { params: void; result: ItemDto[] }
+  'item.listWeekPlan': { params: WeekPlanRequest; result: ItemDto[] }
   'item.markReminded': { params: IdRequest; result: void }
   'item.moveQuadrant': { params: MoveQuadrantRequest; result: ItemDto }
   'item.reorder': { params: ReorderItemsRequest; result: Record<string, unknown> }
   'item.setPinned': { params: SetPinnedRequest; result: ItemDto }
+  'item.setWeekPlan': { params: SetWeekPlanRequest; result: ItemDto }
+  'item.snoozeReminder': { params: SnoozeReminderRequest; result: ItemDto }
   'item.toggleDone': { params: SetDoneRequest; result: ItemDto }
   'item.update': { params: UpdateItemRequest; result: ItemDto }
   'stats.summary': { params: void; result: StatsSummaryDto }

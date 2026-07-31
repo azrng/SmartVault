@@ -27,7 +27,10 @@ public sealed class ItemHandler : IRpcRouteProvider
             RpcRoute.For<BatchItemRequest, object>("item.batch", (req, _) => _service.Batch(req)),
             RpcRoute.For<IdRequest>("item.delete", async (req, _) => await _service.Delete(req.Id).ConfigureAwait(false)),
             RpcRoute.NoParams<List<ItemDto>>("item.listDueReminders", _ => _service.ListDueReminders()),
-            RpcRoute.For<IdRequest>("item.markReminded", async (req, _) => await _service.MarkReminded(req.Id).ConfigureAwait(false))
+            RpcRoute.For<IdRequest>("item.markReminded", async (req, _) => await _service.MarkReminded(req.Id).ConfigureAwait(false)),
+            RpcRoute.For<SnoozeReminderRequest, ItemDto>("item.snoozeReminder", (req, _) => _service.SnoozeReminder(req)),
+            RpcRoute.For<WeekPlanRequest, List<ItemDto>>("item.listWeekPlan", (req, _) => _service.ListWeekPlan(req)),
+            RpcRoute.For<SetWeekPlanRequest, ItemDto>("item.setWeekPlan", (req, _) => _service.SetWeekPlan(req))
         };
     }
 

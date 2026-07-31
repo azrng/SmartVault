@@ -129,11 +129,44 @@ ipcMain.handle(
   }
 )
 
-// 弹框通知点击/关闭：关闭弹框、唤起主窗口并定位事项（如有 itemId）
-ipcMain.handle('notification:action', (_event, itemId?: string) => {
+type NotificationAction = 'open' | 'dismiss' | 'complete' | 'snooze-10m' | 'snooze-tomorrow'
+
+type NotificationActionPayload =
+  | string
+  | { itemId?: string; action?: NotificationAction }
+  | undefined
+
+/** 通知卡动作：旧版字符串参数兼容为 open；写动作由主进程转发到 sidecar。 */
+ipcMain.handle('notification:action', async (_event, payload: NotificationActionPayload) => {
+  const itemId = typeof payload === 'string' ? payload : payload?.itemId
+  const action: NotificationAction =
+    typeof payload === 'string' ? 'open' : payload?.action ?? (itemId ? 'open' : 'dismiss')
+
+  if (action === 'dismiss') {
+    closePopupNotification()
+    return
+  }
+  if (!itemId) {
+    throw new Error('缺少事项标识')
+  }
+
+  if (action === 'complete') {
+    await sidecar.invoke('item.toggleDone', { id: itemId, done: true })
+  } else if (action === 'snooze-10m') {
+    await sidecar.invoke('item.snoozeReminder', {
+      id: itemId,
+      until: new Date(Date.now() + 10 * 60_000).toISOString()
+    })
+  } else if (action === 'snooze-tomorrow') {
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    tomorrow.setHours(9, 0, 0, 0)
+    await sidecar.invoke('item.snoozeReminder', { id: itemId, until: tomorrow.toISOString() })
+  }
+
   closePopupNotification()
-  focusMain()
-  if (itemId) {
+  if (action === 'open') {
+    focusMain()
     mainWindow?.webContents.send('open-item', { id: itemId })
   }
 })

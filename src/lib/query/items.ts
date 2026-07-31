@@ -47,6 +47,7 @@ function useInvalidateItems() {
     qc.invalidateQueries({ queryKey: queryKeys.itemsAll() })
     qc.invalidateQueries({ queryKey: ['category'] })
     qc.invalidateQueries({ queryKey: queryKeys.stats() })
+    qc.invalidateQueries({ queryKey: queryKeys.weekPlanAll() })
   }
 }
 
@@ -151,6 +152,24 @@ export function useBatchItems() {
       quadrant?: string
       tagIds?: string[]
     }) => ipc.item.batch(payload),
+    onSuccess: invalidate
+  })
+}
+
+/** 读取指定本地自然周已计划的事项。 */
+export function useWeekPlan(weekStart: string) {
+  return useQuery({
+    queryKey: queryKeys.weekPlan(weekStart),
+    queryFn: () => ipc.item.listWeekPlan(weekStart)
+  })
+}
+
+/** 设置或清除一个事项的周计划归属。 */
+export function useSetWeekPlan() {
+  const invalidate = useInvalidateItems()
+  return useMutation({
+    mutationFn: ({ id, weekStart }: { id: string; weekStart: string | null }) =>
+      ipc.item.setWeekPlan(id, weekStart),
     onSuccess: invalidate
   })
 }

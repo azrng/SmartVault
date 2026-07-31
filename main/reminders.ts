@@ -27,7 +27,8 @@ export function startReminderScheduler(getWindow: () => BrowserWindow | null): v
         showPopupNotification({
           title: '智匣 · 待办提醒',
           body: item.content,
-          itemId: item.id
+          itemId: item.id,
+          reminder: true
         })
         await sidecar.invoke('item.markReminded', { id: item.id })
       }

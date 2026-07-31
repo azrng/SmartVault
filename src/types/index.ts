@@ -40,6 +40,8 @@ export interface Item {
   pinnedAt?: string | null
   sortOrder?: number
   recurrence?: Recurrence | string
+  /** 计划所属周的周一（YYYY-MM-DD）；空表示未计划。 */
+  plannedForWeek?: string | null
   tagIds: string[]
   categoryIds: string[]
 }

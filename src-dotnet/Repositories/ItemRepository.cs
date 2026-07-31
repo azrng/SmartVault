@@ -14,7 +14,8 @@ public sealed class ItemRepository : IItemRepository
         id AS Id, content AS Content, kind AS Kind, quadrant AS Quadrant,
         due_at AS DueAt, done_at AS DoneAt, created_at AS CreatedAt, updated_at AS UpdatedAt,
         archived_at AS ArchivedAt, remind_at AS RemindAt, reminded_at AS RemindedAt,
-        pinned_at AS PinnedAt, sort_order AS SortOrder, recurrence AS Recurrence
+        pinned_at AS PinnedAt, sort_order AS SortOrder, recurrence AS Recurrence,
+        planned_for_week AS PlannedForWeek
         """;
 
     public ItemRepository(IDapperRepository db)
@@ -332,7 +333,7 @@ public sealed class ItemRepository : IItemRepository
         else
         {
             await _db.ExecuteAsync(
-                "UPDATE items SET kind = 'note', quadrant = NULL, due_at = NULL, done_at = NULL, remind_at = NULL, reminded_at = NULL, updated_at = @U WHERE id = @Id",
+            "UPDATE items SET kind = 'note', quadrant = NULL, due_at = NULL, done_at = NULL, remind_at = NULL, reminded_at = NULL, planned_for_week = NULL, updated_at = @U WHERE id = @Id",
                 new { U = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
         }
     }
@@ -395,7 +396,8 @@ public sealed class ItemRepository : IItemRepository
             SELECT id AS Id, content AS Content, kind AS Kind, quadrant AS Quadrant,
                    due_at AS DueAt, done_at AS DoneAt, created_at AS CreatedAt, updated_at AS UpdatedAt,
                    archived_at AS ArchivedAt, remind_at AS RemindAt, reminded_at AS RemindedAt,
-                   pinned_at AS PinnedAt, sort_order AS SortOrder, recurrence AS Recurrence
+                   pinned_at AS PinnedAt, sort_order AS SortOrder, recurrence AS Recurrence,
+                   planned_for_week AS PlannedForWeek
             FROM items
             WHERE remind_at IS NOT NULL
               AND reminded_at IS NULL
@@ -420,6 +422,47 @@ public sealed class ItemRepository : IItemRepository
             new { Now = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
     }
 
+    /// <summary>延后待办提醒，并清除已提醒标记以允许在新时间再次触发。</summary>
+    public async Task SnoozeReminder(string id, string until)
+    {
+        await _db.ExecuteAsync(
+            "UPDATE items SET remind_at = @Until, reminded_at = NULL, updated_at = @Updated WHERE id = @Id",
+            new { Until = until, Updated = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
+    }
+
+    /// <summary>读取指定本地自然周中已计划的事项。</summary>
+    public async Task<List<ItemDto>> ListWeekPlan(string weekStart)
+    {
+        var rows = await _db.QueryAsync<ItemDto>(
+            $"""
+            SELECT {ItemCols}
+            FROM items
+            WHERE planned_for_week = @WeekStart
+            ORDER BY CASE WHEN done_at IS NULL THEN 0 ELSE 1 END,
+                     CASE WHEN due_at IS NULL THEN 1 ELSE 0 END,
+                     due_at ASC, sort_order ASC, created_at DESC
+            """,
+            new { WeekStart = weekStart }).ConfigureAwait(false) ?? new List<ItemDto>();
+        foreach (var item in rows)
+        {
+            await AttachLinks(item).ConfigureAwait(false);
+        }
+        return rows;
+    }
+
+    /// <summary>设置或清除事项的周计划归属。</summary>
+    public async Task SetWeekPlan(string id, string? weekStart)
+    {
+        await _db.ExecuteAsync(
+            "UPDATE items SET planned_for_week = @WeekStart, updated_at = @Updated WHERE id = @Id",
+            new
+            {
+                WeekStart = (object?)weekStart ?? DBNull.Value,
+                Updated = DateTime.UtcNow.ToString("o"),
+                Id = id
+            }).ConfigureAwait(false);
+    }
+
     /// <summary>返回事项所属分类 id 列表。</summary>
     public Task<List<string>> CategoryIdsOf(string id) => LinkIds(id, "item_categories", "category_id");
 
@@ -433,8 +476,8 @@ public sealed class ItemRepository : IItemRepository
     {
         await _db.ExecuteAsync(
             """
-            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence)
-            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @Done, @RemindAt, @CreatedAt, @CreatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence)
+            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week)
+            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @Done, @RemindAt, @CreatedAt, @CreatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence, @PlannedForWeek)
             """,
             new
             {
@@ -449,7 +492,8 @@ public sealed class ItemRepository : IItemRepository
                 ArchivedAt = (object?)item.ArchivedAt ?? DBNull.Value,
                 PinnedAt = (object?)item.PinnedAt ?? DBNull.Value,
                 item.SortOrder,
-                Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence
+                Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence,
+                PlannedForWeek = (object?)item.PlannedForWeek ?? DBNull.Value
             },
             tx).ConfigureAwait(false);
     }
@@ -467,8 +511,8 @@ public sealed class ItemRepository : IItemRepository
 
         await _db.ExecuteAsync(
             """
-            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence)
-            VALUES (@Id, @Content, @Kind, @Q, @Due, @Done, @Remind, @Reminded, @Created, @Updated, @Archived, @Pinned, @Sort, @Recurrence)
+            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week)
+            VALUES (@Id, @Content, @Kind, @Q, @Due, @Done, @Remind, @Reminded, @Created, @Updated, @Archived, @Pinned, @Sort, @Recurrence, @PlannedForWeek)
             """,
             new
             {
@@ -485,7 +529,8 @@ public sealed class ItemRepository : IItemRepository
                 Archived = (object?)item.ArchivedAt ?? DBNull.Value,
                 Pinned = (object?)item.PinnedAt ?? DBNull.Value,
                 Sort = item.SortOrder,
-                Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence
+                Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence,
+                PlannedForWeek = (object?)item.PlannedForWeek ?? DBNull.Value
             },
             tx).ConfigureAwait(false);
 

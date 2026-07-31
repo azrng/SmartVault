@@ -34,6 +34,7 @@ createRoot(rootElement).render(
         title={params.get('title') ?? ''}
         body={params.get('body') ?? ''}
         itemId={params.get('itemId') ?? undefined}
+        reminder={params.get('reminder') === '1'}
       />
     ) : (
       <Providers>

@@ -102,7 +102,10 @@ declare global {
         payload?: SidecarParams<M>
       ) => Promise<SidecarResult<M>>
       notify: (payload: { title?: string; body?: string; itemId?: string }) => Promise<boolean>
-      notificationAction: (itemId?: string) => Promise<void>
+      notificationAction: (payload?: {
+        itemId?: string
+        action?: 'open' | 'dismiss' | 'complete' | 'snooze-10m' | 'snooze-tomorrow'
+      }) => Promise<void>
       onOpenCapture: (cb: () => void) => () => void
       onOpenItem: (cb: (payload: { id: string }) => void) => () => void
       agent: (requestId: string, sessionId: string, message: string) => Promise<AgentResult>

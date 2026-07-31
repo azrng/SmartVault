@@ -4,7 +4,10 @@ contextBridge.exposeInMainWorld('ipc', {
   invoke: (method: string, payload?: unknown) => ipcRenderer.invoke('sidecar:invoke', method, payload),
   notify: (payload: { title?: string; body?: string; itemId?: string }) =>
     ipcRenderer.invoke('notify', payload),
-  notificationAction: (itemId?: string) => ipcRenderer.invoke('notification:action', itemId),
+  notificationAction: (payload?: {
+    itemId?: string
+    action?: 'open' | 'dismiss' | 'complete' | 'snooze-10m' | 'snooze-tomorrow'
+  }) => ipcRenderer.invoke('notification:action', payload),
   onOpenCapture: (cb: () => void) => {
     const handler = () => cb()
     ipcRenderer.on('open-capture', handler)

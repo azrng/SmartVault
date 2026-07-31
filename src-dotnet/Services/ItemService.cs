@@ -1,3 +1,4 @@
+using System.Globalization;
 using SmartVault.Sidecar.Errors;
 using SmartVault.Sidecar.Models;
 using SmartVault.Sidecar.Repositories;
@@ -180,9 +181,61 @@ public sealed class ItemService
     /// <summary>标记事项已发出提醒，避免重复通知。</summary>
     public Task MarkReminded(string id) => _items.MarkReminded(id);
 
+    /// <summary>将未完成、未归档待办的提醒延后到指定未来时间。</summary>
+    public async Task<ItemDto> SnoozeReminder(SnoozeReminderRequest request)
+    {
+        var item = await Require(request.Id).ConfigureAwait(false);
+        if (item.Kind != ItemKind.Todo || item.DoneAt is not null || item.ArchivedAt is not null)
+        {
+            throw new DomainException("invalid_state", "只有未完成且未归档的待办可以延后提醒");
+        }
+        if (!DateTimeOffset.TryParse(request.Until, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var until)
+            || until <= DateTimeOffset.UtcNow)
+        {
+            throw new DomainException("invalid", "提醒时间必须晚于当前时间");
+        }
+
+        await _items.SnoozeReminder(item.Id, until.ToUniversalTime().ToString("o")).ConfigureAwait(false);
+        return await Require(item.Id).ConfigureAwait(false);
+    }
+
+    /// <summary>读取指定本地自然周的计划事项。</summary>
+    public async Task<List<ItemDto>> ListWeekPlan(WeekPlanRequest request)
+    {
+        var weekStart = ValidateWeekStart(request.WeekStart);
+        return await _items.ListWeekPlan(weekStart).ConfigureAwait(false);
+    }
+
+    /// <summary>设置或清除未归档待办的周计划归属。</summary>
+    public async Task<ItemDto> SetWeekPlan(SetWeekPlanRequest request)
+    {
+        var item = await Require(request.Id).ConfigureAwait(false);
+        if (request.WeekStart is not null)
+        {
+            if (item.Kind != ItemKind.Todo || item.DoneAt is not null || item.ArchivedAt is not null)
+            {
+                throw new DomainException("invalid_state", "只有未完成且未归档的待办可以加入周计划");
+            }
+            request.WeekStart = ValidateWeekStart(request.WeekStart);
+        }
+
+        await _items.SetWeekPlan(item.Id, request.WeekStart).ConfigureAwait(false);
+        return await Require(item.Id).ConfigureAwait(false);
+    }
+
     /// <summary>按 id 取事项，不存在则抛 not_found。</summary>
     private async Task<ItemDto> Require(string id) =>
         (await _items.FindById(id).ConfigureAwait(false)) ?? throw new DomainException("not_found", "事项不存在");
+
+    private static string ValidateWeekStart(string value)
+    {
+        if (!DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            || date.DayOfWeek != DayOfWeek.Monday)
+        {
+            throw new DomainException("invalid", "周计划日期必须是周一（YYYY-MM-DD）");
+        }
+        return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
 
     private static string NormalizeRecurrence(string? value)
     {

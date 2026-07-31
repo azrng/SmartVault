@@ -20,6 +20,8 @@ public sealed class ItemDto
     public int SortOrder { get; set; }
     /// <summary>重复规则：none / daily / weekly / monthly。</summary>
     public string Recurrence { get; set; } = "none";
+    /// <summary>计划所属周的周一日期（YYYY-MM-DD）；空表示未计划。</summary>
+    public string? PlannedForWeek { get; set; }
     public List<string> TagIds { get; set; } = new();
     public List<string> CategoryIds { get; set; } = new();
 }

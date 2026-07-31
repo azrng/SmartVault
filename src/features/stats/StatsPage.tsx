@@ -20,6 +20,7 @@ import { queryKeys } from '@/lib/query/keys'
 import { useItems } from '@/lib/query/items'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { buildWeeklyReport } from '@/lib/utils/weeklyReport'
+import { WeeklyReviewPanel } from './WeeklyReviewPanel'
 import { toast } from '@/stores/toastStore'
 import { cn } from '@/lib/utils/cn'
 
@@ -178,6 +179,8 @@ export function StatsPage() {
               </div>
             </section>
           </div>
+
+          <WeeklyReviewPanel items={[...active, ...archived]} stats={data} />
 
           <div className="grid gap-4 md:grid-cols-2">
             <section className="rounded-lg border border-border bg-card p-4">

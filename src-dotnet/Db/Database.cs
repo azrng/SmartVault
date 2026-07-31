@@ -61,6 +61,7 @@ public static class Database
         AddColumnIfMissing("items", "pinned_at", "TEXT");
         AddColumnIfMissing("items", "sort_order", "INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing("items", "recurrence", "TEXT NOT NULL DEFAULT 'none'");
+        AddColumnIfMissing("items", "planned_for_week", "TEXT");
         AddColumnIfMissing("tags", "sort_order", "INTEGER NOT NULL DEFAULT 0");
     }
 
@@ -196,7 +197,8 @@ public static class Database
           done_at TEXT,
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL,
-          archived_at TEXT
+          archived_at TEXT,
+          planned_for_week TEXT
         )
         """,
         """
