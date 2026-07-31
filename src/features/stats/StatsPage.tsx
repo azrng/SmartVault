@@ -74,7 +74,7 @@ export function StatsPage() {
     : 1
 
   const openWeeklyReport = () => {
-    if (data) setWeeklyReport(buildWeeklyReport(data, [...active, ...archived]))
+    if (data) setWeeklyReport(buildWeeklyReport([...active, ...archived]))
   }
 
   const copyWeeklyReport = async () => {

@@ -1,4 +1,6 @@
 import { Clipboard, Download } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 
@@ -19,9 +21,21 @@ export function WeeklyReportDialog({ open, report, onOpenChange, onCopy, onDownl
         description="可先检查内容，再复制到协作工具或下载为 Markdown 文件。"
         className="max-w-3xl"
       >
-        <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted/60 p-4 font-mono text-xs leading-5 text-foreground">
-          {report}
-        </pre>
+        <div className="max-h-[60vh] overflow-auto rounded-md border border-border bg-muted/60 p-4 text-sm leading-6 text-foreground">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              h1: ({ children }) => <h1 className="mb-4 text-xl font-semibold">{children}</h1>,
+              h2: ({ children }) => <h2 className="mb-2 mt-5 text-base font-semibold">{children}</h2>,
+              p: ({ children }) => <p className="my-2">{children}</p>,
+              ul: ({ children }) => <ul className="my-2 list-disc space-y-1 pl-5">{children}</ul>,
+              li: ({ children }) => <li>{children}</li>,
+              hr: () => <hr className="my-4 border-border" />
+            }}
+          >
+            {report}
+          </ReactMarkdown>
+        </div>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             关闭
