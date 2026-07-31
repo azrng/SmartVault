@@ -172,6 +172,7 @@ export interface ItemDto {
   recurrence: string
   plannedForWeek?: string | null
   progress: number
+  progressBeforeCompletion?: number | null
   tagIds: string[]
   categoryIds: string[]
 }

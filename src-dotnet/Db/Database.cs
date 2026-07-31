@@ -63,6 +63,7 @@ public static class Database
         AddColumnIfMissing("items", "recurrence", "TEXT NOT NULL DEFAULT 'none'");
         AddColumnIfMissing("items", "planned_for_week", "TEXT");
         AddColumnIfMissing("items", "progress", "INTEGER NOT NULL DEFAULT 0");
+        AddColumnIfMissing("items", "progress_before_completion", "INTEGER");
         AddColumnIfMissing("tags", "sort_order", "INTEGER NOT NULL DEFAULT 0");
     }
 
@@ -200,7 +201,8 @@ public static class Database
           updated_at TEXT NOT NULL,
           archived_at TEXT,
           planned_for_week TEXT,
-          progress INTEGER NOT NULL DEFAULT 0
+          progress INTEGER NOT NULL DEFAULT 0,
+          progress_before_completion INTEGER
         )
         """,
         """

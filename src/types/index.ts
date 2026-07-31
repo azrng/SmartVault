@@ -44,6 +44,8 @@ export interface Item {
   plannedForWeek?: string | null
   /** 待办执行进度，仅支持 0、25、50、75、100。 */
   progress?: number
+  /** 标记完成前的进度；仅用于取消完成时恢复。 */
+  progressBeforeCompletion?: number | null
   tagIds: string[]
   categoryIds: string[]
 }

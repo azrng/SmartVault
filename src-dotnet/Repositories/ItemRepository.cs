@@ -15,7 +15,8 @@ public sealed class ItemRepository : IItemRepository
         due_at AS DueAt, done_at AS DoneAt, created_at AS CreatedAt, updated_at AS UpdatedAt,
         archived_at AS ArchivedAt, remind_at AS RemindAt, reminded_at AS RemindedAt,
         pinned_at AS PinnedAt, sort_order AS SortOrder, recurrence AS Recurrence,
-        planned_for_week AS PlannedForWeek, progress AS Progress
+        planned_for_week AS PlannedForWeek, progress AS Progress,
+        progress_before_completion AS ProgressBeforeCompletion
         """;
 
     public ItemRepository(IDapperRepository db)
@@ -339,7 +340,7 @@ public sealed class ItemRepository : IItemRepository
         else
         {
             await _db.ExecuteAsync(
-            "UPDATE items SET kind = 'note', quadrant = NULL, due_at = NULL, done_at = NULL, remind_at = NULL, reminded_at = NULL, planned_for_week = NULL, progress = 0, updated_at = @U WHERE id = @Id",
+            "UPDATE items SET kind = 'note', quadrant = NULL, due_at = NULL, done_at = NULL, remind_at = NULL, reminded_at = NULL, planned_for_week = NULL, progress = 0, progress_before_completion = NULL, updated_at = @U WHERE id = @Id",
                 new { U = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
         }
     }
@@ -358,15 +359,25 @@ public sealed class ItemRepository : IItemRepository
             new { Q = quadrant.ToString().ToLowerInvariant(), U = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
     }
 
-    /// <summary>设置或清除完成时间。</summary>
+    /// <summary>设置或清除完成时间；完成前保存进度，取消完成时恢复。</summary>
     public async Task SetDone(string id, bool done)
     {
         await _db.ExecuteAsync(
-            "UPDATE items SET done_at = @D, progress = @Progress, updated_at = @U WHERE id = @Id",
+            """
+            UPDATE items
+            SET done_at = @D,
+                progress_before_completion = CASE
+                    WHEN @IsDone THEN CASE WHEN progress < 100 THEN progress ELSE NULL END
+                    ELSE NULL
+                END,
+                progress = CASE WHEN @IsDone THEN 100 ELSE COALESCE(progress_before_completion, 0) END,
+                updated_at = @U
+            WHERE id = @Id
+            """,
             new
             {
                 D = done ? DateTime.UtcNow.ToString("o") : (object?)DBNull.Value,
-                Progress = done ? 100 : 0,
+                IsDone = done,
                 U = DateTime.UtcNow.ToString("o"),
                 Id = id
             }).ConfigureAwait(false);
@@ -404,7 +415,8 @@ public sealed class ItemRepository : IItemRepository
                    due_at AS DueAt, done_at AS DoneAt, created_at AS CreatedAt, updated_at AS UpdatedAt,
                    archived_at AS ArchivedAt, remind_at AS RemindAt, reminded_at AS RemindedAt,
                    pinned_at AS PinnedAt, sort_order AS SortOrder, recurrence AS Recurrence,
-                   planned_for_week AS PlannedForWeek, progress AS Progress
+                   planned_for_week AS PlannedForWeek, progress AS Progress,
+                   progress_before_completion AS ProgressBeforeCompletion
             FROM items
             WHERE remind_at IS NOT NULL
               AND reminded_at IS NULL
@@ -483,8 +495,8 @@ public sealed class ItemRepository : IItemRepository
     {
         await _db.ExecuteAsync(
             """
-            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week, progress)
-            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @Done, @RemindAt, @CreatedAt, @CreatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence, @PlannedForWeek, @Progress)
+            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week, progress, progress_before_completion)
+            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @Done, @RemindAt, @CreatedAt, @CreatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence, @PlannedForWeek, @Progress, @ProgressBeforeCompletion)
             """,
             new
             {
@@ -501,7 +513,8 @@ public sealed class ItemRepository : IItemRepository
                 item.SortOrder,
                 Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence,
                 PlannedForWeek = (object?)item.PlannedForWeek ?? DBNull.Value,
-                item.Progress
+                item.Progress,
+                item.ProgressBeforeCompletion
             },
             tx).ConfigureAwait(false);
     }
@@ -519,8 +532,8 @@ public sealed class ItemRepository : IItemRepository
 
         await _db.ExecuteAsync(
             """
-            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week, progress)
-            VALUES (@Id, @Content, @Kind, @Q, @Due, @Done, @Remind, @Reminded, @Created, @Updated, @Archived, @Pinned, @Sort, @Recurrence, @PlannedForWeek, @Progress)
+            INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, reminded_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week, progress, progress_before_completion)
+            VALUES (@Id, @Content, @Kind, @Q, @Due, @Done, @Remind, @Reminded, @Created, @Updated, @Archived, @Pinned, @Sort, @Recurrence, @PlannedForWeek, @Progress, @ProgressBeforeCompletion)
             """,
             new
             {
@@ -539,7 +552,8 @@ public sealed class ItemRepository : IItemRepository
                 Sort = item.SortOrder,
                 Recurrence = string.IsNullOrWhiteSpace(item.Recurrence) ? "none" : item.Recurrence,
                 PlannedForWeek = (object?)item.PlannedForWeek ?? DBNull.Value,
-                Progress = item.Kind == ItemKind.Todo ? item.Progress : 0
+                Progress = item.Kind == ItemKind.Todo ? item.Progress : 0,
+                ProgressBeforeCompletion = item.Kind == ItemKind.Todo ? item.ProgressBeforeCompletion : null
             },
             tx).ConfigureAwait(false);
 

@@ -222,6 +222,7 @@ export function createItem(payload: CreatePayload): Item {
     dueAt: payload.dueAt ?? null,
     doneAt: null,
     progress: payload.kind === 'todo' ? (payload.progress ?? 0) : 0,
+    progressBeforeCompletion: null,
     createdAt: ts,
     updatedAt: ts,
     archivedAt: null,
@@ -266,6 +267,7 @@ export function convertItem(
     item.dueAt = null
     item.doneAt = null
     item.progress = 0
+    item.progressBeforeCompletion = null
   }
   item.updatedAt = nowIso()
   commit()
@@ -279,6 +281,7 @@ export function moveQuadrant(id: string, quadrant: Item['quadrant']): Item | nul
   if (item.kind === 'note') {
     item.kind = 'todo'
     item.progress = 0
+    item.progressBeforeCompletion = null
   }
   item.quadrant = quadrant
   item.updatedAt = nowIso()
@@ -290,7 +293,13 @@ export function toggleDone(id: string, done: boolean): Item | null {
   const item = db.items.find((x) => x.id === id)
   if (!item) return null
   item.doneAt = done ? nowIso() : null
-  item.progress = done ? 100 : 0
+  if (done) {
+    item.progressBeforeCompletion = item.progress && item.progress < 100 ? item.progress : null
+    item.progress = 100
+  } else {
+    item.progress = item.progressBeforeCompletion ?? 0
+    item.progressBeforeCompletion = null
+  }
   item.updatedAt = nowIso()
   commit()
   return clone(item)

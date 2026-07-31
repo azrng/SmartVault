@@ -20,6 +20,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
@@ -29,7 +30,8 @@ import {
   useToggleDone,
   useArchiveItem,
   useSetPinned,
-  useDeleteItem
+  useDeleteItem,
+  useUpdateItem
 } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -54,6 +56,8 @@ const PROGRESS_WIDTH_CLASS: Record<number, string> = {
   100: 'w-full'
 }
 
+const QUICK_PROGRESS_VALUES = [0, 25, 50, 75] as const
+
 export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean }) {
   const { data: tags = [] } = useTags()
   const { data: categories = [] } = useCategories()
@@ -62,6 +66,7 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
   const archive = useArchiveItem()
   const setPinned = useSetPinned()
   const deleteItem = useDeleteItem()
+  const updateItem = useUpdateItem()
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const focusItemId = useUiStore((s) => s.focusItemId)
@@ -224,6 +229,26 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
                   </>
                 )}
               </DropdownMenuItem>
+            ) : null}
+            {isTodo && !done ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>设置进度</DropdownMenuLabel>
+                {QUICK_PROGRESS_VALUES.map((nextProgress) => (
+                  <DropdownMenuItem
+                    key={nextProgress}
+                    disabled={progress === nextProgress}
+                    onClick={() =>
+                      updateItem.mutate(
+                        { id: item.id, patch: { progress: nextProgress } },
+                        { onSuccess: () => toast.success(`进度已更新为 ${nextProgress}%`) }
+                      )
+                    }
+                  >
+                    {nextProgress}%
+                  </DropdownMenuItem>
+                ))}
+              </>
             ) : null}
             <DropdownMenuSeparator />
             {archived ? (

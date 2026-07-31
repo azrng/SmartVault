@@ -24,6 +24,8 @@ public sealed class ItemDto
     public string? PlannedForWeek { get; set; }
     /// <summary>待办执行进度，仅支持 0、25、50、75、100。</summary>
     public int Progress { get; set; }
+    /// <summary>标记完成前的进度；取消完成时恢复并清空。</summary>
+    public int? ProgressBeforeCompletion { get; set; }
     public List<string> TagIds { get; set; } = new();
     public List<string> CategoryIds { get; set; } = new();
 }

@@ -97,7 +97,7 @@ describe('事项流转', () => {
     expect(done?.doneAt).not.toBeNull()
   })
 
-  it('待办进度可设置，并在完成时自动归为 100%', () => {
+  it('待办进度可设置，完成后在取消完成时恢复原进度', () => {
     const item = createItem({ content: '进度', kind: 'todo', quadrant: 'q2', progress: 50 })
     expect(item.progress).toBe(50)
 
@@ -106,6 +106,9 @@ describe('事项流转', () => {
 
     const completed = toggleDone(item.id, true)
     expect(completed?.progress).toBe(100)
+
+    const reopened = toggleDone(item.id, false)
+    expect(reopened?.progress).toBe(75)
   })
 
   it('归档后默认列表不可见，归档列表可见', () => {
