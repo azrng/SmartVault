@@ -1,7 +1,8 @@
 import { SYNC_UPLOAD_TIMEOUT_MS, sidecar } from './sidecar'
 import { decryptSecret, getReportedSettings, loadAppConfig, saveAppConfig } from './config'
 
-let timer: NodeJS.Timeout | null = null
+let intervalTimer: NodeJS.Timeout | null = null
+let firstTimer: NodeJS.Timeout | null = null
 
 /**
  * 定时上传调度器：按当前配置的间隔自动把本地数据上传到坚果云。
@@ -12,7 +13,15 @@ export function startSyncScheduler(): void {
   const sync = loadAppConfig().sync
   if (!sync.enabled) return
   const minutes = Math.max(1, sync.intervalMinutes || 30)
-  timer = setInterval(() => void tick(), minutes * 60_000)
+  const intervalMs = minutes * 60_000
+
+  // 启动时若距上次同步已超过间隔（或从未同步），稍后补一次。
+  // 否则桌面短会话 + 每次重启计时清零会导致自动上传永远触发不到。
+  const lastMs = Date.parse(sync.lastSyncAt || '')
+  if (!Number.isFinite(lastMs) || Date.now() - lastMs >= intervalMs) {
+    firstTimer = setTimeout(() => void tick(), 5_000)
+  }
+  intervalTimer = setInterval(() => void tick(), intervalMs)
 }
 
 async function tick(): Promise<void> {
@@ -52,8 +61,12 @@ function markSync(result: 'success' | 'failed'): void {
 }
 
 export function stopSyncScheduler(): void {
-  if (timer) {
-    clearInterval(timer)
-    timer = null
+  if (intervalTimer) {
+    clearInterval(intervalTimer)
+    intervalTimer = null
+  }
+  if (firstTimer) {
+    clearTimeout(firstTimer)
+    firstTimer = null
   }
 }
