@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso, isReminderUpcoming } from '@/lib/utils/date'
+import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso, isReminderUpcoming, isoToDatetimeLocal } from '@/lib/utils/date'
 import {
   Select,
   SelectContent,
@@ -75,6 +75,7 @@ export function QuickCapture() {
       setReminderEnabled(false)
       setLead(0)
       setRecurrence('none')
+      setValue('createdAt', isoToDatetimeLocal(new Date().toISOString()))
     }
   }, [open, reset])
 
@@ -118,7 +119,8 @@ export function QuickCapture() {
         recurrence: values.kind === 'todo' ? recurrence : 'none',
         progress: values.kind === 'todo' ? values.progress ?? 0 : 0,
         categoryIds: values.categoryIds ?? [],
-        tagIds: values.tagIds ?? []
+        tagIds: values.tagIds ?? [],
+        createdAt: datetimeLocalToIso(values.createdAt) ?? undefined
       },
       {
         onSuccess: () => {
@@ -189,6 +191,12 @@ export function QuickCapture() {
               </div>
             )}
           />
+
+          {/* 创建时间：默认当前时间，可改以补录 */}
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">创建时间</Label>
+            <Input type="datetime-local" {...register('createdAt')} className="w-full bg-card" />
+          </div>
 
           {/* 3. 待办选项：网格对齐，仅 kind=todo 时出现 */}
           {kind === 'todo' ? (

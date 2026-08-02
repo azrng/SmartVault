@@ -52,6 +52,7 @@ export interface CreateItemPayload {
   progress?: number
   tagIds?: string[]
   categoryIds?: string[]
+  createdAt?: string | null
 }
 
 export const ipc = {
@@ -69,6 +70,7 @@ export const ipc = {
         recurrence?: string | null
         tagIds?: string[]
         categoryIds?: string[]
+        createdAt?: string | null
       }
     ): Promise<Item> => call(IPC_METHODS.item.update, { id, ...patch }) as Promise<Item>,
     convert: (id: string, targetKind: 'note' | 'todo', quadrant?: Quadrant | null): Promise<Item> =>
