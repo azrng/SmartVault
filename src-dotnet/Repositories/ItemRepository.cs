@@ -240,7 +240,8 @@ public sealed class ItemRepository : IItemRepository
         string? remindAt,
         List<string>? tagIds,
         List<string>? categoryIds,
-        string? recurrence = null)
+        string? recurrence = null,
+        string? createdAt = null)
     {
         await _db.ExecuteInTransactionAsync(async tx =>
         {
@@ -259,6 +260,11 @@ public sealed class ItemRepository : IItemRepository
             {
                 sets.Add("recurrence = @Recurrence");
                 p.Add("Recurrence", recurrence);
+            }
+            if (createdAt != null)
+            {
+                sets.Add("created_at = @CreatedAt");
+                p.Add("CreatedAt", createdAt);
             }
             p.Add("Id", id);
             await _db.ExecuteAsync($"UPDATE items SET {string.Join(", ", sets)} WHERE id = @Id", p, tx).ConfigureAwait(false);

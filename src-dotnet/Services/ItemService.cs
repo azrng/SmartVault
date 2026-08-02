@@ -65,7 +65,8 @@ public sealed class ItemService
             request.RemindAt,
             request.TagIds,
             request.CategoryIds,
-            request.Recurrence is null ? null : NormalizeRecurrence(request.Recurrence)).ConfigureAwait(false);
+            request.Recurrence is null ? null : NormalizeRecurrence(request.Recurrence),
+            request.CreatedAt).ConfigureAwait(false);
         return await Require(id).ConfigureAwait(false);
     }
 
