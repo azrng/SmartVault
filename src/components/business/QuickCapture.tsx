@@ -34,7 +34,8 @@ const DEFAULT_VALUES: CaptureItemInput = {
   dueAt: '',
   progress: 0,
   categoryIds: [],
-  tagIds: []
+  tagIds: [],
+  createdAt: ''
 }
 
 export function QuickCapture() {

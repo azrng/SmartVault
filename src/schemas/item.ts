@@ -9,7 +9,8 @@ export const createItemSchema = z.object({
   quadrant: quadrantSchema.nullish(),
   dueAt: z.string().nullish(),
   tagIds: z.array(z.string()).default([]),
-  categoryIds: z.array(z.string()).default([])
+  categoryIds: z.array(z.string()).default([]),
+  createdAt: z.string().nullish()
 })
 export type CreateItemInput = z.infer<typeof createItemSchema>
 
@@ -21,7 +22,8 @@ export const captureItemSchema = z.object({
   dueAt: z.string().nullish(),
   progress: z.union([z.literal(0), z.literal(25), z.literal(50), z.literal(75), z.literal(100)]).default(0),
   categoryIds: z.array(z.string()).default([]),
-  tagIds: z.array(z.string()).default([])
+  tagIds: z.array(z.string()).default([]),
+  createdAt: z.string().default('')
 })
 export type CaptureItemInput = z.infer<typeof captureItemSchema>
 
@@ -29,7 +31,8 @@ export const updateItemSchema = z.object({
   content: z.string().trim().min(1, '内容不能为空').max(2000).optional(),
   dueAt: z.string().nullish().optional(),
   tagIds: z.array(z.string()).optional(),
-  categoryIds: z.array(z.string()).optional()
+  categoryIds: z.array(z.string()).optional(),
+  createdAt: z.string().nullish().optional()
 })
 export type UpdateItemInput = z.infer<typeof updateItemSchema>
 
