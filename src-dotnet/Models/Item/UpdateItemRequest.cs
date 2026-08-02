@@ -10,4 +10,5 @@ public sealed class UpdateItemRequest
     public string? Recurrence { get; set; }
     public List<string>? TagIds { get; set; }
     public List<string>? CategoryIds { get; set; }
+    public string? CreatedAt { get; set; }
 }

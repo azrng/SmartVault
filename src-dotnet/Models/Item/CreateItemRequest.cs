@@ -12,4 +12,5 @@ public sealed class CreateItemRequest
     public int Progress { get; set; }
     public List<string> TagIds { get; set; } = new();
     public List<string> CategoryIds { get; set; } = new();
+    public string? CreatedAt { get; set; }
 }
