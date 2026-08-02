@@ -45,6 +45,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
   const [lead, setLead] = useState(0)
   const [recurrence, setRecurrence] = useState('none')
   const [progress, setProgress] = useState(item.progress ?? 0)
+  const [createdAt, setCreatedAt] = useState('')
 
   // 每次打开以最新 item 重置
   useEffect(() => {
@@ -58,6 +59,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
       setLead(deriveLeadMinutes(item.dueAt, item.remindAt))
       setRecurrence(item.recurrence && item.recurrence !== 'none' ? item.recurrence : 'none')
       setProgress(item.progress ?? 0)
+      setCreatedAt(isoToDatetimeLocal(item.createdAt))
     }
   }, [open, item])
 
@@ -86,7 +88,8 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
               : null,
           recurrence: item.kind === 'todo' ? recurrence : 'none',
           tagIds,
-          categoryIds
+          categoryIds,
+          createdAt: datetimeLocalToIso(createdAt)
         }
       },
       {
@@ -129,6 +132,16 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               className="min-h-[96px]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs text-muted-foreground">创建时间</Label>
+            <Input
+              type="datetime-local"
+              value={createdAt}
+              onChange={(e) => setCreatedAt(e.target.value)}
+              className="w-full bg-card"
             />
           </div>
 
