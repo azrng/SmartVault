@@ -210,10 +210,11 @@ interface CreatePayload {
   progress?: number
   tagIds?: string[]
   categoryIds?: string[]
+  createdAt?: string
 }
 
 export function createItem(payload: CreatePayload): Item {
-  const ts = nowIso()
+  const ts = payload.createdAt ?? nowIso()
   const item: Item = {
     id: createId('item'),
     content: payload.content,
@@ -236,7 +237,7 @@ export function createItem(payload: CreatePayload): Item {
 
 export function updateItem(
   id: string,
-  patch: Partial<Pick<Item, 'content' | 'dueAt' | 'tagIds' | 'categoryIds'>>
+  patch: Partial<Pick<Item, 'content' | 'dueAt' | 'tagIds' | 'categoryIds' | 'createdAt'>>
 ): Item | null {
   const item = db.items.find((x) => x.id === id)
   if (!item) return null
@@ -244,6 +245,7 @@ export function updateItem(
   if (patch.dueAt !== undefined) item.dueAt = patch.dueAt
   if (patch.tagIds !== undefined) item.tagIds = patch.tagIds
   if (patch.categoryIds !== undefined) item.categoryIds = patch.categoryIds
+  if (patch.createdAt) item.createdAt = patch.createdAt
   item.updatedAt = nowIso()
   commit()
   return clone(item)

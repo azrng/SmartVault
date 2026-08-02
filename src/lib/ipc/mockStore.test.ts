@@ -8,6 +8,7 @@ import {
   moveQuadrant,
   toggleDone,
   setArchived,
+  updateItem,
   _resetDb
 } from './mockStore'
 
@@ -116,5 +117,33 @@ describe('事项流转', () => {
     setArchived(item.id, true)
     expect(listItems(query()).some((i) => i.id === item.id)).toBe(false)
     expect(listItems(query({ archived: true })).some((i) => i.id === item.id)).toBe(true)
+  })
+})
+
+describe('创建时间 createdAt', () => {
+  it('createItem 使用传入的 createdAt', () => {
+    const item = createItem({ content: '补录', kind: 'note', createdAt: '2020-01-01T00:00:00.000Z' })
+    expect(item.createdAt).toBe('2020-01-01T00:00:00.000Z')
+    expect(item.updatedAt).toBe('2020-01-01T00:00:00.000Z')
+  })
+
+  it('createItem 不传 createdAt 时用当前时间', () => {
+    const before = new Date().toISOString()
+    const item = createItem({ content: '现在', kind: 'note' })
+    const after = new Date().toISOString()
+    expect(item.createdAt >= before).toBe(true)
+    expect(item.createdAt <= after).toBe(true)
+  })
+
+  it('updateItem 传入 createdAt 时更新', () => {
+    const created = createItem({ content: 'a', kind: 'note' })
+    const updated = updateItem(created.id, { createdAt: '2019-01-01T00:00:00.000Z' })
+    expect(updated?.createdAt).toBe('2019-01-01T00:00:00.000Z')
+  })
+
+  it('updateItem 不传 createdAt 时保持原值', () => {
+    const created = createItem({ content: 'a', kind: 'note', createdAt: '2020-01-01T00:00:00.000Z' })
+    const updated = updateItem(created.id, { content: 'b' })
+    expect(updated?.createdAt).toBe('2020-01-01T00:00:00.000Z')
   })
 })
