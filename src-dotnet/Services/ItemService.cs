@@ -30,6 +30,7 @@ public sealed class ItemService
         }
 
         var now = DateTime.UtcNow.ToString("o");
+        var created = string.IsNullOrWhiteSpace(request.CreatedAt) ? now : request.CreatedAt;
         var item = new ItemDto
         {
             Id = $"item_{Guid.NewGuid():N}",
@@ -43,8 +44,8 @@ public sealed class ItemService
                 ? NormalizeRecurrence(request.Recurrence)
                 : "none",
             Progress = request.Kind == ItemKind.Todo ? ValidateProgress(request.Progress) : 0,
-            CreatedAt = now,
-            UpdatedAt = now
+            CreatedAt = created,
+            UpdatedAt = created
         };
         item.TagIds.AddRange(request.TagIds);
         item.CategoryIds.AddRange(request.CategoryIds);
