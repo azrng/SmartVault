@@ -121,6 +121,7 @@ export interface CreateItemRequest {
   progress: number
   tagIds: string[]
   categoryIds: string[]
+  createdAt?: string | null
 }
 
 export interface CreateTagRequest {
@@ -326,6 +327,7 @@ export interface UpdateItemRequest {
   recurrence?: string | null
   tagIds?: string[] | null
   categoryIds?: string[] | null
+  createdAt?: string | null
 }
 
 export interface UpdateTagRequest {
