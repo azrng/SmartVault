@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Azrng.Core.Extension;
+using Azrng.Core.Helpers;
 using SmartVault.Sidecar.Errors;
 
 namespace SmartVault.Sidecar.JsonRpc;
@@ -96,6 +98,7 @@ public sealed class JsonRpcProtocol
         }
         catch (Exception ex)
         {
+            LocalLogHelper.LogError(ex.GetExceptionAndStack());
             Console.Error.WriteLine($"[error] {ex}");
             response = JsonRpcResponse.Fail(id, "internal", "内部错误");
         }
