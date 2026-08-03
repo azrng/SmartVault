@@ -24,16 +24,14 @@ import { cn } from '@/lib/utils/cn'
 
 const NAV = [
   { to: '/today', label: '今日', icon: Sun, end: false },
-  { to: '/agent', label: 'Agent', icon: Sparkles, end: false },
+  { to: '/calendar', label: '日历', icon: CalendarDays, end: false },
   { to: '/inbox', label: '收件箱', icon: Inbox, end: false },
   { to: '/matrix', label: '四象限', icon: LayoutGrid, end: false },
-  { to: '/calendar', label: '日历', icon: CalendarDays, end: false },
   { to: '/timeline', label: '时间轴', icon: GitCommitHorizontal, end: false },
+  { to: '/agent', label: 'Agent', icon: Sparkles, end: false },
   { to: '/stats', label: '统计', icon: BarChart3, end: false },
   { to: '/categories', label: '分类', icon: FolderKanban, end: true },
-  { to: '/tags', label: '标签', icon: Tag, end: false },
-  { to: '/data', label: '数据', icon: Database, end: false },
-  { to: '/settings', label: '设置', icon: Settings, end: false }
+  { to: '/tags', label: '标签', icon: Tag, end: false }
 ]
 
 export function SidebarNav() {
@@ -72,7 +70,7 @@ export function SidebarNav() {
         </button>
       </div>
 
-      <div className="px-3 pt-1">
+      <div className="px-3">
         <button
           type="button"
           onClick={openCapture}
@@ -86,9 +84,39 @@ export function SidebarNav() {
         </button>
       </div>
 
-      <nav className="mt-3 flex-1 overflow-y-auto px-2 pb-4">
+      <nav className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
         <ul className="space-y-0.5">
-          {navItems.map((item) => {
+          {navItems
+            .filter((item) => !['/agent', '/stats', '/categories', '/tags'].includes(item.to))
+            .map((item) => {
+              const Icon = item.icon
+              return (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                        isActive
+                          ? 'bg-primary/10 text-primary'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      )
+                    }
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </NavLink>
+                </li>
+              )
+            })}
+        </ul>
+
+        <div className="mb-1 mt-5 px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          洞察
+        </div>
+        <ul className="space-y-0.5">
+          {navItems.filter((item) => ['/agent', '/stats'].includes(item.to)).map((item) => {
             const Icon = item.icon
             return (
               <li key={item.to}>
@@ -99,7 +127,7 @@ export function SidebarNav() {
                     cn(
                       'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                       isActive
-                        ? 'bg-muted text-foreground'
+                        ? 'bg-primary/10 text-primary'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                     )
                   }
@@ -116,15 +144,37 @@ export function SidebarNav() {
           分类
         </div>
         <ul className="space-y-0.5">
+          {navItems.filter((item) => ['/categories', '/tags'].includes(item.to)).map((item) => {
+            const Icon = item.icon
+            return (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-primary/10 text-primary'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </NavLink>
+              </li>
+            )
+          })}
           {categories.map((c) => (
             <li key={c.id}>
               <NavLink
                 to={`/categories/${c.id}`}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm transition-colors',
-                    isActive
-                      ? 'bg-muted text-foreground'
+                      'flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm transition-colors',
+                      isActive
+                        ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   )
                 }
@@ -137,6 +187,35 @@ export function SidebarNav() {
           {categories.length === 0 ? (
             <li className="px-3 py-1.5 text-xs text-muted-foreground">暂无分类</li>
           ) : null}
+        </ul>
+      </nav>
+
+      <nav className="shrink-0 border-t border-border px-2 py-2" aria-label="系统">
+        <ul className="space-y-0.5">
+          {[
+            { to: '/data', label: '数据', icon: Database },
+            { to: '/settings', label: '设置', icon: Settings }
+          ].map((item) => {
+            const Icon = item.icon
+            return (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-primary/10 text-primary'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </NavLink>
+              </li>
+            )
+          })}
         </ul>
       </nav>
     </aside>
