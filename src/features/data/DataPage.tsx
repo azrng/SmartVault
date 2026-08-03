@@ -53,6 +53,7 @@ export function DataPage() {
   const [backups, setBackups] = useState<BackupEntry[] | null>(null)
   const [loadingList, setLoadingList] = useState(false)
   const [pendingRestore, setPendingRestore] = useState<BackupEntry | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<BackupEntry | null>(null)
   const [restoring, setRestoring] = useState<string | null>(null)
   // 本地备份（迁自设置页）
   const [exporting, setExporting] = useState(false)
@@ -456,7 +457,7 @@ export function DataPage() {
                     size="sm"
                     variant="ghost"
                     disabled={restoring !== null}
-                    onClick={() => void removeBackup(b.name)}
+                    onClick={() => setPendingDelete(b)}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -502,6 +503,22 @@ export function DataPage() {
         danger
         onConfirm={() => {
           if (!restoring) void confirmRestore()
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+        title="确认删除云端备份？"
+        description={
+          pendingDelete
+            ? `将永久删除「${formatTime(pendingDelete.exportedAt)}」的云端备份。\n\n删除后无法恢复。`
+            : undefined
+        }
+        confirmText="删除备份"
+        danger
+        onConfirm={() => {
+          if (pendingDelete) void removeBackup(pendingDelete.name)
         }}
       />
 
