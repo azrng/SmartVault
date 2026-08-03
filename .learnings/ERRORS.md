@@ -65,3 +65,32 @@ PowerShell 命令在执行前被策略阻止，未删除任何文件。
 ### Resolution
 - **Resolved**: 2026-07-31T00:00:00+08:00
 - **Notes**: Vite 只监听 IPv6 回环 `::1`；`http://[::1]:5173` 返回 200。
+
+## [ERR-20260803-001] ai_test_remote_400
+
+**Logged**: 2026-08-03T22:27:00+08:00
+**Priority**: high
+**Status**: in_progress
+**Area**: backend
+
+### Summary
+AI 连接测试收到模型服务 HTTP 400，但界面仅显示状态码，无法定位上游拒绝原因。
+
+### Error
+```
+Error invoking remote method 'ai:test': Error: 模型返回 400
+```
+
+### Context
+- 设置页通过主进程调用 sidecar `ai.test`。
+- sidecar 的 `AiAgentService.TestConnectionAsync` 捕获 `ClientResultException` 后只返回 `模型返回 {Status}`。
+- 服务端可达；待确认 Base URL 是否为兼容 API 根路径、模型标识是否有效，或服务商是否拒绝当前请求参数。
+
+### Suggested Fix
+安全透传上游错误摘要（不含 API Key），并指导用户核验 Base URL 与模型名；确认后补充兼容性适配或配置校验。
+
+### Metadata
+- Reproducible: yes
+- Related Files: src-dotnet/Services/AiAgentService.cs, main/ai.ts, src/features/settings/SettingsPage.tsx
+
+---
