@@ -11,24 +11,26 @@ export function DialogContent({
   children,
   className,
   title,
-  description
+  description,
+  footer
 }: {
   children: ReactNode
   className?: string
   title?: string
   description?: string
+  footer?: ReactNode
 }) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-gray-900/50 animate-fade-in" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed inset-0 z-50 m-auto h-fit w-[92vw] max-w-md rounded-lg border border-border bg-card p-5 shadow-lg animate-slide-up',
+          'fixed inset-0 z-50 m-auto flex h-fit max-h-[85vh] w-[92vw] max-w-md flex-col overflow-hidden rounded-lg border border-border bg-card p-5 shadow-lg animate-slide-up',
           className
         )}
       >
         {(title || description) && (
-          <div className="mb-4 pr-6">
+          <div className="mb-4 shrink-0 pr-6">
             {title ? (
               <DialogPrimitive.Title className="text-base font-semibold text-foreground">
                 {title}
@@ -41,7 +43,8 @@ export function DialogContent({
             ) : null}
           </div>
         )}
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        {footer ? <div className="shrink-0 border-t border-border pt-4">{footer}</div> : null}
         <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>
