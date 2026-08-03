@@ -3,6 +3,12 @@ import { z } from 'zod'
 export const quadrantSchema = z.enum(['q1', 'q2', 'q3', 'q4'])
 export const itemKindSchema = z.enum(['note', 'todo'])
 
+/** ISO8601 日期时间；允许空串/null（空表示由后端回退当前时间），格式与范围最终以服务端规整为准 */
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?$/
+const createdAtField = z
+  .string()
+  .refine((v) => v === '' || ISO_DATE_TIME.test(v), '创建时间格式无效')
+
 export const createItemSchema = z.object({
   content: z.string().trim().min(1, '内容不能为空').max(2000, '内容过长'),
   kind: itemKindSchema.default('note'),
@@ -10,7 +16,7 @@ export const createItemSchema = z.object({
   dueAt: z.string().nullish(),
   tagIds: z.array(z.string()).default([]),
   categoryIds: z.array(z.string()).default([]),
-  createdAt: z.string().nullish()
+  createdAt: createdAtField.nullish()
 })
 export type CreateItemInput = z.infer<typeof createItemSchema>
 
@@ -23,7 +29,7 @@ export const captureItemSchema = z.object({
   progress: z.union([z.literal(0), z.literal(25), z.literal(50), z.literal(75), z.literal(100)]).default(0),
   categoryIds: z.array(z.string()).default([]),
   tagIds: z.array(z.string()).default([]),
-  createdAt: z.string().default('')
+  createdAt: createdAtField.default('')
 })
 export type CaptureItemInput = z.infer<typeof captureItemSchema>
 
@@ -32,7 +38,7 @@ export const updateItemSchema = z.object({
   dueAt: z.string().nullish().optional(),
   tagIds: z.array(z.string()).optional(),
   categoryIds: z.array(z.string()).optional(),
-  createdAt: z.string().nullish().optional()
+  createdAt: createdAtField.nullish().optional()
 })
 export type UpdateItemInput = z.infer<typeof updateItemSchema>
 

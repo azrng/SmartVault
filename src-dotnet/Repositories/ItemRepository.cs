@@ -504,7 +504,7 @@ public sealed class ItemRepository : IItemRepository
         await _db.ExecuteAsync(
             """
             INSERT INTO items (id, content, kind, quadrant, due_at, done_at, remind_at, created_at, updated_at, archived_at, pinned_at, sort_order, recurrence, planned_for_week, progress, progress_before_completion)
-            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @Done, @RemindAt, @CreatedAt, @CreatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence, @PlannedForWeek, @Progress, @ProgressBeforeCompletion)
+            VALUES (@Id, @Content, @Kind, @Quadrant, @DueAt, @Done, @RemindAt, @CreatedAt, @UpdatedAt, @ArchivedAt, @PinnedAt, @SortOrder, @Recurrence, @PlannedForWeek, @Progress, @ProgressBeforeCompletion)
             """,
             new
             {
@@ -516,6 +516,7 @@ public sealed class ItemRepository : IItemRepository
                 Done = (object?)item.DoneAt ?? DBNull.Value,
                 RemindAt = (object?)item.RemindAt ?? DBNull.Value,
                 item.CreatedAt,
+                UpdatedAt = item.UpdatedAt,
                 ArchivedAt = (object?)item.ArchivedAt ?? DBNull.Value,
                 PinnedAt = (object?)item.PinnedAt ?? DBNull.Value,
                 item.SortOrder,

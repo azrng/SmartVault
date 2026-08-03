@@ -121,10 +121,13 @@ describe('事项流转', () => {
 })
 
 describe('创建时间 createdAt', () => {
-  it('createItem 使用传入的 createdAt', () => {
+  it('createItem 使用传入的 createdAt，但 updatedAt 仍为当前时间', () => {
+    const before = new Date().toISOString()
     const item = createItem({ content: '补录', kind: 'note', createdAt: '2020-01-01T00:00:00.000Z' })
+    const after = new Date().toISOString()
     expect(item.createdAt).toBe('2020-01-01T00:00:00.000Z')
-    expect(item.updatedAt).toBe('2020-01-01T00:00:00.000Z')
+    expect(item.updatedAt >= before).toBe(true)
+    expect(item.updatedAt <= after).toBe(true)
   })
 
   it('createItem 不传 createdAt 时用当前时间', () => {

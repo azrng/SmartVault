@@ -214,7 +214,8 @@ interface CreatePayload {
 }
 
 export function createItem(payload: CreatePayload): Item {
-  const ts = payload.createdAt ?? nowIso()
+  const now = nowIso()
+  const created = payload.createdAt ?? now
   const item: Item = {
     id: createId('item'),
     content: payload.content,
@@ -224,8 +225,8 @@ export function createItem(payload: CreatePayload): Item {
     doneAt: null,
     progress: payload.kind === 'todo' ? (payload.progress ?? 0) : 0,
     progressBeforeCompletion: null,
-    createdAt: ts,
-    updatedAt: ts,
+    createdAt: created,
+    updatedAt: now,
     archivedAt: null,
     tagIds: payload.tagIds ?? [],
     categoryIds: payload.categoryIds ?? []

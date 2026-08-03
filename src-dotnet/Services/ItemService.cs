@@ -30,7 +30,7 @@ public sealed class ItemService
         }
 
         var now = DateTime.UtcNow.ToString("o");
-        var created = string.IsNullOrWhiteSpace(request.CreatedAt) ? now : request.CreatedAt;
+        var created = NormalizeCreatedAt(request.CreatedAt) ?? now;
         var item = new ItemDto
         {
             Id = $"item_{Guid.NewGuid():N}",
@@ -45,7 +45,7 @@ public sealed class ItemService
                 : "none",
             Progress = request.Kind == ItemKind.Todo ? ValidateProgress(request.Progress) : 0,
             CreatedAt = created,
-            UpdatedAt = created
+            UpdatedAt = now
         };
         item.TagIds.AddRange(request.TagIds);
         item.CategoryIds.AddRange(request.CategoryIds);
@@ -66,7 +66,7 @@ public sealed class ItemService
             request.TagIds,
             request.CategoryIds,
             request.Recurrence is null ? null : NormalizeRecurrence(request.Recurrence),
-            request.CreatedAt).ConfigureAwait(false);
+            NormalizeCreatedAt(request.CreatedAt)).ConfigureAwait(false);
         return await Require(id).ConfigureAwait(false);
     }
 
@@ -265,6 +265,24 @@ public sealed class ItemService
             return value;
         }
         throw new DomainException("invalid", "进度仅支持 0%、25%、50%、75%、100%");
+    }
+
+    /// <summary>规整自定义创建时间：空白返回 null（由调用方回退当前时间）；非法格式或晚于当前时间则拒绝。</summary>
+    private static string? NormalizeCreatedAt(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+        if (!DateTimeOffset.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dto))
+        {
+            throw new DomainException("invalid_created_at", "创建时间格式无效");
+        }
+        if (dto.UtcDateTime > DateTime.UtcNow.AddMinutes(1))
+        {
+            throw new DomainException("invalid_created_at", "创建时间不能晚于当前时间");
+        }
+        return dto.UtcDateTime.ToString("o");
     }
 
     /// <summary>完成重复待办后生成下一次未完成副本。</summary>
