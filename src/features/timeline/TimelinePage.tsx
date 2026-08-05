@@ -36,27 +36,50 @@ export function TimelinePage() {
   const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
   const total = data?.pages[0]?.total ?? 0
 
-  const events = useMemo(() => {
-    const rows: EventRow[] = []
+  // 未完成按事件时间正序（紧急优先）、已完成倒序（历史回顾），各自按天分组
+  const { openGroups, doneGroups } = useMemo(() => {
+    const open: EventRow[] = []
+    const done: EventRow[] = []
     for (const item of items) {
+      let row: EventRow | null = null
       if (mode === 'created') {
-        rows.push({ at: item.createdAt, label: '创建', item })
+        row = { at: item.createdAt, label: '创建', item }
       } else if (mode === 'due' && item.dueAt) {
-        rows.push({ at: item.dueAt, label: '截止', item })
+        row = { at: item.dueAt, label: '截止', item }
       } else if (mode === 'done' && item.doneAt) {
-        rows.push({ at: item.doneAt, label: '完成', item })
+        row = { at: item.doneAt, label: '完成', item }
       }
+      if (row) (item.doneAt ? done : open).push(row)
     }
-    rows.sort((a, b) => {
-      const diff = new Date(a.at).getTime() - new Date(b.at).getTime()
-      // 「按截止」正序（早到期的在前）；创建 / 完成保持倒序（轨迹习惯，最新在前）
-      return mode === 'due' ? diff : -diff
-    })
-    return rows
+    const asc = (a: EventRow, b: EventRow) => new Date(a.at).getTime() - new Date(b.at).getTime()
+    const desc = (a: EventRow, b: EventRow) => new Date(b.at).getTime() - new Date(a.at).getTime()
+    return {
+      openGroups: groupByDayOf(open.sort(asc), (e) => e.at),
+      doneGroups: groupByDayOf(done.sort(desc), (e) => e.at)
+    }
   }, [items, mode])
 
-  // 按事件日期分组（今天 / 昨天 / YYYY-MM-DD），events 已倒序故同日相邻
-  const groups = useMemo(() => groupByDayOf(events, (e) => e.at), [events])
+  const isEmpty = openGroups.length === 0 && doneGroups.length === 0
+
+  const renderGroups = (groups: Array<{ label: string; items: EventRow[] }>, prefix: string) =>
+    groups.map((group) => (
+      <section key={`${prefix}-${group.label}`} className="space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {group.label}
+        </h2>
+        <ol className="relative space-y-4 border-l border-border pl-4">
+          {group.items.map((ev) => (
+            <li key={`${ev.item.id}-${ev.label}-${ev.at}`} className="relative">
+              <span className="absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-primary bg-background" />
+              <div className="mb-1 text-xs text-muted-foreground">
+                {ev.label} · {formatDateTime(ev.at)}
+              </div>
+              <ItemCard item={ev.item} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
 
   return (
     <PageContainer className="mx-auto max-w-3xl">
@@ -79,7 +102,7 @@ export function TimelinePage() {
             <Skeleton key={i} className="h-20 w-full" />
           ))}
         </div>
-      ) : events.length === 0 ? (
+      ) : isEmpty ? (
         <Empty
           icon={<GitCommitHorizontal className="h-6 w-6" />}
           title="时间轴为空"
@@ -87,24 +110,20 @@ export function TimelinePage() {
         />
       ) : (
         <div className="space-y-6">
-          {groups.map((group) => (
-            <section key={group.label} className="space-y-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {group.label}
-              </h2>
-              <ol className="relative space-y-4 border-l border-border pl-4">
-                {group.items.map((ev) => (
-                  <li key={`${ev.item.id}-${ev.label}-${ev.at}`} className="relative">
-                    <span className="absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-primary bg-background" />
-                    <div className="mb-1 text-xs text-muted-foreground">
-                      {ev.label} · {formatDateTime(ev.at)}
-                    </div>
-                    <ItemCard item={ev.item} />
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
+          {openGroups.length > 0 ? (
+            <div className="space-y-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-primary">未完成</h3>
+              <div className="space-y-6">{renderGroups(openGroups, 'open')}</div>
+            </div>
+          ) : null}
+          {doneGroups.length > 0 ? (
+            <div className="space-y-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                已完成
+              </h3>
+              <div className="space-y-6">{renderGroups(doneGroups, 'done')}</div>
+            </div>
+          ) : null}
           {hasNextPage ? (
             <div className="flex flex-col items-center gap-1">
               <Button
