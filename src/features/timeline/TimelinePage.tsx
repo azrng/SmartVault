@@ -61,8 +61,10 @@ export function TimelinePage() {
     }
   }, [items, mode])
 
-  const showOpen = status === 'open' || status === 'all'
-  const showDone = status === 'done' || status === 'all'
+  // 「按完成」视角只含已完成事项：隐藏状态 tab，固定显示已完成段
+  const isDoneMode = mode === 'done'
+  const showOpen = !isDoneMode && (status === 'open' || status === 'all')
+  const showDone = isDoneMode || status === 'done' || status === 'all'
   const hasContent = (showOpen && openGroups.length > 0) || (showDone && doneGroups.length > 0)
 
   const renderGroups = (groups: Array<{ label: string; items: EventRow[] }>, prefix: string) =>
@@ -101,13 +103,15 @@ export function TimelinePage() {
           </TabsList>
         </Tabs>
 
-        <Tabs value={status} onValueChange={(v) => setStatus(v as Status)}>
-          <TabsList>
-            <TabsTrigger value="open">未完成</TabsTrigger>
-            <TabsTrigger value="done">已完成</TabsTrigger>
-            <TabsTrigger value="all">全部</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        {mode !== 'done' ? (
+          <Tabs value={status} onValueChange={(v) => setStatus(v as Status)}>
+            <TabsList>
+              <TabsTrigger value="open">未完成</TabsTrigger>
+              <TabsTrigger value="done">已完成</TabsTrigger>
+              <TabsTrigger value="all">全部</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        ) : null}
       </div>
 
       {isLoading ? (
