@@ -39,7 +39,7 @@ import { QUADRANTS } from '@/lib/quadrant'
 import { TagBadge } from './TagBadge'
 import { ItemEditDialog } from './ItemEditDialog'
 import { ConfirmDialog } from './ConfirmDialog'
-import { formatDateTime, formatTime } from '@/lib/utils/date'
+import { formatDateTime, formatTime, isOverdue } from '@/lib/utils/date'
 import { cn } from '@/lib/utils/cn'
 
 const RECURRENCE_LABEL: Record<string, string> = {
@@ -91,6 +91,7 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
 
   const isTodo = item.kind === 'todo'
   const done = Boolean(item.doneAt)
+  const overdue = !done && isOverdue(item.dueAt)
   const archived = Boolean(item.archivedAt)
   const pinned = Boolean(item.pinnedAt)
   const selected = selectedIds.includes(item.id)
@@ -134,7 +135,7 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
             </Badge>
           ) : null}
           {item.dueAt ? (
-            <span className="text-xs text-muted-foreground">
+            <span className={cn('text-xs', overdue ? 'text-danger' : 'text-muted-foreground')}>
               截止 {timeOnly ? formatTime(item.dueAt) : formatDateTime(item.dueAt)}
             </span>
           ) : null}

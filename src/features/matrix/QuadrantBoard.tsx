@@ -24,7 +24,7 @@ import { useItems, useMoveQuadrant, useToggleDone } from '@/lib/query/items'
 import { useTags } from '@/lib/query/taxonomy'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
-import { formatDateTime } from '@/lib/utils/date'
+import { formatDateTime, isOverdue } from '@/lib/utils/date'
 
 function SortableTodo({ item }: { item: Item }) {
   const { data: tags = [] } = useTags()
@@ -43,6 +43,7 @@ function SortableTodo({ item }: { item: Item }) {
   }
   const done = Boolean(item.doneAt)
   const pinned = Boolean(item.pinnedAt)
+  const overdue = !done && isOverdue(item.dueAt)
 
   return (
     <div
@@ -70,7 +71,9 @@ function SortableTodo({ item }: { item: Item }) {
         {item.dueAt || itemTags.length > 0 ? (
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             {item.dueAt ? (
-              <span className="text-xs text-muted-foreground">截止 {formatDateTime(item.dueAt)}</span>
+              <span className={cn('text-xs', overdue ? 'text-danger' : 'text-muted-foreground')}>
+                截止 {formatDateTime(item.dueAt)}
+              </span>
             ) : null}
             {itemTags.map((t) => (
               <TagBadge key={t.id} tag={t} />

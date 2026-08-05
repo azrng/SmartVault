@@ -143,15 +143,6 @@ export function useSetPinned() {
   })
 }
 
-export function useReorderItems() {
-  const invalidate = useInvalidateItems()
-  return useMutation({
-    mutationFn: ({ quadrant, orderedIds }: { quadrant: string; orderedIds: string[] }) =>
-      ipc.item.reorder(quadrant, orderedIds),
-    onSuccess: invalidate
-  })
-}
-
 export function useBatchItems() {
   const invalidate = useInvalidateItems()
   return useMutation({

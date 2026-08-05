@@ -87,8 +87,6 @@ export const ipc = {
       call(IPC_METHODS.item.delete, { id }) as unknown as Promise<void>,
     setPinned: (id: string, pinned: boolean): Promise<Item> =>
       call(IPC_METHODS.item.setPinned, { id, pinned }) as Promise<Item>,
-    reorder: (quadrant: string, orderedIds: string[]): Promise<unknown> =>
-      call(IPC_METHODS.item.reorder, { quadrant, orderedIds }),
     batch: (payload: {
       ids: string[]
       action: string
