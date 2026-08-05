@@ -12,6 +12,7 @@ import { formatDateTime, groupByDayOf } from '@/lib/utils/date'
 import type { Item } from '@/types'
 
 type Mode = 'created' | 'due' | 'done'
+type Status = 'open' | 'done' | 'all'
 
 interface EventRow {
   at: string
@@ -21,6 +22,7 @@ interface EventRow {
 
 export function TimelinePage() {
   const [mode, setMode] = useState<Mode>('created')
+  const [status, setStatus] = useState<Status>('open')
   const {
     data,
     isLoading,
@@ -59,7 +61,9 @@ export function TimelinePage() {
     }
   }, [items, mode])
 
-  const isEmpty = openGroups.length === 0 && doneGroups.length === 0
+  const showOpen = status === 'open' || status === 'all'
+  const showDone = status === 'done' || status === 'all'
+  const hasContent = (showOpen && openGroups.length > 0) || (showDone && doneGroups.length > 0)
 
   const renderGroups = (groups: Array<{ label: string; items: EventRow[] }>, prefix: string) =>
     groups.map((group) => (
@@ -88,13 +92,23 @@ export function TimelinePage() {
         description="按创建、截止或完成时间纵向浏览事项轨迹。"
       />
 
-      <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-        <TabsList>
-          <TabsTrigger value="created">按创建</TabsTrigger>
-          <TabsTrigger value="due">按截止</TabsTrigger>
-          <TabsTrigger value="done">按完成</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <div className="space-y-3">
+        <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
+          <TabsList>
+            <TabsTrigger value="created">按创建</TabsTrigger>
+            <TabsTrigger value="due">按截止</TabsTrigger>
+            <TabsTrigger value="done">按完成</TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        <Tabs value={status} onValueChange={(v) => setStatus(v as Status)}>
+          <TabsList>
+            <TabsTrigger value="open">未完成</TabsTrigger>
+            <TabsTrigger value="done">已完成</TabsTrigger>
+            <TabsTrigger value="all">全部</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
 
       {isLoading ? (
         <div className="space-y-2">
@@ -102,25 +116,29 @@ export function TimelinePage() {
             <Skeleton key={i} className="h-20 w-full" />
           ))}
         </div>
-      ) : isEmpty ? (
+      ) : !hasContent ? (
         <Empty
           icon={<GitCommitHorizontal className="h-6 w-6" />}
           title="时间轴为空"
-          description="还没有符合当前视角的事件。"
+          description="还没有符合当前筛选的事件。"
         />
       ) : (
         <div className="space-y-6">
-          {openGroups.length > 0 ? (
+          {showOpen && openGroups.length > 0 ? (
             <div className="space-y-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-primary">未完成</h3>
+              {status === 'all' ? (
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-primary">未完成</h3>
+              ) : null}
               <div className="space-y-6">{renderGroups(openGroups, 'open')}</div>
             </div>
           ) : null}
-          {doneGroups.length > 0 ? (
+          {showDone && doneGroups.length > 0 ? (
             <div className="space-y-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                已完成
-              </h3>
+              {status === 'all' ? (
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  已完成
+                </h3>
+              ) : null}
               <div className="space-y-6">{renderGroups(doneGroups, 'done')}</div>
             </div>
           ) : null}
