@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { GitCommitHorizontal } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -9,10 +9,10 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ItemCard } from '@/components/business/ItemCard'
 import { useInfiniteItems } from '@/lib/query/items'
 import { formatDateTime, groupByDayOf } from '@/lib/utils/date'
+import { cn } from '@/lib/utils/cn'
 import type { Item } from '@/types'
 
 type Mode = 'created' | 'due' | 'done'
-type Status = 'open' | 'done' | 'all'
 
 interface EventRow {
   at: string
@@ -20,9 +20,34 @@ interface EventRow {
   item: Item
 }
 
+/** 时间轴分段标题：色点 + 标题 + 计数；dim 用于弱化已完成段，与未完成拉开区分。 */
+function TimelineSection({
+  title,
+  count,
+  tone,
+  dim,
+  children
+}: {
+  title: string
+  count: number
+  tone: 'primary' | 'muted'
+  dim?: boolean
+  children: ReactNode
+}) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-2">
+        <span className={cn('h-2.5 w-2.5 rounded-full', tone === 'primary' ? 'bg-primary' : 'bg-muted-foreground/50')} />
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{count}</span>
+      </div>
+      <div className={cn('space-y-6', dim && 'opacity-70')}>{children}</div>
+    </section>
+  )
+}
+
 export function TimelinePage() {
   const [mode, setMode] = useState<Mode>('created')
-  const [status, setStatus] = useState<Status>('open')
   const {
     data,
     isLoading,
@@ -32,7 +57,7 @@ export function TimelinePage() {
   } = useInfiniteItems({
     kind: 'all',
     done: 'all',
-    archiveScope: 'all',
+    archiveScope: 'active',
     sortBy: mode
   })
   const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
@@ -61,11 +86,9 @@ export function TimelinePage() {
     }
   }, [items, mode])
 
-  // 「按完成」视角只含已完成事项：隐藏状态 tab，固定显示已完成段
-  const isDoneMode = mode === 'done'
-  const showOpen = !isDoneMode && (status === 'open' || status === 'all')
-  const showDone = isDoneMode || status === 'done' || status === 'all'
-  const hasContent = (showOpen && openGroups.length > 0) || (showDone && doneGroups.length > 0)
+  const openCount = openGroups.reduce((n, g) => n + g.items.length, 0)
+  const doneCount = doneGroups.reduce((n, g) => n + g.items.length, 0)
+  const isEmpty = openCount === 0 && doneCount === 0
 
   const renderGroups = (groups: Array<{ label: string; items: EventRow[] }>, prefix: string) =>
     groups.map((group) => (
@@ -94,25 +117,13 @@ export function TimelinePage() {
         description="按创建、截止或完成时间纵向浏览事项轨迹。"
       />
 
-      <div className="space-y-3">
-        <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-          <TabsList>
-            <TabsTrigger value="created">按创建</TabsTrigger>
-            <TabsTrigger value="due">按截止</TabsTrigger>
-            <TabsTrigger value="done">按完成</TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        {mode !== 'done' ? (
-          <Tabs value={status} onValueChange={(v) => setStatus(v as Status)}>
-            <TabsList>
-              <TabsTrigger value="open">未完成</TabsTrigger>
-              <TabsTrigger value="done">已完成</TabsTrigger>
-              <TabsTrigger value="all">全部</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        ) : null}
-      </div>
+      <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
+        <TabsList>
+          <TabsTrigger value="created">按创建</TabsTrigger>
+          <TabsTrigger value="due">按截止</TabsTrigger>
+          <TabsTrigger value="done">按完成</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {isLoading ? (
         <div className="space-y-2">
@@ -120,31 +131,23 @@ export function TimelinePage() {
             <Skeleton key={i} className="h-20 w-full" />
           ))}
         </div>
-      ) : !hasContent ? (
+      ) : isEmpty ? (
         <Empty
           icon={<GitCommitHorizontal className="h-6 w-6" />}
           title="时间轴为空"
-          description="还没有符合当前筛选的事件。"
+          description="还没有符合当前视角的事件。"
         />
       ) : (
         <div className="space-y-6">
-          {showOpen && openGroups.length > 0 ? (
-            <div className="space-y-4">
-              {status === 'all' ? (
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-primary">未完成</h3>
-              ) : null}
-              <div className="space-y-6">{renderGroups(openGroups, 'open')}</div>
-            </div>
+          {openCount > 0 ? (
+            <TimelineSection title="未完成" count={openCount} tone="primary">
+              {renderGroups(openGroups, 'open')}
+            </TimelineSection>
           ) : null}
-          {showDone && doneGroups.length > 0 ? (
-            <div className="space-y-4">
-              {status === 'all' ? (
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  已完成
-                </h3>
-              ) : null}
-              <div className="space-y-6">{renderGroups(doneGroups, 'done')}</div>
-            </div>
+          {doneCount > 0 ? (
+            <TimelineSection title="已完成" count={doneCount} tone="muted" dim>
+              {renderGroups(doneGroups, 'done')}
+            </TimelineSection>
           ) : null}
           {hasNextPage ? (
             <div className="flex flex-col items-center gap-1">
