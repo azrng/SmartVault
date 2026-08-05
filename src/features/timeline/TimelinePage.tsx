@@ -47,7 +47,11 @@ export function TimelinePage() {
         rows.push({ at: item.doneAt, label: '完成', item })
       }
     }
-    rows.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+    rows.sort((a, b) => {
+      const diff = new Date(a.at).getTime() - new Date(b.at).getTime()
+      // 「按截止」正序（早到期的在前）；创建 / 完成保持倒序（轨迹习惯，最新在前）
+      return mode === 'due' ? diff : -diff
+    })
     return rows
   }, [items, mode])
 
