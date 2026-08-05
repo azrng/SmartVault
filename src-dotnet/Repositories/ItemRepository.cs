@@ -289,21 +289,6 @@ public sealed class ItemRepository : IItemRepository
             }).ConfigureAwait(false);
     }
 
-    /// <summary>按给定 id 顺序重写同一象限内的 sort_order。</summary>
-    public async Task Reorder(string quadrant, List<string> orderedIds)
-    {
-        await _db.ExecuteInTransactionAsync(async tx =>
-        {
-            for (var i = 0; i < orderedIds.Count; i++)
-            {
-                await _db.ExecuteAsync(
-                    "UPDATE items SET sort_order = @S, updated_at = @U WHERE id = @Id AND quadrant = @Q",
-                    new { S = i, U = DateTime.UtcNow.ToString("o"), Id = orderedIds[i], Q = quadrant },
-                    tx).ConfigureAwait(false);
-            }
-        }).ConfigureAwait(false);
-    }
-
     /// <summary>为事项追加标签（批量打标）。</summary>
     public async Task AddTags(string id, List<string> tagIds)
     {

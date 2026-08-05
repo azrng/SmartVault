@@ -212,11 +212,6 @@ export interface MoveQuadrantRequest {
 
 export type Quadrant = 'q1' | 'q2' | 'q3' | 'q4'
 
-export interface ReorderItemsRequest {
-  quadrant: string
-  orderedIds: string[]
-}
-
 export interface ReorderRequest {
   orderedIds: string[]
 }
@@ -373,7 +368,6 @@ export const IPC_METHODS = {
     listWeekPlan: 'item.listWeekPlan',
     markReminded: 'item.markReminded',
     moveQuadrant: 'item.moveQuadrant',
-    reorder: 'item.reorder',
     setPinned: 'item.setPinned',
     setProgress: 'item.setProgress',
     setWeekPlan: 'item.setWeekPlan',
@@ -426,7 +420,6 @@ export interface SidecarContract {
   'item.listWeekPlan': { params: WeekPlanRequest; result: ItemDto[] }
   'item.markReminded': { params: IdRequest; result: void }
   'item.moveQuadrant': { params: MoveQuadrantRequest; result: ItemDto }
-  'item.reorder': { params: ReorderItemsRequest; result: Record<string, unknown> }
   'item.setPinned': { params: SetPinnedRequest; result: ItemDto }
   'item.setProgress': { params: SetProgressRequest; result: ItemDto }
   'item.setWeekPlan': { params: SetWeekPlanRequest; result: ItemDto }

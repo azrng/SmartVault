@@ -24,7 +24,6 @@ public sealed class ItemHandler : IRpcRouteProvider
             RpcRoute.For<SetProgressRequest, ItemDto>("item.setProgress", (req, _) => _service.SetProgress(req)),
             RpcRoute.For<SetArchivedRequest, ItemDto>("item.archive", (req, _) => Archive(req)),
             RpcRoute.For<SetPinnedRequest, ItemDto>("item.setPinned", (req, _) => _service.SetPinned(req)),
-            RpcRoute.For<ReorderItemsRequest, object>("item.reorder", (req, _) => _service.Reorder(req)),
             RpcRoute.For<BatchItemRequest, object>("item.batch", (req, _) => _service.Batch(req)),
             RpcRoute.For<IdRequest>("item.delete", async (req, _) => await _service.Delete(req.Id).ConfigureAwait(false)),
             RpcRoute.NoParams<List<ItemDto>>("item.listDueReminders", _ => _service.ListDueReminders()),

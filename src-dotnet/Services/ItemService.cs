@@ -141,17 +141,6 @@ public sealed class ItemService
         return await Require(request.Id).ConfigureAwait(false);
     }
 
-    /// <summary>同一象限内按 id 列表重排。</summary>
-    public async Task<object> Reorder(ReorderItemsRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(request.Quadrant) || request.OrderedIds.Count == 0)
-        {
-            throw new DomainException("invalid", "排序参数无效");
-        }
-        await _items.Reorder(request.Quadrant.ToLowerInvariant(), request.OrderedIds).ConfigureAwait(false);
-        return new { ok = true };
-    }
-
     /// <summary>批量归档 / 恢复 / 改象限 / 追加标签。</summary>
     public async Task<object> Batch(BatchItemRequest request)
     {

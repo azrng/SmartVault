@@ -13,7 +13,6 @@ public interface IItemRepository
     Task ReplaceAll(IEnumerable<ItemDto> items, IDbTransaction tx);
     Task Update(string id, string? content, string? dueAt, string? remindAt, List<string>? tagIds, List<string>? categoryIds, string? recurrence = null, string? createdAt = null);
     Task SetPinned(string id, bool pinned);
-    Task Reorder(string quadrant, List<string> orderedIds);
     Task AddTags(string id, List<string> tagIds);
     Task Convert(string id, ItemKind targetKind, Quadrant? quadrant);
     Task MoveQuadrant(string id, Quadrant quadrant);
