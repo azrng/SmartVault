@@ -42,9 +42,9 @@ public sealed class StatsService
         }
 
         var overdue = openTodos.Count(i =>
-            TryParse(i.DueAt, out var d) && d < todayStart);
+            TryParse(i.DueAt, out var d) && d < now);
         var dueToday = openTodos.Count(i =>
-            TryParse(i.DueAt, out var d) && d >= todayStart && d < todayEnd);
+            TryParse(i.DueAt, out var d) && d >= now && d < todayEnd);
         var completedLast7 = doneTodos.Count(i =>
             TryParse(i.DoneAt, out var d) && d >= weekAgo);
         var createdLast7 = active.Count(i =>

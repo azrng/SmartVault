@@ -76,7 +76,7 @@ export function TodayPage() {
   const openCapture = useUiStore((s) => s.openCapture)
 
   const overdue = items.filter((i) => isOverdue(i.dueAt))
-  const today = sortByDueAt(items.filter((i) => isToday(i.dueAt)))
+  const today = sortByDueAt(items.filter((i) => isToday(i.dueAt) && !isOverdue(i.dueAt)))
 
   return (
     <PageContainer className="mx-auto max-w-3xl">

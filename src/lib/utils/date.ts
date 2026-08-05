@@ -40,14 +40,12 @@ export function isToday(iso: string | null): boolean {
   return !Number.isNaN(d.getTime()) && isSameDay(d, new Date())
 }
 
-/** 截止时间是否已逾期（早于今天） */
+/** 截止时间是否已逾期（截止时刻早于当前时刻） */
 export function isOverdue(iso: string | null): boolean {
   if (!iso) return false
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return false
-  const now = new Date()
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  return d.getTime() < startOfToday.getTime()
+  return d.getTime() < Date.now()
 }
 
 /** 提醒提前量预设（分钟） */
