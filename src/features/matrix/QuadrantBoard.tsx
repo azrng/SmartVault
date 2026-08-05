@@ -10,7 +10,6 @@ import {
 } from '@dnd-kit/core'
 import {
   SortableContext,
-  arrayMove,
   useSortable,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
@@ -21,10 +20,11 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TagBadge } from '@/components/business/TagBadge'
 import { ItemEditDialog } from '@/components/business/ItemEditDialog'
-import { useItems, useMoveQuadrant, useToggleDone, useReorderItems } from '@/lib/query/items'
+import { useItems, useMoveQuadrant, useToggleDone } from '@/lib/query/items'
 import { useTags } from '@/lib/query/taxonomy'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
+import { formatDateTime } from '@/lib/utils/date'
 
 function SortableTodo({ item }: { item: Item }) {
   const { data: tags = [] } = useTags()
@@ -67,8 +67,11 @@ function SortableTodo({ item }: { item: Item }) {
           {pinned ? <Pin className="mr-1 inline h-3 w-3 text-primary" /> : null}
           {item.content}
         </p>
-        {itemTags.length > 0 ? (
-          <div className="mt-1 flex flex-wrap gap-1">
+        {item.dueAt || itemTags.length > 0 ? (
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            {item.dueAt ? (
+              <span className="text-xs text-muted-foreground">截止 {formatDateTime(item.dueAt)}</span>
+            ) : null}
             {itemTags.map((t) => (
               <TagBadge key={t.id} tag={t} />
             ))}
@@ -135,13 +138,20 @@ export function QuadrantBoard() {
     archived: false
   })
   const move = useMoveQuadrant()
-  const reorder = useReorderItems()
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const grouped = useMemo(() => {
     const map: Record<Quadrant, Item[]> = { q1: [], q2: [], q3: [], q4: [] }
     for (const item of items) {
       if (item.quadrant && map[item.quadrant]) map[item.quadrant].push(item)
+    }
+    // 每个象限按截止时间正序；无截止时间的排末尾（稳定排序，保留原相对顺序）
+    for (const q of QUADRANT_ORDER) {
+      map[q].sort((a, b) => {
+        const ta = a.dueAt ? new Date(a.dueAt).getTime() : Number.POSITIVE_INFINITY
+        const tb = b.dueAt ? new Date(b.dueAt).getTime() : Number.POSITIVE_INFINITY
+        return ta - tb
+      })
     }
     return map
   }, [items])
@@ -162,22 +172,12 @@ export function QuadrantBoard() {
       return
     }
 
-    // 拖到另一事项上：同象限重排或跨象限移动
+    // 拖到另一事项上：仅处理跨象限移动；同象限内顺序固定按截止时间
     const overItem = items.find((i) => i.id === overId)
     if (!overItem?.quadrant || !fromQ) return
-    const toQ = overItem.quadrant
-
-    if (fromQ !== toQ) {
-      move.mutate({ id: activeId, quadrant: toQ })
-      return
+    if (fromQ !== overItem.quadrant) {
+      move.mutate({ id: activeId, quadrant: overItem.quadrant })
     }
-
-    const list = grouped[fromQ]
-    const oldIndex = list.findIndex((i) => i.id === activeId)
-    const newIndex = list.findIndex((i) => i.id === overId)
-    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return
-    const next = arrayMove(list, oldIndex, newIndex).map((i) => i.id)
-    reorder.mutate({ quadrant: fromQ, orderedIds: next })
   }
 
   if (isLoading) {
