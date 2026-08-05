@@ -76,7 +76,8 @@ export function TimelinePage() {
       } else if (mode === 'done' && item.doneAt) {
         row = { at: item.doneAt, label: '完成', item }
       }
-      if (row) (item.doneAt ? done : open).push(row)
+      // 记录(note)无完成态、按已完成归组；仅未完成待办进未完成段
+      if (row) (item.kind === 'todo' && !item.doneAt ? open : done).push(row)
     }
     const asc = (a: EventRow, b: EventRow) => new Date(a.at).getTime() - new Date(b.at).getTime()
     const desc = (a: EventRow, b: EventRow) => new Date(b.at).getTime() - new Date(a.at).getTime()
