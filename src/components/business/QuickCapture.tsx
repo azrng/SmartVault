@@ -127,7 +127,8 @@ export function QuickCapture() {
         onSuccess: () => {
           toast.success('已记录')
           if (continueCapture) {
-            reset(DEFAULT_VALUES)
+            // 继续创建下一条：清空表单，但把创建时间刷新为当前时刻（DEFAULT_VALUES.createdAt 为空串）
+            reset({ ...DEFAULT_VALUES, createdAt: isoToDatetimeLocal(new Date().toISOString()) })
             setReminderEnabled(false)
             setLead(0)
           } else {
