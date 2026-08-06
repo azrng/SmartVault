@@ -165,6 +165,15 @@ public sealed class ItemRepository : IItemRepository
         {
             add("created_at <= @createdTo", "createdTo", NormalizeBound(query.CreatedTo, endOfDay: true));
         }
+
+        if (!string.IsNullOrWhiteSpace(query.DoneFrom))
+        {
+            add("done_at IS NOT NULL AND done_at >= @doneFrom", "doneFrom", NormalizeBound(query.DoneFrom, endOfDay: false));
+        }
+        if (!string.IsNullOrWhiteSpace(query.DoneTo))
+        {
+            add("done_at IS NOT NULL AND done_at <= @doneTo", "doneTo", NormalizeBound(query.DoneTo, endOfDay: true));
+        }
     }
 
     private static string BuildOrderBy(string? sortBy) =>

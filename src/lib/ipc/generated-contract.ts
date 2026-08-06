@@ -195,6 +195,8 @@ export interface ItemListQuery {
   dueTo?: string | null
   createdFrom?: string | null
   createdTo?: string | null
+  doneFrom?: string | null
+  doneTo?: string | null
 }
 
 export interface ItemListResultDto {

@@ -31,4 +31,8 @@ public sealed class ItemListQuery
     public string? CreatedFrom { get; set; }
     /// <summary>创建时间结束（含），ISO 或 YYYY-MM-DD。仅 YYYY-MM-DD 时按本地日终算。</summary>
     public string? CreatedTo { get; set; }
+    /// <summary>完成时间起始（含），ISO 或 YYYY-MM-DD。仅 YYYY-MM-DD 时按本地日起算。</summary>
+    public string? DoneFrom { get; set; }
+    /// <summary>完成时间结束（含），ISO 或 YYYY-MM-DD。仅 YYYY-MM-DD 时按本地日终算。</summary>
+    public string? DoneTo { get; set; }
 }
