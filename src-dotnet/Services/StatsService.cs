@@ -47,6 +47,8 @@ public sealed class StatsService
             TryParse(i.DueAt, out var d) && d >= now && d < todayEnd);
         var completedLast7 = doneTodos.Count(i =>
             TryParse(i.DoneAt, out var d) && d >= weekAgo);
+        var completedToday = doneTodos.Count(i =>
+            TryParse(i.DoneAt, out var d) && d >= todayStart && d < todayEnd);
         var createdLast7 = active.Count(i =>
             TryParse(i.CreatedAt, out var d) && d >= weekAgo);
 
@@ -124,6 +126,7 @@ public sealed class StatsService
             ArchivedCount = archived.Count,
             OverdueCount = overdue,
             DueTodayCount = dueToday,
+            CompletedTodayCount = completedToday,
             CompletedLast7Days = completedLast7,
             CreatedLast7Days = createdLast7,
             ByQuadrant = byQ,

@@ -138,6 +138,12 @@ export function StatsPage() {
               tone={data.dueTodayCount > 0 ? 'primary' : 'default'}
             />
             <StatCard
+              label="今日完成"
+              value={data.completedTodayCount}
+              icon={CheckCircle2}
+              tone={data.completedTodayCount > 0 ? 'success' : 'default'}
+            />
+            <StatCard
               label="已逾期"
               value={data.overdueCount}
               icon={AlertTriangle}

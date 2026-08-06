@@ -11,6 +11,7 @@ public sealed class StatsSummaryDto
     public int ArchivedCount { get; set; }
     public int OverdueCount { get; set; }
     public int DueTodayCount { get; set; }
+    public int CompletedTodayCount { get; set; }
     public int CompletedLast7Days { get; set; }
     public int CreatedLast7Days { get; set; }
     public Dictionary<string, int> ByQuadrant { get; set; } = new();

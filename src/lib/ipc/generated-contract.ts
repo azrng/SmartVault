@@ -257,6 +257,7 @@ export interface StatsSummaryDto {
   archivedCount: number
   overdueCount: number
   dueTodayCount: number
+  completedTodayCount: number
   completedLast7Days: number
   createdLast7Days: number
   byQuadrant: Record<string, number>
