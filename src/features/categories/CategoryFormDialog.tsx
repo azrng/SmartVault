@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { categoryFormSchema, type CategoryFormInput } from '@/schemas/taxonomy'
@@ -39,8 +39,12 @@ export function CategoryFormDialog({ open, onOpenChange, category }: Props) {
   const color = watch('color')
   const icon = watch('icon')
 
+  // 仅在「打开」或「切换到不同分类」时播种；编辑期间后台重取（同 id 新引用）不覆盖未保存编辑
+  const seedSessionRef = useRef<{ open: boolean; id: string | undefined } | null>(null)
   useEffect(() => {
-    if (open) {
+    const id = category?.id
+    const shouldSeed = seedSessionRef.current?.open !== true || seedSessionRef.current?.id !== id
+    if (open && shouldSeed) {
       reset(
         category
           ? {
@@ -52,6 +56,7 @@ export function CategoryFormDialog({ open, onOpenChange, category }: Props) {
           : { name: '', color: '#2563eb', icon: '📂', description: '' }
       )
     }
+    seedSessionRef.current = { open, id }
   }, [open, category, reset])
 
   const onSubmit = (values: CategoryFormInput) => {

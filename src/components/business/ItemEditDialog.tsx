@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -55,9 +55,12 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
   const [createdAt, setCreatedAt] = useState('')
   const [advancedOptionsOpen, setAdvancedOptionsOpen] = useState(false)
 
-  // 每次打开以最新 item 重置
+  // 仅在「打开」或「切换到不同事项」时以最新 item 播种；编辑期间后台重取（同 id 新引用）不覆盖未保存编辑
+  const seedSessionRef = useRef<{ open: boolean; id: string } | null>(null)
   useEffect(() => {
-    if (open) {
+    const shouldSeed =
+      seedSessionRef.current?.open !== true || seedSessionRef.current?.id !== item.id
+    if (open && shouldSeed) {
       setContent(item.content)
       setTagIds(item.tagIds)
       setCategoryIds(item.categoryIds)
@@ -70,6 +73,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
       setCreatedAt(isoToDatetimeLocal(item.createdAt))
       setAdvancedOptionsOpen(Boolean(item.remindAt || (item.recurrence && item.recurrence !== 'none')))
     }
+    seedSessionRef.current = { open, id: item.id }
   }, [open, item])
 
   const toggle = (list: string[], id: string): string[] =>
