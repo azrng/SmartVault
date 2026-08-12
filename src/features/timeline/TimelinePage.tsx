@@ -9,25 +9,19 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ItemCard } from '@/components/business/ItemCard'
 import { useInfiniteItems } from '@/lib/query/items'
 import { formatDateTime, groupByDayOf } from '@/lib/utils/date'
-import type { Item } from '@/types'
 
 type Mode = 'created' | 'due' | 'done'
 
-interface EventRow {
-  at: string
-  label: string
-  item: Item
+/** 视角 → 事件字段与文案。后端按该字段 DESC 返回，due/done 视角下无对应时间的记录(note)已被后端过滤。 */
+const MODE_FIELD: Record<Mode, { key: 'createdAt' | 'dueAt' | 'doneAt'; label: string }> = {
+  created: { key: 'createdAt', label: '创建' },
+  due: { key: 'dueAt', label: '截止' },
+  done: { key: 'doneAt', label: '完成' }
 }
 
 export function TimelinePage() {
   const [mode, setMode] = useState<Mode>('created')
-  const {
-    data,
-    isLoading,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage
-  } = useInfiniteItems({
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteItems({
     kind: 'all',
     done: 'all',
     archiveScope: 'active',
@@ -36,46 +30,19 @@ export function TimelinePage() {
   const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
   const total = data?.pages[0]?.total ?? 0
 
-  // 记录(note)与待办(todo)混合，统一按事件时间倒序，再按天分组
-  const groups = useMemo(() => {
-    const rows: EventRow[] = []
-    for (const item of items) {
-      let row: EventRow | null = null
-      if (mode === 'created') {
-        row = { at: item.createdAt, label: '创建', item }
-      } else if (mode === 'due' && item.dueAt) {
-        row = { at: item.dueAt, label: '截止', item }
-      } else if (mode === 'done' && item.doneAt) {
-        row = { at: item.doneAt, label: '完成', item }
-      }
-      if (row) rows.push(row)
-    }
-    const desc = (a: EventRow, b: EventRow) => new Date(b.at).getTime() - new Date(a.at).getTime()
-    return groupByDayOf(rows.sort(desc), (e) => e.at)
-  }, [items, mode])
-
-  const count = groups.reduce((n, g) => n + g.items.length, 0)
-  const isEmpty = count === 0
-
-  const renderGroups = (groups: Array<{ label: string; items: EventRow[] }>) =>
-    groups.map((group) => (
-      <section key={group.label} className="space-y-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {group.label}
-        </h2>
-        <ol className="relative space-y-4 border-l border-border pl-4">
-          {group.items.map((ev) => (
-            <li key={`${ev.item.id}-${ev.label}-${ev.at}`} className="relative">
-              <span className="absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-primary bg-background" />
-              <div className="mb-1 text-xs text-muted-foreground">
-                {ev.label} · {formatDateTime(ev.at)}
-              </div>
-              <ItemCard item={ev.item} />
-            </li>
-          ))}
-        </ol>
-      </section>
-    ))
+  const { key, label } = MODE_FIELD[mode]
+  // 后端已按 sortBy DESC 返回，分页拼接保持全局倒序，直接按天分组即可
+  const groups = useMemo(
+    () =>
+      groupByDayOf(
+        items.flatMap((item) => {
+          const at = item[key]
+          return at ? [{ at, item }] : []
+        }),
+        (e) => e.at
+      ),
+    [items, key]
+  )
 
   return (
     <PageContainer className="mx-auto max-w-3xl">
@@ -98,7 +65,7 @@ export function TimelinePage() {
             <Skeleton key={i} className="h-20 w-full" />
           ))}
         </div>
-      ) : isEmpty ? (
+      ) : groups.length === 0 ? (
         <Empty
           icon={<GitCommitHorizontal className="h-6 w-6" />}
           title="时间轴为空"
@@ -106,7 +73,24 @@ export function TimelinePage() {
         />
       ) : (
         <div className="space-y-6">
-          {renderGroups(groups)}
+          {groups.map((group) => (
+            <section key={group.label} className="space-y-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {group.label}
+              </h2>
+              <ol className="relative space-y-4 border-l border-border pl-4">
+                {group.items.map((ev) => (
+                  <li key={`${ev.item.id}-${ev.at}`} className="relative">
+                    <span className="absolute -left-[21px] top-3 h-2.5 w-2.5 rounded-full border-2 border-primary bg-background" />
+                    <div className="mb-1 text-xs text-muted-foreground">
+                      {label} · {formatDateTime(ev.at)}
+                    </div>
+                    <ItemCard item={ev.item} />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
           {hasNextPage ? (
             <div className="flex flex-col items-center gap-1">
               <Button
