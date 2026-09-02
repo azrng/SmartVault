@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Download, Calendar as CalIcon } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -38,6 +39,7 @@ function parseDueLocal(iso: string | null | undefined): Date | null {
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
 
 export function CalendarPage() {
+  const navigate = useNavigate()
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()))
   const [selected, setSelected] = useState(() => new Date())
   const { items = [], isLoading } = useItems({
@@ -89,7 +91,7 @@ export function CalendarPage() {
   }
 
   return (
-    <PageContainer className="mx-auto max-w-5xl">
+    <PageContainer className="mx-auto max-w-6xl">
       <PageHeader
         title="日历"
         description="按截止日查看待办；可导出 .ics 导入系统日历 / Outlook。"
@@ -183,6 +185,11 @@ export function CalendarPage() {
                 icon={<CalIcon className="h-6 w-6" />}
                 title="这一天没有截止待办"
                 description="给待办设置截止日后会出现在这里。"
+                action={
+                  <Button variant="outline" size="sm" onClick={() => navigate('/inbox')}>
+                    去收件箱设置
+                  </Button>
+                }
               />
             ) : (
               selectedItems.map((item) => <ItemCard key={item.id} item={item} />)

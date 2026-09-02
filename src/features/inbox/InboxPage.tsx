@@ -98,7 +98,7 @@ export function InboxPage() {
   }
 
   return (
-    <PageContainer className="mx-auto max-w-3xl">
+    <PageContainer className="mx-auto max-w-5xl">
       <PageHeader
         title="收件箱"
         description="随手记录的想法与待办，按时间倒序排列。"
@@ -226,9 +226,12 @@ export function InboxPage() {
         <div className="space-y-6">
           {groups.map((group) => (
             <section key={group.label} className="space-y-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {group.label}
-              </h2>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-sm font-semibold text-foreground">{group.label}</h2>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {group.items.length} 项
+                </span>
+              </div>
               <div className="space-y-2">
                 {group.items.map((item) => (
                   <ItemCard key={item.id} item={item} />

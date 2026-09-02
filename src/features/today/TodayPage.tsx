@@ -1,4 +1,4 @@
-import { CheckCircle2, Plus, CalendarClock } from 'lucide-react'
+import { AlertTriangle, CalendarCheck2, CalendarClock, CheckCircle2, CirclePlus, Plus } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
@@ -88,7 +88,7 @@ export function TodayPage() {
   const today = sortByDueAt(items.filter((i) => isToday(i.dueAt) && !isOverdue(i.dueAt)))
 
   return (
-    <PageContainer className="mx-auto max-w-3xl">
+    <PageContainer className="mx-auto max-w-5xl">
       <PageHeader
         title="今日"
         description="今天到期、已逾期、今天完成的待办，以及今天创建的事项。"
@@ -100,24 +100,82 @@ export function TodayPage() {
       />
 
       {isLoading || isLoadingCreated || isLoadingDone ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
-        </div>
-      ) : overdue.length === 0 && today.length === 0 && doneToday.length === 0 && createdToday.length === 0 ? (
-        <Empty
-          icon={<CheckCircle2 className="h-6 w-6" />}
-          title="今天没有待办"
-          description="今天没有到期、逾期、完成或新建的事项。"
-        />
+        <>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-20 w-full" />
+            ))}
+          </div>
+          <div className="space-y-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-16 w-full" />
+            ))}
+          </div>
+        </>
       ) : (
-        <div className="space-y-6">
-          <Section title="逾期" count={overdue.length} tone="danger" items={overdue} />
-          <Section title="今天到期" count={today.length} tone="primary" items={today} timeOnly />
-          <Section title="今天完成" count={doneToday.length} tone="primary" items={doneToday} />
-          <Section title="今天创建" count={createdToday.length} tone="primary" items={createdToday} />
-        </div>
+        <>
+          <section className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="今日概览">
+            {[
+              {
+                label: '逾期',
+                count: overdue.length,
+                icon: <AlertTriangle className="h-4 w-4" />,
+                tone: overdue.length > 0 ? 'danger' : 'muted'
+              },
+              {
+                label: '今天到期',
+                count: today.length,
+                icon: <CalendarCheck2 className="h-4 w-4" />,
+                tone: today.length > 0 ? 'primary' : 'muted'
+              },
+              {
+                label: '今天完成',
+                count: doneToday.length,
+                icon: <CheckCircle2 className="h-4 w-4" />,
+                tone: doneToday.length > 0 ? 'success' : 'muted'
+              },
+              {
+                label: '今天新建',
+                count: createdToday.length,
+                icon: <CirclePlus className="h-4 w-4" />,
+                tone: createdToday.length > 0 ? 'primary' : 'muted'
+              }
+            ].map((metric) => (
+              <div key={metric.label} className="rounded-lg border border-border bg-card p-3">
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>{metric.label}</span>
+                  <span
+                    className={cn(
+                      metric.tone === 'danger' && 'text-danger',
+                      metric.tone === 'primary' && 'text-primary',
+                      metric.tone === 'success' && 'text-success'
+                    )}
+                  >
+                    {metric.icon}
+                  </span>
+                </div>
+                <p className="mt-2 text-2xl font-semibold leading-none tabular-nums text-foreground">
+                  {metric.count}
+                </p>
+              </div>
+            ))}
+          </section>
+
+          {overdue.length === 0 && today.length === 0 && doneToday.length === 0 && createdToday.length === 0 ? (
+            <Empty
+              icon={<CheckCircle2 className="h-6 w-6" />}
+              title="今天还没有动态"
+              description="新建事项、设置截止日期或推进待办后，这里会形成你的今日概览。"
+            />
+          ) : (
+            <div className="space-y-6">
+              <Section title="逾期" count={overdue.length} tone="danger" items={overdue} />
+              <Section title="今天到期" count={today.length} tone="primary" items={today} timeOnly />
+              <Section title="今天完成" count={doneToday.length} tone="primary" items={doneToday} />
+              <Section title="今天创建" count={createdToday.length} tone="primary" items={createdToday} />
+            </div>
+          )}
+        </>
       )}
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <CalendarClock className="h-3.5 w-3.5" />

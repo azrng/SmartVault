@@ -98,7 +98,7 @@ export function StatsPage() {
   }
 
   return (
-    <PageContainer className="mx-auto max-w-5xl">
+    <PageContainer className="mx-auto max-w-6xl">
       <PageHeader
         title="统计"
         description="看看念头收了多少、事情推进得怎样。"

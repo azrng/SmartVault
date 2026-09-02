@@ -130,7 +130,7 @@ export function TagsPage() {
   }
 
   return (
-    <PageContainer className="mx-auto max-w-2xl">
+    <PageContainer className="mx-auto max-w-4xl">
       <PageHeader title="标签" description="给事项打标，便于跨分类、跨象限筛选同一主题。拖动左侧手柄可排序。" />
 
       <section className="space-y-3">

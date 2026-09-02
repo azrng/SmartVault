@@ -123,7 +123,7 @@ export function CategoriesPage() {
   }
 
   return (
-    <PageContainer className="mx-auto max-w-4xl">
+    <PageContainer className="mx-auto max-w-5xl">
       <PageHeader
         title="分类"
         description="把事项按主题串起来。点击分类查看其下事项；拖动卡片左上角手柄可排序。"

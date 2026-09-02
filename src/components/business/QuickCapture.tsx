@@ -196,12 +196,12 @@ export function QuickCapture() {
           </div>
 
           {/* 类型切换 + 创建时间：同一行，节省纵向空间 */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
             <Controller
               control={control}
               name="kind"
               render={({ field }) => (
-                <div className="inline-flex rounded-md bg-muted p-1">
+                <div className="inline-flex w-fit shrink-0 rounded-md bg-muted p-1">
                   {(['note', 'todo'] as const).map((k) => (
                     <button
                       key={k}
@@ -220,9 +220,13 @@ export function QuickCapture() {
                 </div>
               )}
             />
-            <div className="ml-auto flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 sm:justify-end">
               <Label className="whitespace-nowrap text-xs text-muted-foreground">创建时间</Label>
-              <Input type="datetime-local" {...register('createdAt')} className="w-[176px] bg-card" />
+              <Input
+                type="datetime-local"
+                {...register('createdAt')}
+                className="min-w-0 flex-1 bg-card"
+              />
             </div>
           </div>
 

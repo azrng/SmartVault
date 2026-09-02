@@ -98,12 +98,13 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
   const q = item.quadrant ? QUADRANTS[item.quadrant] : null
   const recurrence = item.recurrence && item.recurrence !== 'none' ? item.recurrence : null
   const progress = done ? 100 : item.progress ?? 0
+  const progressColor = done ? 'bg-success' : 'bg-primary'
 
   return (
     <div
       id={`item-${item.id}`}
       className={cn(
-        'group flex gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary/30',
+        'group flex gap-3 rounded-lg border border-border/80 bg-card p-3 transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-primary/30 hover:shadow-sm',
         archived && 'opacity-60',
         done && 'bg-muted/40',
         pinned && 'border-primary/40',
@@ -124,7 +125,7 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className={cn('break-words text-sm', done && 'text-muted-foreground line-through')}>
+        <p className={cn('break-words text-sm font-medium leading-5', done && 'text-muted-foreground line-through')}>
           {pinned ? <Pin className="mr-1 inline h-3 w-3 text-primary" /> : null}
           {item.content}
         </p>
@@ -157,7 +158,7 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
         {isTodo ? (
           <div className="mt-2 flex items-center gap-2" aria-label={`进度 ${progress}%`}>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-              <div className={cn('h-full rounded-full bg-primary transition-[width]', PROGRESS_WIDTH_CLASS[progress] ?? 'w-0')} />
+              <div className={cn('h-full rounded-full transition-[width]', progressColor, PROGRESS_WIDTH_CLASS[progress] ?? 'w-0')} />
             </div>
             <span className="text-xs tabular-nums text-muted-foreground">{progress}%</span>
           </div>
@@ -167,7 +168,7 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
       <div className="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm">
+            <Button variant="ghost" size="icon-sm" aria-label="更多操作">
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>

@@ -171,7 +171,7 @@ export function SettingsPage() {
   }
 
   return (
-    <PageContainer className="mx-auto max-w-2xl">
+    <PageContainer className="mx-auto max-w-4xl">
       <PageHeader title="设置" description="外观、快速记录、AI 智能体与应用信息。" />
 
       <Tabs defaultValue="general">

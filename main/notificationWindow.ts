@@ -7,10 +7,19 @@ const WIDTH = 360
 const HEIGHT = 124
 const REMINDER_HEIGHT = 174
 const MARGIN = 16
-const DISPLAY_MS = 6000
+const TRANSIENT_DISPLAY_MS = 6000
+
+type PopupNotificationOptions = {
+  title: string
+  body: string
+  itemId?: string
+  reminder?: boolean
+}
 
 let popup: BrowserWindow | null = null
 let hideTimer: NodeJS.Timeout | null = null
+let activeNotification: PopupNotificationOptions | null = null
+const pendingReminders: PopupNotificationOptions[] = []
 
 /** 渲染层地址（dev 用 dev server，打包用 index.html），附加 query 传通知内容 */
 function loadNotification(win: BrowserWindow, search: string): void {
@@ -23,15 +32,17 @@ function loadNotification(win: BrowserWindow, search: string): void {
 }
 
 /**
- * 在主屏幕右下角弹出通知卡片（复用同一窗口刷新内容），DISPLAY_MS 后自动关闭。
+ * 在主屏幕右下角弹出通知卡片（复用同一窗口刷新内容）。
+ * 待办提醒保持常驻，普通通知在 TRANSIENT_DISPLAY_MS 后自动关闭。
  * 点击由渲染端经 notification:action 回调主进程（唤起主窗口 + 定位事项）。
  */
-export function showPopupNotification(opts: {
-  title: string
-  body: string
-  itemId?: string
-  reminder?: boolean
-}): void {
+export function showPopupNotification(opts: PopupNotificationOptions): void {
+  if (opts.reminder && activeNotification?.reminder && popup && !popup.isDestroyed()) {
+    pendingReminders.push(opts)
+    return
+  }
+
+  activeNotification = opts
   const height = opts.reminder ? REMINDER_HEIGHT : HEIGHT
   const search = new URLSearchParams({
     notification: '1',
@@ -80,16 +91,25 @@ export function showPopupNotification(opts: {
     })
     popup.on('closed', () => {
       popup = null
+      activeNotification = null
+      const next = pendingReminders.shift()
+      if (next) {
+        // 等待 closed 事件完成后再创建下一条，避免复用窗口时竞态。
+        setTimeout(() => showPopupNotification(next), 0)
+      }
     })
     loadNotification(popup, search)
     popup.once('ready-to-show', () => popup?.show())
   }
 
-  hideTimer = setTimeout(() => {
-    if (popup && !popup.isDestroyed()) {
-      popup.close()
-    }
-  }, DISPLAY_MS)
+  if (!opts.reminder) {
+    hideTimer = setTimeout(() => {
+      hideTimer = null
+      if (popup && !popup.isDestroyed()) {
+        popup.close()
+      }
+    }, TRANSIENT_DISPLAY_MS)
+  }
 }
 
 /** 关闭弹框（点击 / 手动关闭时调用） */

@@ -23,7 +23,7 @@ export function CategoryDetailPage() {
 
   if (isLoading) {
     return (
-      <PageContainer className="mx-auto max-w-3xl">
+      <PageContainer className="mx-auto max-w-5xl">
         <Skeleton className="h-8 w-48" />
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -36,7 +36,7 @@ export function CategoryDetailPage() {
 
   if (isError || !data) {
     return (
-      <PageContainer className="mx-auto max-w-3xl">
+      <PageContainer className="mx-auto max-w-5xl">
         <Empty
           icon={<AlertCircle className="h-6 w-6" />}
           title="无法加载分类"
@@ -55,7 +55,7 @@ export function CategoryDetailPage() {
   const visible = tagFilter === 'all' ? items : items.filter((i) => i.tagIds.includes(tagFilter))
 
   return (
-    <PageContainer className="mx-auto max-w-3xl">
+    <PageContainer className="mx-auto max-w-5xl">
       <nav className="flex items-center gap-1 text-sm text-muted-foreground">
         <Link to="/categories" className="hover:text-foreground">
           分类

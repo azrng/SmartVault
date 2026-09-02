@@ -97,10 +97,10 @@ export function SidebarNav() {
                     end={item.end}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                        'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors',
                         isActive
-                          ? 'bg-primary/10 text-primary'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
                       )
                     }
                   >
@@ -125,10 +125,10 @@ export function SidebarNav() {
                   end={item.end}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors',
                       isActive
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
                     )
                   }
                 >
@@ -140,8 +140,8 @@ export function SidebarNav() {
           })}
         </ul>
 
-        <div className="mb-1 mt-5 px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          分类
+        <div className="mb-1 mt-5 px-3 text-xs font-medium tracking-wide text-muted-foreground">
+          组织
         </div>
         <ul className="space-y-0.5">
           {navItems.filter((item) => ['/categories', '/tags'].includes(item.to)).map((item) => {
@@ -153,10 +153,10 @@ export function SidebarNav() {
                   end={item.end}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors',
                       isActive
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
                     )
                   }
                 >
@@ -166,28 +166,37 @@ export function SidebarNav() {
               </li>
             )
           })}
-          {categories.map((c) => (
-            <li key={c.id}>
-              <NavLink
-                to={`/categories/${c.id}`}
-                className={({ isActive }) =>
-                  cn(
-                      'flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm transition-colors',
-                      isActive
-                        ? 'bg-primary/10 text-primary'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  )
-                }
-              >
-                <span className="text-base leading-none">{c.icon}</span>
-                <span className="truncate">{c.name}</span>
-              </NavLink>
-            </li>
-          ))}
-          {categories.length === 0 ? (
-            <li className="px-3 py-1.5 text-xs text-muted-foreground">暂无分类</li>
-          ) : null}
         </ul>
+
+        {categories.length > 0 ? (
+          <>
+            <div className="mb-1 mt-4 px-3 text-xs font-medium tracking-wide text-muted-foreground">
+              我的分类
+            </div>
+            <ul className="space-y-0.5">
+              {categories.map((c) => (
+                <li key={c.id}>
+                  <NavLink
+                    to={`/categories/${c.id}`}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-1.5 text-sm transition-colors',
+                        isActive
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
+                      )
+                    }
+                  >
+                    <span className="text-base leading-none">{c.icon}</span>
+                    <span className="truncate">{c.name}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="px-3 py-1.5 text-xs text-muted-foreground">暂无分类</p>
+        )}
       </nav>
 
       <nav className="shrink-0 border-t border-border px-2 py-2" aria-label="系统">
@@ -203,10 +212,10 @@ export function SidebarNav() {
                   to={item.to}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors',
                       isActive
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
                     )
                   }
                 >

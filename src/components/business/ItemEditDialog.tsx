@@ -166,17 +166,17 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
             <Textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="min-h-[96px]"
+              className="min-h-[96px] focus-visible:ring-0 focus-visible:border-ring"
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
             <Label className="whitespace-nowrap text-xs text-muted-foreground">创建时间</Label>
             <Input
               type="datetime-local"
               value={createdAt}
               onChange={(e) => setCreatedAt(e.target.value)}
-              className="w-[176px] bg-card"
+              className="min-w-0 w-full bg-card"
             />
           </div>
 

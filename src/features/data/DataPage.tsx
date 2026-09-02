@@ -199,7 +199,7 @@ export function DataPage() {
       applySettings(r.settings)
       toast.success(
         '恢复完成（已全量覆盖）',
-        `事项 ${r.itemCount} · 标签 ${r.tagCount} · 分类 ${r.categoryCount}`
+        `事项 ${r.itemCount} · 活动 ${r.activityCount} · 标签 ${r.tagCount} · 分类 ${r.categoryCount}`
       )
       setPendingRestore(null)
     } catch (e: unknown) {
@@ -233,7 +233,7 @@ export function DataPage() {
         setLastBackupAt(new Date().toISOString())
         toast.success(
           '已导出 ZIP 备份',
-          `事项 ${pack.itemCount} · 标签 ${pack.tagCount} · 分类 ${pack.categoryCount}`
+          `事项 ${pack.itemCount} · 活动 ${pack.activityCount} · 标签 ${pack.tagCount} · 分类 ${pack.categoryCount}`
         )
       }
     } catch (e: unknown) {
@@ -267,7 +267,7 @@ export function DataPage() {
       applySettings(result.settings)
       toast.success(
         '导入完成（已全量覆盖）',
-        `事项 ${result.itemCount} · 标签 ${result.tagCount} · 分类 ${result.categoryCount}`
+        `事项 ${result.itemCount} · 活动 ${result.activityCount} · 标签 ${result.tagCount} · 分类 ${result.categoryCount}`
       )
       setPendingZip(null)
     } catch (e: unknown) {
@@ -288,7 +288,7 @@ export function DataPage() {
   const configured = !!(syncConfig?.hasToken && syncConfig?.url && syncConfig?.user)
 
   return (
-    <PageContainer className="mx-auto max-w-2xl">
+    <PageContainer className="mx-auto max-w-4xl">
       <PageHeader title="数据" description="坚果云同步备份、换机恢复与本地备份。" />
 
       {/* 云同步配置 */}

@@ -29,7 +29,7 @@ export function NotificationPopup({ title, body, itemId, reminder = false }: Pro
   }
 
   return (
-    <div className="flex h-screen w-screen items-start p-2">
+    <div className="flex h-screen w-screen items-start p-2" role="alert" aria-live="polite">
       <div className="relative w-full overflow-hidden rounded-xl border border-border/80 bg-card shadow-md before:absolute before:inset-y-4 before:left-0 before:w-1 before:rounded-r-full before:bg-primary animate-slide-up">
         <div className="flex items-start gap-3 p-3 pr-9">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 ring-1 ring-primary/10">
