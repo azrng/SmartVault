@@ -9,4 +9,5 @@ public sealed class BackupZipDto
     public int TagCount { get; set; }
     public int CategoryCount { get; set; }
     public int ItemCount { get; set; }
+    public int ActivityCount { get; set; }
 }

@@ -9,6 +9,8 @@ public sealed class BackupDto
     public List<TagDto> Tags { get; set; } = new();
     public List<CategoryDto> Categories { get; set; } = new();
     public List<ItemDto> Items { get; set; } = new();
+    /// <summary>事项活动；旧备份缺失时按空列表处理。</summary>
+    public List<ActivityEventDto> Activities { get; set; } = new();
 
     /// <summary>应用偏好（可选）；旧备份为 null。</summary>
     public AppSettingsDto? Settings { get; set; }

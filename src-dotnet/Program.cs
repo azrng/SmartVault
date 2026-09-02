@@ -27,6 +27,7 @@ var itemRepo = new ItemRepository(dapper);
 var tagRepo = new TagRepository(dapper);
 var categoryRepo = new CategoryRepository(dapper);
 var itemService = new ItemService(itemRepo);
+var timelineService = new TimelineService(itemRepo);
 var tagService = new TagService(tagRepo);
 var categoryService = new CategoryService(categoryRepo, itemRepo, tagRepo);
 var unitOfWork = new SqliteUnitOfWork();
@@ -42,6 +43,7 @@ var aiAgentService = new AiAgentService(openAiClient, agentTools);
 var routeProviders = new IRpcRouteProvider[]
 {
     new ItemHandler(itemService),
+    new TimelineHandler(timelineService),
     new TagHandler(tagService),
     new CategoryHandler(categoryService),
     new DataHandler(backupService, statsService),

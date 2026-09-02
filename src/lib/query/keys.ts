@@ -4,6 +4,8 @@ import type { ItemQuery } from '@/types'
 export const queryKeys = {
   items: (query: ItemQuery) => ['items', query] as const,
   itemsAll: () => ['items'] as const,
+  activities: (query: object = {}) => ['timeline', query] as const,
+  activitiesAll: () => ['timeline'] as const,
   tags: () => ['tags'] as const,
   categories: () => ['categories'] as const,
   categoryDetail: (id: string) => ['category', id, 'detail'] as const,

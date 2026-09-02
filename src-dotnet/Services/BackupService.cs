@@ -38,15 +38,23 @@ public sealed class BackupService
         }).ConfigureAwait(false);
         var tags = await _tags.List().ConfigureAwait(false);
         var categories = await _categories.List().ConfigureAwait(false);
+        var activityResult = await _items.ListActivity(new ActivityListQuery
+        {
+            ArchiveScope = "all",
+            EventType = "all",
+            Limit = 0
+        }).ConfigureAwait(false);
+        var activities = activityResult.Activities.Select(ToActivityEvent).ToList();
 
         return new BackupDto
         {
             Format = "smartvault-backup",
-            Version = 1,
+            Version = 2,
             ExportedAt = DateTime.UtcNow.ToString("o"),
             Tags = tags,
             Categories = categories,
             Items = all,
+            Activities = activities,
             Settings = settings
         };
     }
@@ -65,7 +73,7 @@ public sealed class BackupService
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
         {
             // 文件清单：有偏好时在 README 前插入 settings.json
-            var files = new List<string> { "manifest.json", "tags.json", "categories.json", "items.json" };
+            var files = new List<string> { "manifest.json", "tags.json", "categories.json", "items.json", "activities.json" };
             if (settings != null)
             {
                 files.Add("settings.json");
@@ -75,7 +83,7 @@ public sealed class BackupService
             var manifest = new BackupManifestDto
             {
                 Format = "smartvault-backup",
-                Version = 1,
+                Version = 2,
                 ExportedAt = backup.ExportedAt,
                 App = "SmartVault",
                 Files = files.ToArray(),
@@ -83,7 +91,8 @@ public sealed class BackupService
                 {
                     Tags = backup.Tags.Count,
                     Categories = backup.Categories.Count,
-                    Items = backup.Items.Count
+                    Items = backup.Items.Count,
+                    Activities = backup.Activities.Count
                 }
             };
 
@@ -91,6 +100,7 @@ public sealed class BackupService
             WriteZipJson(zip, "tags.json", backup.Tags);
             WriteZipJson(zip, "categories.json", backup.Categories);
             WriteZipJson(zip, "items.json", backup.Items);
+            WriteZipJson(zip, "activities.json", backup.Activities);
             if (settings != null)
             {
                 WriteZipJson(zip, "settings.json", settings);
@@ -105,7 +115,8 @@ public sealed class BackupService
             Base64 = Convert.ToBase64String(ms.ToArray()),
             TagCount = backup.Tags.Count,
             CategoryCount = backup.Categories.Count,
-            ItemCount = backup.Items.Count
+            ItemCount = backup.Items.Count,
+            ActivityCount = backup.Activities.Count
         };
     }
 
@@ -177,12 +188,14 @@ public sealed class BackupService
         var tags = backup.Tags ?? new List<TagDto>();
         var categories = backup.Categories ?? new List<CategoryDto>();
         var items = backup.Items ?? new List<ItemDto>();
+        var activities = backup.Activities ?? new List<ActivityEventDto>();
 
         // 事务边界在 Service 层；表数据写入下沉到各 Repository（见分层依赖规则）
         using var tx = _unitOfWork.BeginTransaction();
         try
         {
             await _items.ReplaceAll(items, tx).ConfigureAwait(false);
+            await _items.ReplaceAllActivity(activities, tx).ConfigureAwait(false);
             await _tags.ReplaceAll(tags, tx).ConfigureAwait(false);
             await _categories.ReplaceAll(categories, tx).ConfigureAwait(false);
             tx.Commit();
@@ -199,6 +212,7 @@ public sealed class BackupService
             TagCount = tags.Count,
             CategoryCount = categories.Count,
             ItemCount = items.Count,
+            ActivityCount = activities.Count,
             Settings = backup.Settings
         };
     }
@@ -243,10 +257,11 @@ public sealed class BackupService
           - tags.json        标签
           - categories.json  分类
           - items.json       事项（含归档）
+          - activities.json  事项活动历史（可选，旧备份可能没有）
           - settings.json    应用偏好（若有：通知/快速记录/主题/快捷键）
           - README.txt       本说明
 
-        统计: 标签 {manifest.Counts.Tags} · 分类 {manifest.Counts.Categories} · 事项 {manifest.Counts.Items}
+        统计: 标签 {manifest.Counts.Tags} · 分类 {manifest.Counts.Categories} · 事项 {manifest.Counts.Items} · 活动 {manifest.Counts.Activities}
 
         导入说明:
           请在智匣「设置 → 数据」中选择本 ZIP 导入。
@@ -296,6 +311,7 @@ public sealed class BackupService
         var tags = ReadEntryList<TagDto>(zip, "tags.json");
         var categories = ReadEntryList<CategoryDto>(zip, "categories.json");
         var items = ReadEntryList<ItemDto>(zip, "items.json");
+        var activities = ReadEntryList<ActivityEventDto>(zip, "activities.json");
         var settings = ReadEntryNullable<AppSettingsDto>(zip, "settings.json");
 
         return new BackupDto
@@ -306,9 +322,21 @@ public sealed class BackupService
             Tags = tags,
             Categories = categories,
             Items = items,
+            Activities = activities,
             Settings = settings
         };
     }
+
+    private static ActivityEventDto ToActivityEvent(ActivityEntryDto entry) => new()
+    {
+        Id = entry.Id,
+        ItemId = entry.ItemId,
+        EventType = entry.EventType,
+        OccurredAt = entry.OccurredAt,
+        ContentSnapshot = entry.ContentSnapshot,
+        FromProgress = entry.FromProgress,
+        ToProgress = entry.ToProgress
+    };
 
     private static List<T> ReadEntryList<T>(ZipArchive zip, string name)
     {

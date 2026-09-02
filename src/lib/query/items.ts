@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ipc, type IpcError } from '@/lib/ipc'
 import { queryKeys } from './keys'
-import type { Item, ItemQuery, Quadrant } from '@/types'
+import type { ActivityQuery, Item, ItemQuery, Quadrant } from '@/types'
 
 const DEFAULT_QUERY: ItemQuery = {
   kind: 'all',
@@ -31,12 +31,25 @@ const PAGE_SIZE = 50
  *   换筛选条件（queryKey 变）会自动回到第 1 页。
  * - 用法：const items = data?.pages.flatMap((p) => p.items) ?? []
  */
-export function useInfiniteItems(query: Partial<ItemQuery> = {}) {
+export function useInfiniteItems(query: Partial<ItemQuery> = {}, enabled = true) {
   const merged = { ...DEFAULT_QUERY, ...query, limit: PAGE_SIZE }
   return useInfiniteQuery({
     queryKey: queryKeys.items(merged),
     queryFn: ({ pageParam }) => ipc.item.list({ ...merged, offset: pageParam }),
     initialPageParam: 0,
+    enabled,
+    getNextPageParam: (last) => (last.hasMore ? last.offset + last.limit : undefined)
+  })
+}
+
+/** 分页加载活动时间轴；活动按 occurredAt 倒序，默认包含已归档事项。 */
+export function useInfiniteActivity(query: Partial<ActivityQuery> = {}, enabled = true) {
+  const merged = { archiveScope: 'all' as const, eventType: 'all' as const, ...query, limit: PAGE_SIZE }
+  return useInfiniteQuery({
+    queryKey: queryKeys.activities(merged),
+    queryFn: ({ pageParam }) => ipc.timeline.list({ ...merged, offset: pageParam }),
+    initialPageParam: 0,
+    enabled,
     getNextPageParam: (last) => (last.hasMore ? last.offset + last.limit : undefined)
   })
 }
@@ -45,6 +58,7 @@ function useInvalidateItems() {
   const qc = useQueryClient()
   return () => {
     qc.invalidateQueries({ queryKey: queryKeys.itemsAll() })
+    qc.invalidateQueries({ queryKey: queryKeys.activitiesAll() })
     qc.invalidateQueries({ queryKey: ['category'] })
     qc.invalidateQueries({ queryKey: queryKeys.stats() })
     qc.invalidateQueries({ queryKey: queryKeys.weekPlanAll() })

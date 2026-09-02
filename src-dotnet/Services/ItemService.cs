@@ -78,7 +78,12 @@ public sealed class ItemService
         {
             throw new DomainException("invalid_state", "只有未完成待办可以调整进度");
         }
-        await _items.SetProgress(item.Id, ValidateProgress(request.Progress)).ConfigureAwait(false);
+        var progress = ValidateProgress(request.Progress);
+        if (item.Progress == progress)
+        {
+            return item;
+        }
+        await _items.SetProgress(item.Id, progress, item.Progress, item.Content).ConfigureAwait(false);
         return await Require(item.Id).ConfigureAwait(false);
     }
 
@@ -105,7 +110,14 @@ public sealed class ItemService
     public async Task<ItemDto> SetDone(string id, SetDoneRequest request)
     {
         var existing = await Require(id).ConfigureAwait(false);
-        await _items.SetDone(id, request.Done).ConfigureAwait(false);
+        if (request.Done == (existing.DoneAt is not null))
+        {
+            return existing;
+        }
+
+        var restoredProgress = existing.ProgressBeforeCompletion ?? 0;
+        var nextProgress = request.Done ? 100 : restoredProgress;
+        await _items.SetDone(id, request.Done, existing.Progress, nextProgress, existing.Content).ConfigureAwait(false);
 
         if (request.Done
             && existing.Kind == ItemKind.Todo

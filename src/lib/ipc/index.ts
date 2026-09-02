@@ -1,4 +1,6 @@
 import type {
+  ActivityListResult,
+  ActivityQuery,
   AppSettings,
   BackupEntry,
   BackupFile,
@@ -15,6 +17,7 @@ import type {
 } from '@/types'
 import { IPC_METHODS } from './generated-contract'
 import type { SidecarMethod, SidecarParams, SidecarResult } from './generated-contract'
+import { activityQuerySchema } from '@/schemas/activity'
 
 /**
  * 前端统一 IPC 调用层。方法命名与 doc/design/设计文档.md 的 JSON-RPC method 对齐。
@@ -131,6 +134,14 @@ export const ipc = {
       call(IPC_METHODS.category.detail, { id }) as Promise<CategoryDetail>,
     reorder: (orderedIds: string[]): Promise<void> =>
       call(IPC_METHODS.category.reorder, { orderedIds }) as unknown as Promise<void>
+  },
+  timeline: {
+    list: (query: ActivityQuery = {}): Promise<ActivityListResult> =>
+      call(IPC_METHODS.timeline.list, activityQuerySchema.parse({
+        archiveScope: 'all',
+        eventType: 'all',
+        ...query
+      })) as Promise<ActivityListResult>
   },
   data: {
     export: (settings?: AppSettings): Promise<BackupFile> =>

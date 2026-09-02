@@ -65,6 +65,8 @@ public static class Database
         AddColumnIfMissing("items", "progress", "INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing("items", "progress_before_completion", "INTEGER");
         AddColumnIfMissing("tags", "sort_order", "INTEGER NOT NULL DEFAULT 0");
+        AddColumnIfMissing("categories", "sort_order", "INTEGER NOT NULL DEFAULT 0");
+        EnsureActivityBaselines();
     }
 
     private static void AddColumnIfMissing(string table, string column, string type)
@@ -77,6 +79,26 @@ public static class Database
         {
             // 列已存在，忽略
         }
+    }
+
+    /// <summary>
+    /// 为活动功能上线前已存在的事项补一条创建基线。
+    /// 旧版只有当前状态，无法还原历史进度；基线只使用可确认的创建时间和当前内容。
+    /// 使用稳定 ID，重复启动不会重复写入。
+    /// </summary>
+    private static void EnsureActivityBaselines()
+    {
+        Execute("""
+            INSERT OR IGNORE INTO item_events
+                (id, item_id, event_type, occurred_at, content_snapshot, from_progress, to_progress)
+            SELECT i.id || '_created', i.id, 'created', i.created_at, i.content, NULL,
+                   CASE WHEN i.kind = 'todo' THEN 0 ELSE NULL END
+            FROM items i
+            WHERE NOT EXISTS (
+                SELECT 1 FROM item_events e
+                WHERE e.item_id = i.id AND e.event_type = 'created'
+            )
+            """);
     }
 
     private static void Seed()
@@ -185,6 +207,19 @@ public static class Database
             cmd.Parameters.AddWithValue("$cat", categoryId);
             cmd.ExecuteNonQuery();
         }
+
+        using var activity = Connection.CreateCommand();
+        activity.CommandText = """
+            INSERT OR IGNORE INTO item_events
+                (id, item_id, event_type, occurred_at, content_snapshot, from_progress, to_progress)
+            VALUES ($id, $item, 'created', $occurred, $content, NULL, $progress)
+            """;
+        activity.Parameters.AddWithValue("$id", $"{id}_created");
+        activity.Parameters.AddWithValue("$item", id);
+        activity.Parameters.AddWithValue("$occurred", createdAt);
+        activity.Parameters.AddWithValue("$content", content);
+        activity.Parameters.AddWithValue("$progress", kind == "todo" ? 0 : DBNull.Value);
+        activity.ExecuteNonQuery();
     }
 
     private static readonly string[] SchemaSql =
@@ -213,6 +248,19 @@ public static class Database
           sort_order INTEGER NOT NULL DEFAULT 0
         )
         """,
+        """
+        CREATE TABLE IF NOT EXISTS item_events (
+          id TEXT PRIMARY KEY,
+          item_id TEXT NOT NULL,
+          event_type TEXT NOT NULL,
+          occurred_at TEXT NOT NULL,
+          content_snapshot TEXT NOT NULL DEFAULT '',
+          from_progress INTEGER,
+          to_progress INTEGER
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_item_events_occurred_at ON item_events (occurred_at DESC, id DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_item_events_item_id ON item_events (item_id, occurred_at DESC)",
         """
         CREATE TABLE IF NOT EXISTS categories (
           id TEXT PRIMARY KEY,

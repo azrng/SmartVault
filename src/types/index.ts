@@ -50,6 +50,47 @@ export interface Item {
   categoryIds: string[]
 }
 
+export type ActivityEventType = 'created' | 'progressChanged' | 'completed' | 'reopened'
+
+/** 时间轴活动：活动字段是历史快照，item 是事项当前状态。 */
+export interface ActivityEntry {
+  id: string
+  itemId: string
+  eventType: ActivityEventType
+  occurredAt: string
+  contentSnapshot: string
+  fromProgress?: number | null
+  toProgress?: number | null
+  item: Item
+}
+
+export interface ActivityEvent {
+  id: string
+  itemId: string
+  eventType: ActivityEventType
+  occurredAt: string
+  contentSnapshot: string
+  fromProgress?: number | null
+  toProgress?: number | null
+}
+
+export interface ActivityQuery {
+  archiveScope?: 'active' | 'archived' | 'all'
+  eventType?: ActivityEventType | 'all'
+  from?: string
+  to?: string
+  limit?: number
+  offset?: number
+}
+
+export interface ActivityListResult {
+  activities: ActivityEntry[]
+  total: number
+  limit: number
+  offset: number
+  hasMore: boolean
+}
+
 export type ItemDoneFilter = 'all' | 'open' | 'done'
 
 export interface ItemQuery {
@@ -113,6 +154,7 @@ export interface BackupFile {
   tags: Tag[]
   categories: Category[]
   items: Item[]
+  activities: ActivityEvent[]
   settings?: AppSettings
 }
 
@@ -124,6 +166,7 @@ export interface BackupZipPackage {
   tagCount: number
   categoryCount: number
   itemCount: number
+  activityCount: number
 }
 
 export interface ImportResult {
@@ -131,6 +174,7 @@ export interface ImportResult {
   tagCount: number
   categoryCount: number
   itemCount: number
+  activityCount: number
   /** 备份内应用偏好（若有）；前端据此还原设置 */
   settings?: AppSettings
 }

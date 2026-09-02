@@ -1,6 +1,46 @@
 /* eslint-disable */
 // 本文件由 scripts/gen-ipc-contract.mjs 生成；不要手工修改。
 
+export interface ActivityEntryDto {
+  id: string
+  itemId: string
+  eventType: ActivityEventType
+  occurredAt: string
+  contentSnapshot: string
+  fromProgress?: number | null
+  toProgress?: number | null
+  item: ItemDto
+}
+
+export interface ActivityEventDto {
+  id: string
+  itemId: string
+  eventType: ActivityEventType
+  occurredAt: string
+  contentSnapshot: string
+  fromProgress?: number | null
+  toProgress?: number | null
+}
+
+export type ActivityEventType = 'created' | 'progressChanged' | 'completed' | 'reopened'
+
+export interface ActivityListQuery {
+  archiveScope: string
+  eventType: string
+  from?: string | null
+  to?: string | null
+  limit: number
+  offset: number
+}
+
+export interface ActivityListResultDto {
+  activities: ActivityEntryDto[]
+  total: number
+  limit: number
+  offset: number
+  hasMore: boolean
+}
+
 export interface AgentApproveRequest {
   requestId: string
   approvalId: string
@@ -40,6 +80,7 @@ export interface BackupDto {
   tags: TagDto[]
   categories: CategoryDto[]
   items: ItemDto[]
+  activities: ActivityEventDto[]
   settings?: AppSettingsDto | null
 }
 
@@ -57,6 +98,7 @@ export interface BackupZipDto {
   tagCount: number
   categoryCount: number
   itemCount: number
+  activityCount: number
 }
 
 export interface BatchItemRequest {
@@ -147,6 +189,7 @@ export interface ImportResultDto {
   tagCount: number
   categoryCount: number
   itemCount: number
+  activityCount: number
   settings?: AppSettingsDto | null
 }
 
@@ -395,6 +438,9 @@ export const IPC_METHODS = {
     reorder: 'tag.reorder',
     update: 'tag.update',
   },
+  timeline: {
+    list: 'timeline.list',
+  },
 } as const
 
 export interface SidecarContract {
@@ -440,6 +486,7 @@ export interface SidecarContract {
   'tag.remove': { params: IdRequest; result: void }
   'tag.reorder': { params: ReorderRequest; result: void }
   'tag.update': { params: UpdateTagRequest; result: TagDto }
+  'timeline.list': { params: ActivityListQuery; result: ActivityListResultDto }
 }
 
 export type SidecarMethod = keyof SidecarContract

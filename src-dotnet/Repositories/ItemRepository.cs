@@ -73,6 +73,101 @@ public sealed class ItemRepository : IItemRepository
         };
     }
 
+    /// <summary>按活动发生时间列出活动，并关联事项当前状态。</summary>
+    public async Task<ActivityListResultDto> ListActivity(ActivityListQuery query)
+    {
+        var where = new List<string> { "1=1" };
+        var p = new DynamicParameters();
+        var scope = (query.ArchiveScope ?? "all").Trim().ToLowerInvariant();
+        if (scope == "active")
+        {
+            where.Add("i.archived_at IS NULL");
+        }
+        else if (scope == "archived")
+        {
+            where.Add("i.archived_at IS NOT NULL");
+        }
+
+        var eventType = NormalizeEventType(query.EventType);
+        if (eventType != null)
+        {
+            where.Add("e.event_type = @eventType");
+            p.Add("eventType", eventType);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.From))
+        {
+            where.Add("e.occurred_at >= @from");
+            p.Add("from", NormalizeBound(query.From, endOfDay: false));
+        }
+        if (!string.IsNullOrWhiteSpace(query.To))
+        {
+            where.Add("e.occurred_at <= @to");
+            p.Add("to", NormalizeBound(query.To, endOfDay: true));
+        }
+
+        var whereSql = string.Join(" AND ", where);
+        var total = await _db.ExecuteScalarAsync<int>(
+            $"SELECT COUNT(*) FROM item_events e INNER JOIN items i ON i.id = e.item_id WHERE {whereSql}",
+            p).ConfigureAwait(false);
+
+        var limit = query.Limit <= 0 ? 0 : Math.Min(query.Limit, 200);
+        var offset = Math.Max(0, query.Offset);
+        var dataSql = $"""
+            SELECT e.id AS ActivityId,
+                   e.item_id AS ActivityItemId,
+                   e.event_type AS ActivityEventType,
+                   e.occurred_at AS ActivityOccurredAt,
+                   e.content_snapshot AS ActivityContentSnapshot,
+                   e.from_progress AS ActivityFromProgress,
+                   e.to_progress AS ActivityToProgress,
+                   i.id AS ItemId, i.content AS Content, i.kind AS Kind, i.quadrant AS Quadrant,
+                   i.due_at AS DueAt, i.done_at AS DoneAt, i.created_at AS CreatedAt, i.updated_at AS UpdatedAt,
+                   i.archived_at AS ArchivedAt, i.remind_at AS RemindAt, i.reminded_at AS RemindedAt,
+                   i.pinned_at AS PinnedAt, i.sort_order AS SortOrder, i.recurrence AS Recurrence,
+                   i.planned_for_week AS PlannedForWeek, i.progress AS Progress,
+                   i.progress_before_completion AS ProgressBeforeCompletion
+            FROM item_events e
+            INNER JOIN items i ON i.id = e.item_id
+            WHERE {whereSql}
+            ORDER BY e.occurred_at DESC, e.id DESC
+            """;
+        if (limit > 0)
+        {
+            dataSql += " LIMIT @Limit OFFSET @Offset";
+            p.Add("Limit", limit);
+            p.Add("Offset", offset);
+        }
+
+        var rows = await _db.QueryAsync<ActivityRow>(dataSql, p).ConfigureAwait(false) ?? new List<ActivityRow>();
+        var activities = new List<ActivityEntryDto>(rows.Count);
+        foreach (var row in rows)
+        {
+            var item = row.ToItem();
+            await AttachLinks(item).ConfigureAwait(false);
+            activities.Add(new ActivityEntryDto
+            {
+                Id = row.ActivityId,
+                ItemId = row.ActivityItemId,
+                EventType = ParseEventType(row.ActivityEventType),
+                OccurredAt = row.ActivityOccurredAt,
+                ContentSnapshot = row.ActivityContentSnapshot,
+                FromProgress = row.ActivityFromProgress,
+                ToProgress = row.ActivityToProgress,
+                Item = item
+            });
+        }
+
+        return new ActivityListResultDto
+        {
+            Activities = activities,
+            Total = total,
+            Limit = limit,
+            Offset = offset,
+            HasMore = limit > 0 && offset + activities.Count < total
+        };
+    }
+
     /// <summary>仅取 items 列表（兼容内部调用）。</summary>
     public async Task<List<ItemDto>> ListAll(ItemListQuery query)
     {
@@ -220,6 +315,15 @@ public sealed class ItemRepository : IItemRepository
         {
             await InsertRow(item, tx).ConfigureAwait(false);
             await ReplaceLinks(item.Id, item.TagIds, item.CategoryIds, tx).ConfigureAwait(false);
+            await InsertActivity(new ActivityEventDto
+            {
+                Id = NewActivityId(),
+                ItemId = item.Id,
+                EventType = ActivityEventType.Created,
+                OccurredAt = item.UpdatedAt,
+                ContentSnapshot = item.Content,
+                ToProgress = item.Kind == ItemKind.Todo ? item.Progress : null
+            }, tx).ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
@@ -228,6 +332,7 @@ public sealed class ItemRepository : IItemRepository
     /// <param name="tx">由 Service 持有的事务，保证与标签/分类同原子提交。</param>
     public async Task ReplaceAll(IEnumerable<ItemDto> items, IDbTransaction tx)
     {
+        await _db.ExecuteAsync("DELETE FROM item_events", null, tx).ConfigureAwait(false);
         await _db.ExecuteAsync("DELETE FROM item_tags", null, tx).ConfigureAwait(false);
         await _db.ExecuteAsync("DELETE FROM item_categories", null, tx).ConfigureAwait(false);
         await _db.ExecuteAsync("DELETE FROM items", null, tx).ConfigureAwait(false);
@@ -239,6 +344,36 @@ public sealed class ItemRepository : IItemRepository
             }
             await InsertFull(item, tx).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>全量导入事项活动；不存在对应事项的活动会被忽略。</summary>
+    public async Task ReplaceAllActivity(IEnumerable<ActivityEventDto> activities, IDbTransaction tx)
+    {
+        foreach (var activity in activities)
+        {
+            if (string.IsNullOrWhiteSpace(activity.Id)
+                || string.IsNullOrWhiteSpace(activity.ItemId)
+                || string.IsNullOrWhiteSpace(activity.OccurredAt))
+            {
+                continue;
+            }
+
+            await InsertActivity(activity, tx, requireItem: true).ConfigureAwait(false);
+        }
+
+        // 旧版备份没有 activities.json 时，为恢复后的事项补充可确认的创建基线，
+        // 让导入完成后时间轴不会因为历史格式缺少活动文件而完全为空。
+        await _db.ExecuteAsync("""
+            INSERT OR IGNORE INTO item_events
+                (id, item_id, event_type, occurred_at, content_snapshot, from_progress, to_progress)
+            SELECT i.id || '_created', i.id, 'created', i.created_at, i.content, NULL,
+                   CASE WHEN i.kind = 'todo' THEN 0 ELSE NULL END
+            FROM items i
+            WHERE NOT EXISTS (
+                SELECT 1 FROM item_events e
+                WHERE e.item_id = i.id AND e.event_type = 'created'
+            )
+            """, null, tx).ConfigureAwait(false);
     }
 
     /// <summary>更新字段与可选关联；改提醒时清空 reminded_at 以便重新触发。</summary>
@@ -354,35 +489,66 @@ public sealed class ItemRepository : IItemRepository
     }
 
     /// <summary>设置或清除完成时间；完成前保存进度，取消完成时恢复。</summary>
-    public async Task SetDone(string id, bool done)
+    public async Task SetDone(string id, bool done, int fromProgress, int toProgress, string contentSnapshot)
     {
-        await _db.ExecuteAsync(
-            """
-            UPDATE items
-            SET done_at = @D,
-                progress_before_completion = CASE
-                    WHEN @IsDone THEN CASE WHEN progress < 100 THEN progress ELSE NULL END
-                    ELSE NULL
-                END,
-                progress = CASE WHEN @IsDone THEN 100 ELSE COALESCE(progress_before_completion, 0) END,
-                updated_at = @U
-            WHERE id = @Id
-            """,
-            new
+        await _db.ExecuteInTransactionAsync(async tx =>
+        {
+            var now = DateTime.UtcNow.ToString("o");
+            await _db.ExecuteAsync(
+                """
+                UPDATE items
+                SET done_at = @D,
+                    progress_before_completion = CASE
+                        WHEN @IsDone THEN CASE WHEN progress < 100 THEN progress ELSE NULL END
+                        ELSE NULL
+                    END,
+                    progress = CASE WHEN @IsDone THEN 100 ELSE COALESCE(progress_before_completion, 0) END,
+                    updated_at = @U
+                WHERE id = @Id
+                """,
+                new
+                {
+                    D = done ? now : (object?)DBNull.Value,
+                    IsDone = done,
+                    U = now,
+                    Id = id
+                },
+                tx).ConfigureAwait(false);
+
+            await InsertActivity(new ActivityEventDto
             {
-                D = done ? DateTime.UtcNow.ToString("o") : (object?)DBNull.Value,
-                IsDone = done,
-                U = DateTime.UtcNow.ToString("o"),
-                Id = id
-            }).ConfigureAwait(false);
+                Id = NewActivityId(),
+                ItemId = id,
+                EventType = done ? ActivityEventType.Completed : ActivityEventType.Reopened,
+                OccurredAt = now,
+                ContentSnapshot = contentSnapshot,
+                FromProgress = fromProgress,
+                ToProgress = toProgress
+            }, tx).ConfigureAwait(false);
+        }).ConfigureAwait(false);
     }
 
     /// <summary>仅更新待办进度，不影响截止、提醒、标签等其他字段。</summary>
-    public async Task SetProgress(string id, int progress)
+    public async Task SetProgress(string id, int progress, int fromProgress, string contentSnapshot)
     {
-        await _db.ExecuteAsync(
-            "UPDATE items SET progress = @Progress, updated_at = @Updated WHERE id = @Id",
-            new { Progress = progress, Updated = DateTime.UtcNow.ToString("o"), Id = id }).ConfigureAwait(false);
+        await _db.ExecuteInTransactionAsync(async tx =>
+        {
+            var now = DateTime.UtcNow.ToString("o");
+            await _db.ExecuteAsync(
+                "UPDATE items SET progress = @Progress, updated_at = @Updated WHERE id = @Id",
+                new { Progress = progress, Updated = now, Id = id },
+                tx).ConfigureAwait(false);
+            await InsertActivity(new ActivityEventDto
+            {
+                Id = NewActivityId(),
+                ItemId = id,
+                EventType = ActivityEventType.ProgressChanged,
+                OccurredAt = now,
+                ContentSnapshot = contentSnapshot,
+                FromProgress = fromProgress,
+                ToProgress = progress
+            }, tx).ConfigureAwait(false);
+        }).ConfigureAwait(false);
     }
 
     /// <summary>设置或清除归档时间。</summary>
@@ -403,6 +569,7 @@ public sealed class ItemRepository : IItemRepository
     {
         await _db.ExecuteInTransactionAsync(async tx =>
         {
+            await _db.ExecuteAsync("DELETE FROM item_events WHERE item_id = @Id", new { Id = id }, tx).ConfigureAwait(false);
             await _db.ExecuteAsync("DELETE FROM item_tags WHERE item_id = @Id", new { Id = id }, tx).ConfigureAwait(false);
             await _db.ExecuteAsync("DELETE FROM item_categories WHERE item_id = @Id", new { Id = id }, tx).ConfigureAwait(false);
             await _db.ExecuteAsync("DELETE FROM items WHERE id = @Id", new { Id = id }, tx).ConfigureAwait(false);
@@ -486,6 +653,110 @@ public sealed class ItemRepository : IItemRepository
 
     /// <summary>返回事项所属分类 id 列表。</summary>
     public Task<List<string>> CategoryIdsOf(string id) => LinkIds(id, "item_categories", "category_id");
+
+    private static string? NormalizeEventType(string? value) =>
+        (value ?? "all").Trim().ToLowerInvariant() switch
+        {
+            "" or "all" => null,
+            "created" => "created",
+            "progresschanged" or "progress_changed" => "progress_changed",
+            "completed" => "completed",
+            "reopened" => "reopened",
+            _ => throw new ArgumentException("活动类型无效", nameof(value))
+        };
+
+    private static ActivityEventType ParseEventType(string value) => value switch
+    {
+        "created" => ActivityEventType.Created,
+        "progress_changed" => ActivityEventType.ProgressChanged,
+        "completed" => ActivityEventType.Completed,
+        "reopened" => ActivityEventType.Reopened,
+        _ => throw new InvalidOperationException($"未知活动类型: {value}")
+    };
+
+    private static string NewActivityId() => $"activity_{Guid.NewGuid():N}";
+
+    private async Task InsertActivity(ActivityEventDto activity, IDbTransaction tx, bool requireItem = false)
+    {
+        const string insert = """
+            INSERT INTO item_events
+                (id, item_id, event_type, occurred_at, content_snapshot, from_progress, to_progress)
+            SELECT @Id, @ItemId, @EventType, @OccurredAt, @ContentSnapshot, @FromProgress, @ToProgress
+            WHERE @RequireItem = 0 OR EXISTS (SELECT 1 FROM items WHERE id = @ItemId)
+            """;
+        await _db.ExecuteAsync(
+            insert,
+            new
+            {
+                activity.Id,
+                activity.ItemId,
+                EventType = ToStorageEventType(activity.EventType),
+                activity.OccurredAt,
+                ContentSnapshot = activity.ContentSnapshot ?? string.Empty,
+                activity.FromProgress,
+                activity.ToProgress,
+                RequireItem = requireItem ? 1 : 0
+            },
+            tx).ConfigureAwait(false);
+    }
+
+    private static string ToStorageEventType(ActivityEventType type) => type switch
+    {
+        ActivityEventType.Created => "created",
+        ActivityEventType.ProgressChanged => "progress_changed",
+        ActivityEventType.Completed => "completed",
+        ActivityEventType.Reopened => "reopened",
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "未知活动类型")
+    };
+
+    private sealed class ActivityRow
+    {
+        public string ActivityId { get; set; } = string.Empty;
+        public string ActivityItemId { get; set; } = string.Empty;
+        public string ActivityEventType { get; set; } = string.Empty;
+        public string ActivityOccurredAt { get; set; } = string.Empty;
+        public string ActivityContentSnapshot { get; set; } = string.Empty;
+        public int? ActivityFromProgress { get; set; }
+        public int? ActivityToProgress { get; set; }
+        public string ItemId { get; set; } = string.Empty;
+        public string Content { get; set; } = string.Empty;
+        public ItemKind Kind { get; set; }
+        public Quadrant? Quadrant { get; set; }
+        public string? DueAt { get; set; }
+        public string? DoneAt { get; set; }
+        public string CreatedAt { get; set; } = string.Empty;
+        public string UpdatedAt { get; set; } = string.Empty;
+        public string? ArchivedAt { get; set; }
+        public string? RemindAt { get; set; }
+        public string? RemindedAt { get; set; }
+        public string? PinnedAt { get; set; }
+        public int SortOrder { get; set; }
+        public string Recurrence { get; set; } = "none";
+        public string? PlannedForWeek { get; set; }
+        public int Progress { get; set; }
+        public int? ProgressBeforeCompletion { get; set; }
+
+        public ItemDto ToItem() => new()
+        {
+            Id = ItemId,
+            Content = Content,
+            Kind = Kind,
+            Quadrant = Quadrant,
+            DueAt = DueAt,
+            DoneAt = DoneAt,
+            CreatedAt = CreatedAt,
+            UpdatedAt = UpdatedAt,
+            ArchivedAt = ArchivedAt,
+            RemindAt = RemindAt,
+            RemindedAt = RemindedAt,
+            PinnedAt = PinnedAt,
+            SortOrder = SortOrder,
+            Recurrence = Recurrence,
+            PlannedForWeek = PlannedForWeek,
+            Progress = Progress,
+            ProgressBeforeCompletion = ProgressBeforeCompletion
+        };
+    }
 
     private async Task AttachLinks(ItemDto item)
     {
