@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>统计 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="stats" data-title="统计">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-lg">
+
+        <div class="page-header">
+          <div>
+            <h1>统计</h1>
+            <div class="desc">看看念头收了多少、事情推进得怎样。</div>
+          </div>
+          <div class="actions">
+            <button class="btn outline sm"><i data-icon="file-text"></i>生成周报</button>
+          </div>
+        </div>
+
+        <!-- 指标卡 -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-head"><span>活跃事项</span><i data-icon="clipboard-list" class="tone-primary"></i></div>
+            <div class="stat-value">18</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head"><span>记录</span><i data-icon="sticky-note"></i></div>
+            <div class="stat-value">32</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head"><span>待办</span><i data-icon="check-circle-2"></i></div>
+            <div class="stat-value">41</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head"><span>已归档</span><i data-icon="archive"></i></div>
+            <div class="stat-value">12</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head"><span>未完成待办</span><i data-icon="clipboard-list" class="tone-primary"></i></div>
+            <div class="stat-value tone-primary">9</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head"><span>已完成待办</span><i data-icon="check-circle-2" class="tone-success"></i></div>
+            <div class="stat-value tone-success">32</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head"><span>今日到期</span><i data-icon="calendar-days" class="tone-primary"></i></div>
+            <div class="stat-value tone-primary">3</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head"><span>今日完成</span><i data-icon="check-circle-2" class="tone-success"></i></div>
+            <div class="stat-value tone-success">2</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head"><span>已逾期</span><i data-icon="alert-triangle" class="tone-danger"></i></div>
+            <div class="stat-value tone-danger">1</div>
+            <div class="stat-hint">不要让它们过夜</div>
+          </div>
+        </div>
+
+        <!-- 近 7 天 + 四象限分布 -->
+        <div class="two-col">
+          <div class="card pad">
+            <div class="card-title">近 7 天</div>
+            <div class="two-col" style="margin-top:12px">
+              <div style="background:var(--muted);border-radius:var(--r-md);padding:12px 14px">
+                <div class="card-sub">新创建</div>
+                <div class="stat-value" style="margin-top:2px">14</div>
+              </div>
+              <div style="background:var(--muted);border-radius:var(--r-md);padding:12px 14px">
+                <div class="card-sub">完成待办</div>
+                <div class="stat-value tone-success" style="margin-top:2px">9</div>
+              </div>
+            </div>
+          </div>
+          <div class="card pad">
+            <div class="card-title">未完成 · 四象限分布</div>
+            <div class="dist-row" style="margin-top:12px">
+              <div class="dist-top"><span class="dot" style="width:8px;height:8px;border-radius:999px;background:var(--q1);display:inline-block"></span>重要 · 紧急<span class="num">3</span></div>
+              <div class="dist-track"><div class="dist-fill" style="width:75%;background:var(--q1)"></div></div>
+            </div>
+            <div class="dist-row" style="margin-top:10px">
+              <div class="dist-top"><span class="dot" style="width:8px;height:8px;border-radius:999px;background:var(--q2);display:inline-block"></span>重要 · 不紧急<span class="num">4</span></div>
+              <div class="dist-track"><div class="dist-fill" style="width:100%;background:var(--q2)"></div></div>
+            </div>
+            <div class="dist-row" style="margin-top:10px">
+              <div class="dist-top"><span class="dot" style="width:8px;height:8px;border-radius:999px;background:var(--q3);display:inline-block"></span>不重要 · 紧急<span class="num">1</span></div>
+              <div class="dist-track"><div class="dist-fill" style="width:25%;background:var(--q3)"></div></div>
+            </div>
+            <div class="dist-row" style="margin-top:10px">
+              <div class="dist-top"><span class="dot" style="width:8px;height:8px;border-radius:999px;background:var(--q4);display:inline-block"></span>不重要 · 不紧急<span class="num">1</span></div>
+              <div class="dist-track"><div class="dist-fill" style="width:25%;background:var(--q4)"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 本周回顾与下周计划 -->
+        <div class="card pad">
+          <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div>
+              <div class="card-title"><i data-icon="calendar-range"></i>本周回顾与下周计划</div>
+              <div class="card-sub">本周 8/31 - 9/6 · 下周 9/7 - 9/13</div>
+            </div>
+            <div style="margin-left:auto;display:flex;gap:16px;font-size:13px;align-items:center">
+              <span style="color:var(--success);font-weight:600">完成 5</span>
+              <span style="font-weight:600">新建 6</span>
+              <span style="color:var(--danger);font-weight:600">逾期 1</span>
+            </div>
+          </div>
+          <div class="review-cols">
+            <div>
+              <div class="lbl" style="font-size:13px;margin-bottom:8px">本周完成</div>
+              <div class="review-list">
+                <div class="review-item"><i data-icon="check-circle-2" class="ok"></i><span>晨间阅读 20 分钟</span></div>
+                <div class="review-item"><i data-icon="check-circle-2" class="ok"></i><span>整理周会纪要</span></div>
+                <div class="review-item"><i data-icon="check-circle-2" class="ok"></i><span>更新项目排期</span></div>
+                <div class="review-item"><i data-icon="check-circle-2" class="ok"></i><span>回复反馈邮件</span></div>
+                <div class="review-item"><i data-icon="check-circle-2" class="ok"></i><span>买菜</span></div>
+              </div>
+            </div>
+            <div>
+              <div class="lbl" style="font-size:13px;margin-bottom:8px">下周计划</div>
+              <div class="review-list">
+                <div class="review-item" style="align-items:center">
+                  <span style="flex:1">预约体检<div class="meta">重要 · 不紧急 · 截止 09-10 12:00</div></span>
+                  <button class="btn ghost icon-sm" title="移除"><i data-icon="x"></i></button>
+                </div>
+                <div class="review-item" style="align-items:center">
+                  <span style="flex:1">准备季度 OKR 草稿<div class="meta">重要 · 不紧急 · 截止 09-05 12:00</div></span>
+                  <button class="btn ghost icon-sm" title="移除"><i data-icon="x"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="divider-y">
+            <div class="lbl" style="font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:8px"><i data-icon="list-plus"></i>推荐加入下周</div>
+            <div class="review-list">
+              <label class="review-item" style="align-items:center;cursor:pointer">
+                <input type="checkbox" style="accent-color:var(--primary);width:15px;height:15px">
+                <span style="flex:1">回复客户邮件<div class="meta">已逾期 · 重要 · 紧急 · 截止 09-01 17:00</div></span>
+              </label>
+              <label class="review-item" style="align-items:center;cursor:pointer">
+                <input type="checkbox" style="accent-color:var(--primary);width:15px;height:15px">
+                <span style="flex:1">修厨房水龙头<div class="meta">不重要 · 紧急 · 截止 09-03 19:00</div></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 热门标签 / 分类 -->
+        <div class="two-col">
+          <div class="card pad">
+            <div class="card-title"><i data-icon="tag"></i>热门标签</div>
+            <div style="margin-top:8px">
+              <div class="rank-row"><span class="dot" style="width:8px;height:8px;border-radius:999px;background:#2563eb;display:inline-block"></span>工作<span class="num">12</span></div>
+              <div class="rank-row"><span class="dot" style="width:8px;height:8px;border-radius:999px;background:#16a34a;display:inline-block"></span>健康<span class="num">7</span></div>
+              <div class="rank-row"><span class="dot" style="width:8px;height:8px;border-radius:999px;background:#d97706;display:inline-block"></span>学习<span class="num">5</span></div>
+              <div class="rank-row"><span class="dot" style="width:8px;height:8px;border-radius:999px;background:#0891b2;display:inline-block"></span>效率<span class="num">3</span></div>
+            </div>
+          </div>
+          <div class="card pad">
+            <div class="card-title"><i data-icon="folder-kanban"></i>热门分类</div>
+            <div style="margin-top:8px">
+              <div class="rank-row">💼 工作<span class="num">9</span></div>
+              <div class="rank-row">🤖 AI 做的事情<span class="num">6</span></div>
+              <div class="rank-row">🏃 健康<span class="num">4</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

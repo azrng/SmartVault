@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>时间轴 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="timeline" data-title="时间轴">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-md">
+
+        <div class="page-header">
+          <div>
+            <h1>时间轴</h1>
+            <div class="desc">按创建、截止或完成时间纵向浏览事项轨迹。</div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active">按创建</button>
+          <button class="tab">按截止</button>
+          <button class="tab">按完成</button>
+        </div>
+
+        <div class="timeline">
+          <!-- 今天 -->
+          <section class="tl-group">
+            <div class="tl-day">今天</div>
+            <div class="tl-list">
+              <div class="tl-item">
+                <div class="tl-meta">创建 · 2026-09-02 09:12</div>
+                <article class="item-card">
+                  <i data-icon="sticky-note" class="kind-note" style="margin-top:2px"></i>
+                  <div class="item-main">
+                    <div class="item-content">整理 AI 学习笔记：先整理 RAG 调研要点，再补充向量库选型对比</div>
+                    <div class="item-meta">
+                      <span class="tag-badge" style="background:rgba(217,119,6,.12);color:#d97706"><span class="dot"></span>学习</span>
+                      <span class="cat">· 🤖 AI 做的事情</span>
+                    </div>
+                  </div>
+                  <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+                </article>
+              </div>
+              <div class="tl-item">
+                <div class="tl-meta">创建 · 2026-09-02 08:05</div>
+                <article class="item-card">
+                  <i data-icon="sticky-note" class="kind-note" style="margin-top:2px"></i>
+                  <div class="item-main">
+                    <div class="item-content">给爸妈打电话，问问周末回家吃饭的安排</div>
+                    <div class="item-meta">
+                      <span class="cat">· 💰 理财</span>
+                    </div>
+                  </div>
+                  <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- 昨天 -->
+          <section class="tl-group">
+            <div class="tl-day">昨天</div>
+            <div class="tl-list">
+              <div class="tl-item">
+                <div class="tl-meta">创建 · 2026-09-01 20:15</div>
+                <article class="item-card pinned">
+                  <span class="checkbox"></span>
+                  <div class="item-main">
+                    <div class="item-content"><i data-icon="pin" class="pin"></i>写周报</div>
+                    <div class="item-meta">
+                      <span class="badge q1"><span class="dot"></span>重要 · 紧急</span>
+                      <span>截止 09-02 18:00</span>
+                      <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>工作</span>
+                      <span class="cat">· 💼 工作</span>
+                    </div>
+                    <div class="progress-line">
+                      <div class="progress-track"><div class="progress-fill" style="width:50%"></div></div>
+                      <span class="progress-num">50%</span>
+                    </div>
+                  </div>
+                  <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+                </article>
+              </div>
+              <div class="tl-item">
+                <div class="tl-meta">创建 · 2026-09-01 09:30</div>
+                <article class="item-card">
+                  <span class="checkbox"></span>
+                  <div class="item-main">
+                    <div class="item-content">准备季度 OKR 草稿</div>
+                    <div class="item-meta">
+                      <span class="badge q2"><span class="dot"></span>重要 · 不紧急</span>
+                      <span>截止 09-05 12:00</span>
+                      <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>工作</span>
+                      <span class="cat">· 💼 工作</span>
+                    </div>
+                  </div>
+                  <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2026-08-30 -->
+          <section class="tl-group">
+            <div class="tl-day">2026-08-30</div>
+            <div class="tl-list">
+              <div class="tl-item">
+                <div class="tl-meta">创建 · 2026-08-30 21:40</div>
+                <article class="item-card">
+                  <span class="checkbox"></span>
+                  <div class="item-main">
+                    <div class="item-content">预约体检</div>
+                    <div class="item-meta">
+                      <span class="badge q2"><span class="dot"></span>重要 · 不紧急</span>
+                      <span>截止 09-10 12:00</span>
+                      <span class="tag-badge" style="background:rgba(22,163,74,.12);color:#16a34a"><span class="dot"></span>健康</span>
+                      <span class="cat">· 🏃 健康</span>
+                    </div>
+                  </div>
+                  <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+                </article>
+              </div>
+              <div class="tl-item">
+                <div class="tl-meta">创建 · 2026-08-30 15:02</div>
+                <article class="item-card">
+                  <span class="checkbox"></span>
+                  <div class="item-main">
+                    <div class="item-content">健身 30 分钟</div>
+                    <div class="item-meta">
+                      <span class="badge q3"><span class="dot"></span>不重要 · 紧急</span>
+                      <span>截止 09-02 20:00</span>
+                      <span style="display:inline-flex;align-items:center;gap:4px"><i data-icon="repeat"></i>每天</span>
+                      <span class="tag-badge" style="background:rgba(22,163,74,.12);color:#16a34a"><span class="dot"></span>健康</span>
+                      <span class="cat">· 🏃 健康</span>
+                    </div>
+                  </div>
+                  <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+                </article>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="load-more">
+          <button class="btn outline">加载更多</button>
+          <span class="caption">已加载 6 / 共 41 项</span>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

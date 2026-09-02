@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="data" data-title="数据">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-sm">
+
+        <div class="page-header">
+          <div>
+            <h1>数据</h1>
+            <div class="desc">坚果云同步备份、换机恢复与本地备份。</div>
+          </div>
+        </div>
+
+        <!-- 云同步 -->
+        <div class="settings-card">
+          <div class="card-head">
+            <i data-icon="database"></i>
+            <span class="title">云同步 · 坚果云 WebDAV</span>
+            <span class="status-ok" style="margin-left:auto">已连接</span>
+          </div>
+          <div class="field">
+            <label>WebDAV 地址</label>
+            <input class="input mono" value="https://dav.jianguoyun.com/dav/">
+          </div>
+          <div class="field">
+            <label>账号</label>
+            <input class="input" value="me@example.com" placeholder="坚果云登录邮箱">
+          </div>
+          <div class="field">
+            <label>应用密码</label>
+            <input class="input" type="password" value="••••••••••••" placeholder="坚果云「安全选项」生成的应用密码">
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn primary">保存配置</button>
+            <button class="btn outline">测试连接</button>
+          </div>
+          <div class="hint">坚果云需在网页「安全选项 → 添加应用」生成应用专用密码（非登录密码）。应用密码用系统密钥串加密存储，不明文落盘。</div>
+        </div>
+
+        <!-- 自动备份 -->
+        <div class="settings-card">
+          <div class="card-head">
+            <i data-icon="cloud-upload"></i>
+            <span class="title">自动备份</span>
+          </div>
+          <label class="check-row"><input type="checkbox" checked>启用定时自动上传</label>
+          <div class="field">
+            <label>同步间隔</label>
+            <div class="segment-inline">
+              <button class="seg">每 30 分钟</button>
+              <button class="seg active">每 1 小时</button>
+              <button class="seg">每 3 小时</button>
+              <button class="seg">每天</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="lbl">保留最近</span>
+            <input class="input" style="width:80px" value="10">
+            <span style="font-size:14px">个历史备份</span>
+          </div>
+          <div class="status-ok">上次同步：2026-09-02 06:00 ✓ 成功</div>
+          <div><button class="btn outline"><i data-icon="cloud-upload"></i>立即上传备份</button></div>
+        </div>
+
+        <!-- 从云端恢复 -->
+        <div class="settings-card">
+          <div class="card-head">
+            <i data-icon="rotate-ccw"></i>
+            <span class="title">从云端恢复</span>
+            <button class="btn ghost sm" style="margin-left:auto"><i data-icon="refresh-cw"></i>刷新列表</button>
+          </div>
+          <div class="section-stack">
+            <div class="backup-row">
+              <div>
+                <div style="font-weight:500">2026-09-02 06:00</div>
+                <div class="meta">1.2 MB · 事项 73</div>
+              </div>
+              <div class="actions">
+                <button class="btn outline xs"><i data-icon="rotate-ccw"></i>恢复</button>
+                <button class="btn ghost icon-sm" title="删除备份" style="color:var(--danger)"><i data-icon="trash-2"></i></button>
+              </div>
+            </div>
+            <div class="backup-row">
+              <div>
+                <div style="font-weight:500">2026-09-01 06:00</div>
+                <div class="meta">1.2 MB · 事项 72</div>
+              </div>
+              <div class="actions">
+                <button class="btn outline xs"><i data-icon="rotate-ccw"></i>恢复</button>
+                <button class="btn ghost icon-sm" title="删除备份" style="color:var(--danger)"><i data-icon="trash-2"></i></button>
+              </div>
+            </div>
+            <div class="backup-row">
+              <div>
+                <div style="font-weight:500">2026-08-31 06:00</div>
+                <div class="meta">1.1 MB · 事项 70</div>
+              </div>
+              <div class="actions">
+                <button class="btn outline xs"><i data-icon="rotate-ccw"></i>恢复</button>
+                <button class="btn ghost icon-sm" title="删除备份" style="color:var(--danger)"><i data-icon="trash-2"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 本地备份 -->
+        <div class="settings-card">
+          <div class="card-head">
+            <i data-icon="archive"></i>
+            <span class="title">本地备份</span>
+          </div>
+          <div class="hint">导出为 ZIP 备份包；导入将全量覆盖当前本地数据（请先自行备份）。</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn outline"><i data-icon="download"></i>导出 ZIP 备份</button>
+            <button class="btn outline"><i data-icon="upload"></i>导入 ZIP…</button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

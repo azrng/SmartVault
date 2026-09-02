@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弹窗 · 本周周报 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="stats" data-title="周报弹窗">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-lg">
+        <div class="page-header">
+          <div><h1>统计</h1><div class="desc">看看念头收了多少、事情推进得怎样。</div></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-head"><span>活跃事项</span><i data-icon="clipboard-list" class="tone-primary"></i></div><div class="stat-value">18</div></div>
+          <div class="stat-card"><div class="stat-head"><span>记录</span><i data-icon="sticky-note"></i></div><div class="stat-value">32</div></div>
+          <div class="stat-card"><div class="stat-head"><span>待办</span><i data-icon="check-circle-2"></i></div><div class="stat-value">41</div></div>
+          <div class="stat-card"><div class="stat-head"><span>已归档</span><i data-icon="archive"></i></div><div class="stat-value">12</div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 本周周报弹窗 -->
+<div class="overlay">
+  <div class="dialog wide">
+    <button class="dialog-close"><i data-icon="x"></i></button>
+    <div class="dialog-title">本周周报</div>
+    <div class="dialog-desc">可先检查内容，再复制到协作工具或下载为 Markdown 文件。</div>
+    <div style="margin-top:14px">
+      <div class="md-preview">
+        <h1>智匣周报</h1>
+        <p class="muted">生成时间：2026-09-02 16:20</p>
+        <p class="muted">统计区间：本周（8/31 - 9/6）</p>
+        <h2>本周完成</h2>
+        <ul>
+          <li>晨间阅读 20 分钟</li>
+          <li>整理周会纪要</li>
+          <li>更新项目排期</li>
+          <li>回复反馈邮件</li>
+          <li>买菜</li>
+        </ul>
+        <h2>仍待推进（未完成待办 Top 15）</h2>
+        <ul>
+          <li>写周报 · 重要 · 紧急 · 截止 09-02 18:00</li>
+          <li>准备季度 OKR 草稿 · 重要 · 不紧急 · 截止 09-05 12:00</li>
+          <li>搭建本地知识库 demo · 重要 · 不紧急 · 截止 09-08 12:00</li>
+          <li>预约体检 · 重要 · 不紧急 · 截止 09-10 12:00</li>
+        </ul>
+        <p class="muted">—— 由智匣（SmartVault）自动生成</p>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn ghost">关闭</button>
+      <span style="flex:1"></span>
+      <button class="btn outline"><i data-icon="download"></i>下载</button>
+      <button class="btn primary"><i data-icon="check"></i>复制</button>
+    </div>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

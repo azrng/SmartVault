@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今日 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="today" data-title="今日">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-md">
+
+        <div class="page-header">
+          <div>
+            <h1>今日</h1>
+            <div class="desc">今天到期、已逾期、今天完成的待办，以及今天创建的事项。</div>
+          </div>
+          <div class="actions">
+            <button class="btn primary"><i data-icon="plus"></i>快速记录</button>
+          </div>
+        </div>
+
+        <!-- 逾期 -->
+        <section class="page-section">
+          <div class="group-title"><span class="dot" style="background:var(--danger)"></span>逾期<span style="margin-left:auto;font-weight:500">1</span></div>
+          <div class="section-stack">
+            <article class="item-card">
+              <span class="checkbox"></span>
+              <div class="item-main">
+                <div class="item-content">回复客户邮件</div>
+                <div class="item-meta">
+                  <span class="badge q1"><span class="dot"></span>重要 · 紧急</span>
+                  <span class="overdue">截止 09-01 17:00</span>
+                  <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>工作</span>
+                  <span class="cat">· 💼 工作</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 今天到期 -->
+        <section class="page-section">
+          <div class="group-title"><span class="dot" style="background:var(--primary)"></span>今天到期<span style="margin-left:auto;font-weight:500">2</span></div>
+          <div class="section-stack">
+            <article class="item-card pinned">
+              <span class="checkbox"></span>
+              <div class="item-main">
+                <div class="item-content"><i data-icon="pin" class="pin"></i>写周报</div>
+                <div class="item-meta">
+                  <span class="badge q1"><span class="dot"></span>重要 · 紧急</span>
+                  <span>截止 09-02 18:00</span>
+                  <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>工作</span>
+                  <span class="cat">· 💼 工作</span>
+                </div>
+                <div class="progress-line">
+                  <div class="progress-track"><div class="progress-fill" style="width:50%"></div></div>
+                  <span class="progress-num">50%</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+            <article class="item-card">
+              <span class="checkbox"></span>
+              <div class="item-main">
+                <div class="item-content">健身 30 分钟</div>
+                <div class="item-meta">
+                  <span class="badge q3"><span class="dot"></span>不重要 · 紧急</span>
+                  <span>截止 09-02 20:00</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px"><i data-icon="repeat"></i>每天</span>
+                  <span class="tag-badge" style="background:rgba(22,163,74,.12);color:#16a34a"><span class="dot"></span>健康</span>
+                  <span class="cat">· 🏃 健康</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 今天完成 -->
+        <section class="page-section">
+          <div class="group-title"><span class="dot" style="background:var(--primary)"></span>今天完成<span style="margin-left:auto;font-weight:500">1</span></div>
+          <div class="section-stack">
+            <article class="item-card done">
+              <span class="checkbox checked"><i data-icon="check"></i></span>
+              <div class="item-main">
+                <div class="item-content">晨间阅读 20 分钟</div>
+                <div class="item-meta">
+                  <span class="badge q4"><span class="dot"></span>不重要 · 不紧急</span>
+                  <span>完成 07:40</span>
+                  <span class="tag-badge" style="background:rgba(217,119,6,.12);color:#d97706"><span class="dot"></span>学习</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 今天创建 -->
+        <section class="page-section">
+          <div class="group-title"><span class="dot" style="background:var(--primary)"></span>今天创建<span style="margin-left:auto;font-weight:500">2</span></div>
+          <div class="section-stack">
+            <article class="item-card">
+              <i data-icon="sticky-note" class="kind-note" style="margin-top:2px"></i>
+              <div class="item-main">
+                <div class="item-content">整理 AI 学习笔记：先整理 RAG 调研要点，再补充向量库选型对比</div>
+                <div class="item-meta">
+                  <span class="tag-badge" style="background:rgba(217,119,6,.12);color:#d97706"><span class="dot"></span>学习</span>
+                  <span class="cat">· 🤖 AI 做的事情</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+            <article class="item-card">
+              <i data-icon="sticky-note" class="kind-note" style="margin-top:2px"></i>
+              <div class="item-main">
+                <div class="item-content">给爸妈打电话，问问周末回家吃饭的安排</div>
+                <div class="item-meta">
+                  <span class="cat">· 💰 理财</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+          </div>
+        </section>
+
+        <div class="footer-note">
+          <i data-icon="calendar-clock"></i>
+          <span>逾期与今天到期仅统计未完成、未归档的待办；今天完成统计今日完成的待办；今天创建含记录与待办。</span>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

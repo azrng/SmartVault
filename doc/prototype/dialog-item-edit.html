@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弹窗 · 编辑事项 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="inbox" data-title="编辑事项弹窗">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-md">
+        <div class="page-header">
+          <div><h1>收件箱</h1><div class="desc">随手记录的想法与待办，按时间倒序排列。</div></div>
+        </div>
+        <div class="section-stack">
+          <article class="item-card"><span class="checkbox"></span><div class="item-main"><div class="item-content">搭建本地知识库 demo</div></div></article>
+          <article class="item-card"><span class="checkbox"></span><div class="item-main"><div class="item-content">健身 30 分钟</div></div></article>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 编辑事项弹窗 -->
+<div class="overlay">
+  <div class="dialog">
+    <button class="dialog-close"><i data-icon="x"></i></button>
+    <div class="dialog-title">编辑事项</div>
+    <div class="dialog-body">
+      <div class="field">
+        <label>内容</label>
+        <textarea class="textarea">整理 AI 学习笔记：先整理 RAG 调研要点，再补充向量库选型对比</textarea>
+      </div>
+      <div class="field">
+        <label>创建时间</label>
+        <input class="input" type="datetime-local" value="2026-09-02T09:12">
+      </div>
+
+      <!-- 待办属性（仅待办显示） -->
+      <div style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:16px 0;display:grid;gap:12px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field">
+            <label>象限</label>
+            <button class="select-box"><span class="badge q2"><span class="dot"></span>重要 · 不紧急</span><i data-icon="chevron-down"></i></button>
+          </div>
+          <div class="field">
+            <label>截止时间</label>
+            <input class="input" type="datetime-local" value="2026-09-08T12:00">
+          </div>
+        </div>
+        <div class="field">
+          <label>进度</label>
+          <div class="progress-picker">
+            <button>0%</button>
+            <button class="active">25%</button>
+            <button>50%</button>
+            <button>75%</button>
+            <button>100%</button>
+          </div>
+        </div>
+        <div>
+          <button class="btn ghost sm" style="padding-left:0"><i data-icon="chevron-down"></i>更多设置 · 提醒：提前 30 分钟 · 重复：每周</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>标签（可选）</label>
+        <div class="chip-row">
+          <span class="tag-badge" style="background:rgba(217,119,6,.12);color:#d97706;outline:1.5px solid rgba(217,119,6,.45);outline-offset:-1.5px"><span class="dot"></span>学习</span>
+          <span class="tag-badge" style="background:rgba(8,145,178,.12);color:#0891b2"><span class="dot"></span>效率</span>
+          <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>工作</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>分类（可选）</label>
+        <div class="chip-row">
+          <span class="category-badge active" style="background:#2563eb">🤖 AI 做的事情</span>
+          <span class="category-badge">💼 工作</span>
+          <span class="category-badge">🏃 健康</span>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn outline">取消</button>
+      <button class="btn primary">保存</button>
+    </div>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

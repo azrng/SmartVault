@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智匣 Agent · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="agent" data-title="智匣 Agent">
+<div class="window">
+  <div class="shell">
+    <main class="main" style="display:flex;flex-direction:column">
+      <div class="agent-page">
+
+        <div class="page-header">
+          <div>
+            <h1>智匣 Agent</h1>
+            <div class="desc">用自然语言管理事项，例如「加个待办 喝水，标 重要不紧急，标签 健康」。</div>
+          </div>
+          <div class="actions">
+            <button class="btn ghost"><i data-icon="plus"></i>新建对话</button>
+          </div>
+        </div>
+
+        <div class="chat-scroll">
+          <!-- 欢迎语（新对话空态） -->
+          <div class="empty" style="padding:20px 16px">
+            <i data-icon="sparkles" style="color:var(--primary)"></i>
+            <div class="empty-title">和智匣说点什么</div>
+            <div class="empty-desc">试试：把我昨天的想法整理成待办 / 我有哪些关于健康的待办 / 把「写周报」标记完成</div>
+          </div>
+
+          <!-- 用户消息 -->
+          <div class="bubble user">把我昨天记的想法整理成待办，截止本周五中午，标重要不紧急，打上学习标签</div>
+
+          <!-- 助手回复 -->
+          <div class="bubble assistant">
+            <details class="reasoning" open>
+              <summary>推理过程</summary>
+              <div style="margin-top:4px">用户提到"昨天记的想法"，需要先搜索昨天创建的记录，再将其中的学习类内容转为待办，并设置截止时间、象限与标签。</div>
+            </details>
+            <div class="tool-pills">
+              <span class="tool-pill ok"><i data-icon="sparkles"></i>搜索事项 ✓</span>
+              <span class="tool-pill ok"><i data-icon="sparkles"></i>创建事项 ✓</span>
+              <span class="tool-pill ok"><i data-icon="sparkles"></i>更新事项 ✓</span>
+            </div>
+            已完成整理：
+
+            1. 「整理 RAG 调研要点」已转为待办
+            · 象限：重要 · 不紧急
+            · 截止：2026-09-04 12:00
+            · 标签：学习
+
+            还有一篇「周末爬山路线」是生活记录，未做转换，需要的话告诉我。
+          </div>
+
+          <!-- 第二轮 -->
+          <div class="bubble user">我有哪些关于健康的待办？</div>
+          <div class="bubble assistant">
+            <details class="reasoning">
+              <summary>推理过程</summary>
+              <div style="margin-top:4px">按标签「健康」搜索未完成的待办，按截止时间升序返回。</div>
+            </details>
+            <div class="tool-pills">
+              <span class="tool-pill ok"><i data-icon="sparkles"></i>搜索事项 ✓</span>
+            </div>
+            你有 3 个与「健康」相关的待办：
+
+            · 健身 30 分钟（每天重复，今天 20:00 截止）
+            · 预约体检（09-10 截止）
+            · 晚上拉伸 10 分钟（无截止）
+          </div>
+        </div>
+
+        <!-- 输入区 -->
+        <div class="chat-input-row">
+          <textarea class="textarea" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行…"></textarea>
+          <button class="send-btn" title="发送"><i data-icon="send"></i></button>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弹窗 · 新手引导 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="inbox" data-title="新手引导">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-md">
+        <div class="page-header">
+          <div><h1>收件箱</h1><div class="desc">随手记录的想法与待办，按时间倒序排列。</div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 首次启动引导（3 步中的第 1 步） -->
+<div class="overlay">
+  <div class="dialog" style="text-align:center">
+    <div style="display:grid;justify-items:center;gap:10px;padding:8px 0 4px">
+      <div class="onboard-dots" style="justify-content:center"><span class="active"></span><span></span><span></span></div>
+      <div style="font-size:18px;font-weight:600;margin-top:8px">把念头收好</div>
+      <div class="dialog-desc" style="max-width:320px">欢迎使用 智匣。随时用快捷键快速记下想法，不必先分类。</div>
+      <div style="margin-top:12px;width:120px;height:120px;border-radius:var(--r-xl);background:var(--primary-soft);display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:44px">
+        <i data-icon="inbox"></i>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <div class="spacer"><button class="btn ghost">跳过</button></div>
+      <button class="btn primary">下一步</button>
+    </div>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

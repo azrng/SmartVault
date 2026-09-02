@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分类详情 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="categories" data-title="分类详情">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-md">
+
+        <div>
+          <div class="crumb"><a href="categories.html">分类</a><i data-icon="chevron-right"></i><b>AI 做的事情</b></div>
+          <div class="page-header">
+            <div>
+              <h1>🤖 AI 做的事情</h1>
+              <div class="desc">收集 AI 相关的实验、笔记与产出事项，跟踪学习进度。</div>
+            </div>
+            <div class="actions">
+              <a class="btn outline" href="categories.html"><i data-icon="chevron-left"></i>返回</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 标签筛选 -->
+        <div class="chip-row">
+          <button class="chip active">全部 6</button>
+          <button class="chip"><span class="dot" style="background:#d97706"></span>学习</button>
+          <button class="chip"><span class="dot" style="background:#2563eb"></span>工作</button>
+          <button class="chip"><span class="dot" style="background:#0891b2"></span>效率</button>
+        </div>
+
+        <div class="section-stack">
+          <article class="item-card">
+            <i data-icon="sticky-note" class="kind-note" style="margin-top:2px"></i>
+            <div class="item-main">
+              <div class="item-content">整理 AI 学习笔记：先整理 RAG 调研要点，再补充向量库选型对比</div>
+              <div class="item-meta">
+                <span class="tag-badge" style="background:rgba(217,119,6,.12);color:#d97706"><span class="dot"></span>学习</span>
+              </div>
+            </div>
+            <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+          </article>
+          <article class="item-card">
+            <span class="checkbox"></span>
+            <div class="item-main">
+              <div class="item-content">搭建本地知识库 demo</div>
+              <div class="item-meta">
+                <span class="badge q2"><span class="dot"></span>重要 · 不紧急</span>
+                <span>截止 09-08 12:00</span>
+                <span class="tag-badge" style="background:rgba(217,119,6,.12);color:#d97706"><span class="dot"></span>学习</span>
+              </div>
+              <div class="progress-line">
+                <div class="progress-track"><div class="progress-fill" style="width:25%"></div></div>
+                <span class="progress-num">25%</span>
+              </div>
+            </div>
+            <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+          </article>
+          <article class="item-card">
+            <span class="checkbox"></span>
+            <div class="item-main">
+              <div class="item-content">调研 RAG 检索质量优化方案</div>
+              <div class="item-meta">
+                <span class="badge q2"><span class="dot"></span>重要 · 不紧急</span>
+                <span style="display:inline-flex;align-items:center;gap:4px"><i data-icon="repeat"></i>每周</span>
+                <span class="tag-badge" style="background:rgba(217,119,6,.12);color:#d97706"><span class="dot"></span>学习</span>
+                <span class="tag-badge" style="background:rgba(8,145,178,.12);color:#0891b2"><span class="dot"></span>效率</span>
+              </div>
+            </div>
+            <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+          </article>
+          <article class="item-card">
+            <i data-icon="sticky-note" class="kind-note" style="margin-top:2px"></i>
+            <div class="item-main">
+              <div class="item-content">试试用 Agent 自动整理每周 AI 领域动态，看看能不能替代手动订阅</div>
+              <div class="item-meta">
+                <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>工作</span>
+              </div>
+            </div>
+            <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+          </article>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

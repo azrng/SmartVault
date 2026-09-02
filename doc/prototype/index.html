@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智匣 SmartVault · 高保真原型总览</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+<div class="cover">
+
+  <!-- 封面 -->
+  <div class="cover-hero">
+    <div style="display:flex;align-items:center;gap:14px">
+      <svg width="52" height="52" viewBox="0 0 36 36" aria-hidden="true">
+        <defs><linearGradient id="svbg0" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1d4ed8"/>
+        </linearGradient></defs>
+        <rect width="36" height="36" rx="9" fill="url(#svbg0)"/>
+        <path d="M8.5 12.5 11 8.5h14l2.5 4" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="9" y="12.5" width="18" height="13.5" rx="2.5" fill="none" stroke="#fff" stroke-width="2"/>
+        <circle cx="18" cy="19.2" r="2" fill="#fff"/>
+      </svg>
+      <div>
+        <h1>智匣 <span style="font-weight:400;font-size:20px;color:var(--muted-fg)">SmartVault</span></h1>
+        <div class="slogan">把念头收好，让事情发生。 —— 高保真原型总览</div>
+      </div>
+    </div>
+    <div class="hint" style="font-size:13px">桌面效率工具 · Electron 31 + React 18 + Tailwind · 设计系统 v1.0.0（design-system.yaml） · 生成日期 2026-09-02 · 每页右上角月亮按钮可切换亮 / 暗主题</div>
+  </div>
+
+  <!-- 页面索引 -->
+  <section style="display:grid;gap:10px">
+    <div class="card-title" style="font-size:16px">页面索引 · 主流程</div>
+    <div class="page-index-grid">
+      <a class="page-link" href="today.html"><b><i data-icon="sun"></i>今日</b><span>逾期 / 今天到期 / 今天完成 / 今天创建</span></a>
+      <a class="page-link" href="calendar.html"><b><i data-icon="calendar-days"></i>日历</b><span>月视图 + 当日待办，导出 .ics</span></a>
+      <a class="page-link" href="inbox.html"><b><i data-icon="inbox"></i>收件箱</b><span>筛选栏 + 按日分组 + 加载更多</span></a>
+      <a class="page-link" href="matrix.html"><b><i data-icon="layout-grid"></i>四象限</b><span>重要 / 紧急看板，拖拽切换</span></a>
+      <a class="page-link" href="timeline.html"><b><i data-icon="git-commit-horizontal"></i>时间轴</b><span>按创建 / 截止 / 完成倒序浏览</span></a>
+      <a class="page-link" href="agent.html"><b><i data-icon="sparkles"></i>智匣 Agent</b><span>自然语言管理事项，工具调用轨迹</span></a>
+      <a class="page-link" href="stats.html"><b><i data-icon="bar-chart-3"></i>统计</b><span>9 项指标 + 本周回顾与下周计划</span></a>
+      <a class="page-link" href="categories.html"><b><i data-icon="folder-kanban"></i>分类</b><span>分类卡片网格，可排序</span></a>
+      <a class="page-link" href="category-detail.html"><b><i data-icon="layers"></i>分类详情</b><span>标签筛选 + 跨象限事项聚合</span></a>
+      <a class="page-link" href="tags.html"><b><i data-icon="tag"></i>标签</b><span>新增 / 重命名 / 颜色 / 排序</span></a>
+      <a class="page-link" href="data.html"><b><i data-icon="database"></i>数据</b><span>坚果云 WebDAV 同步与本地备份</span></a>
+      <a class="page-link" href="settings.html"><b><i data-icon="settings"></i>设置 · 通用</b><span>外观 / 快速记录 / 快捷键 / 数据目录</span></a>
+      <a class="page-link" href="settings-ai.html"><b><i data-icon="sparkles"></i>设置 · AI 智能体</b><span>Base Url / API Key / 模型 / 提示词</span></a>
+      <a class="page-link" href="settings-about.html"><b><i data-icon="file-text"></i>设置 · 关于</b><span>版本信息与更新检查</span></a>
+    </div>
+  </section>
+
+  <section style="display:grid;gap:10px">
+    <div class="card-title" style="font-size:16px">弹窗与通知</div>
+    <div class="page-index-grid">
+      <a class="page-link" href="dialog-quick-capture.html"><b><i data-icon="plus"></i>快速记录</b><span>Ctrl+K 全局弹窗，记录 / 待办切换</span></a>
+      <a class="page-link" href="dialog-item-edit.html"><b><i data-icon="pencil"></i>编辑事项</b><span>象限 / 截止 / 进度 / 提醒 / 重复</span></a>
+      <a class="page-link" href="dialog-category-form.html"><b><i data-icon="folder-kanban"></i>新建分类</b><span>emoji 图标网格 + 颜色 + 描述</span></a>
+      <a class="page-link" href="dialog-weekly-report.html"><b><i data-icon="file-text"></i>本周周报</b><span>Markdown 预览 / 下载 / 复制</span></a>
+      <a class="page-link" href="dialog-agent-approval.html"><b><i data-icon="alert-triangle"></i>Agent 写操作审批</b><span>拒绝 / 允许，确认后真实执行</span></a>
+      <a class="page-link" href="dialog-onboarding.html"><b><i data-icon="sparkles"></i>新手引导</b><span>首启 3 步：收好 → 待办 → 发生</span></a>
+      <a class="page-link" href="notification-popup.html"><b><i data-icon="bell"></i>到点提醒通知</b><span>360px 独立小窗，完成 / 贪睡 / 打开</span></a>
+    </div>
+  </section>
+
+  <!-- 设计 token -->
+  <section style="display:grid;gap:10px">
+    <div class="card-title" style="font-size:16px">设计 Token（design-system.yaml v1.0.0）</div>
+    <div class="card pad" style="display:grid;gap:14px">
+      <div>
+        <div class="lbl" style="font-size:13px;margin-bottom:8px">品牌色 Primary · #2563eb</div>
+        <div class="swatch-row">
+          <div class="swatch"><div class="color" style="background:#eff6ff"></div><div class="meta"><b>50</b>#eff6ff</div></div>
+          <div class="swatch"><div class="color" style="background:#dbeafe"></div><div class="meta"><b>100</b>#dbeafe</div></div>
+          <div class="swatch"><div class="color" style="background:#bfdbfe"></div><div class="meta"><b>200</b>#bfdbfe</div></div>
+          <div class="swatch"><div class="color" style="background:#93c5fd"></div><div class="meta"><b>300</b>#93c5fd</div></div>
+          <div class="swatch"><div class="color" style="background:#60a5fa"></div><div class="meta"><b>400</b>#60a5fa</div></div>
+          <div class="swatch"><div class="color" style="background:#2563eb"></div><div class="meta"><b>500</b>#2563eb</div></div>
+          <div class="swatch"><div class="color" style="background:#1d4ed8"></div><div class="meta"><b>600</b>#1d4ed8</div></div>
+          <div class="swatch"><div class="color" style="background:#1e40af"></div><div class="meta"><b>700</b>#1e40af</div></div>
+          <div class="swatch"><div class="color" style="background:#1e3a8a"></div><div class="meta"><b>800</b>#1e3a8a</div></div>
+          <div class="swatch"><div class="color" style="background:#172554"></div><div class="meta"><b>900</b>#172554</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="lbl" style="font-size:13px;margin-bottom:8px">语义色与四象限</div>
+        <div class="swatch-row">
+          <div class="swatch"><div class="color" style="background:#16a34a"></div><div class="meta"><b>success</b>#16a34a</div></div>
+          <div class="swatch"><div class="color" style="background:#d97706"></div><div class="meta"><b>warning</b>#d97706</div></div>
+          <div class="swatch"><div class="color" style="background:#dc2626"></div><div class="meta"><b>error</b>#dc2626</div></div>
+          <div class="swatch"><div class="color" style="background:var(--q1-soft);display:flex;align-items:center"><span style="width:100%;height:14px;background:#dc2626"></span></div><div class="meta"><b>q1 重要紧急</b>立即做</div></div>
+          <div class="swatch"><div class="color" style="background:var(--q2-soft);display:flex;align-items:center"><span style="width:100%;height:14px;background:#2563eb"></span></div><div class="meta"><b>q2 重要不紧急</b>计划做</div></div>
+          <div class="swatch"><div class="color" style="background:var(--q3-soft);display:flex;align-items:center"><span style="width:100%;height:14px;background:#d97706"></span></div><div class="meta"><b>q3 不重要紧急</b>委托 / 快做</div></div>
+          <div class="swatch"><div class="color" style="background:var(--q4-soft);display:flex;align-items:center"><span style="width:100%;height:14px;background:#64748b"></span></div><div class="meta"><b>q4 都不重要</b>尽量少做</div></div>
+        </div>
+      </div>
+      <table class="token-table">
+        <tr><th>类别</th><th>Token</th><th>值</th></tr>
+        <tr><td>字体</td><td>sans / mono</td><td class="mono">Inter, system-ui… / JetBrains Mono, monospace</td></tr>
+        <tr><td>字号</td><td>xs → 2xl</td><td>12 / 14 / 16 / 18 / 20 / 24 px</td></tr>
+        <tr><td>间距</td><td>1 → 12</td><td>4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48 px</td></tr>
+        <tr><td>圆角</td><td>sm / md / lg / xl</td><td>6 / 8 / 12 / 16 px</td></tr>
+        <tr><td>阴影</td><td>sm / md / lg</td><td class="mono">0 1px 2px 6% · 0 8px 24px 8% · 0 16px 40px 12%</td></tr>
+        <tr><td>布局</td><td>侧边栏 / 页面内边距 / 分区间距</td><td>240px / 24px / 24px；窗口 1280×820 无边框</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- 组件示例 -->
+  <section style="display:grid;gap:10px">
+    <div class="card-title" style="font-size:16px">组件示例</div>
+    <div class="card pad" style="display:grid;gap:16px">
+      <div class="chip-row" style="align-items:center">
+        <button class="btn primary">主要按钮</button>
+        <button class="btn outline">描边按钮</button>
+        <button class="btn ghost">幽灵按钮</button>
+        <button class="btn subtle">次要按钮</button>
+        <button class="btn danger">危险按钮</button>
+        <button class="btn success">成功按钮</button>
+        <button class="btn outline sm">小按钮</button>
+        <button class="btn outline xs">超小</button>
+      </div>
+      <div class="chip-row" style="align-items:center">
+        <span class="badge q1"><span class="dot"></span>重要 · 紧急</span>
+        <span class="badge q2"><span class="dot"></span>重要 · 不紧急</span>
+        <span class="badge q3"><span class="dot"></span>不重要 · 紧急</span>
+        <span class="badge q4"><span class="dot"></span>不重要 · 不紧急</span>
+        <span class="badge success">成功</span>
+        <span class="badge danger">危险</span>
+        <span class="badge neutral">中性</span>
+        <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>标签</span>
+        <span class="category-badge">📂 分类</span>
+        <span class="category-badge active" style="background:#2563eb">🤖 选中分类</span>
+        <button class="chip active">选中筛选</button>
+        <button class="chip"><span class="dot" style="background:#16a34a"></span>普通筛选</button>
+      </div>
+      <div class="chip-row" style="align-items:center">
+        <div class="tabs"><button class="tab active">全部</button><button class="tab">记录</button><button class="tab">待办</button></div>
+        <div class="segment"><button class="seg">记录</button><button class="seg active">待办</button></div>
+        <span class="checkbox"></span>
+        <span class="checkbox checked"><i data-icon="check"></i></span>
+        <input class="input" style="width:180px" placeholder="输入框">
+        <button class="select-box" style="width:150px"><span>下拉选择</span><i data-icon="chevron-down"></i></button>
+        <span class="kbd" style="background:var(--muted);color:var(--muted-fg)">Ctrl K</span>
+      </div>
+      <div class="chip-row" style="align-items:center">
+        <div class="skeleton" style="width:160px;height:16px"></div>
+        <div class="progress-track" style="width:160px"><div class="progress-fill" style="width:50%"></div></div>
+        <div class="progress-line" style="width:160px;margin:0"><div class="progress-track"><div class="progress-fill" style="width:75%;background:var(--success)"></div></div><span class="progress-num">75%</span></div>
+      </div>
+      <div class="toast-stack" style="position:static;width:min(320px,100%)">
+        <div class="toast success"><div class="t-title"><i data-icon="check-circle-2"></i>已创建</div><div class="t-desc">「写周报」已加入收件箱。</div></div>
+        <div class="toast"><div class="t-title">已归档</div><div class="t-desc">事项已归档。<a class="t-action" href="#">撤销</a></div></div>
+        <div class="toast error"><div class="t-title"><i data-icon="alert-circle"></i>保存失败</div><div class="t-desc">内容不能为空。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="hint" style="text-align:center">智匣（SmartVault）高保真原型 · 仅用于设计评审与开发对照，非生产代码 · 依据 doc/design/设计文档.md 与 design-system.yaml 绘制</div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

@@ -23,3 +23,6 @@ obj/
 artifacts
 # AI rule 生成器配方记录（use-rule 生成，记录本次规则组合，勿提交）
 .ai-rule-profile.json
+.zcode
+.codex
+.claude

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弹窗 · Agent 写操作审批 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="agent" data-title="Agent 审批弹窗">
+<div class="window">
+  <div class="shell">
+    <main class="main" style="display:flex;flex-direction:column">
+      <div class="agent-page">
+        <div class="page-header">
+          <div><h1>智匣 Agent</h1><div class="desc">用自然语言管理事项，例如「加个待办 喝水，标 重要不紧急，标签 健康」。</div></div>
+        </div>
+        <div class="chat-scroll">
+          <div class="bubble user">加个待办 喝水，标 重要不紧急，标签 健康，每天重复</div>
+          <div class="bubble assistant">
+            <div class="tool-pills">
+              <span class="tool-pill"><i data-icon="sparkles"></i>创建事项 …</span>
+            </div>
+            好的，我准备为你创建这个待办，请确认。
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <textarea class="textarea" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行…"></textarea>
+          <button class="send-btn"><i data-icon="send"></i></button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 写操作审批弹窗 -->
+<div class="overlay">
+  <div class="dialog">
+    <button class="dialog-close"><i data-icon="x"></i></button>
+    <div class="dialog-title">智匣请求执行操作</div>
+    <div class="dialog-desc">创建待办「喝水」</div>
+    <div class="dialog-body">
+      <div class="card pad" style="display:grid;gap:8px;background:var(--muted)">
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--muted-fg)">类型</span><span>待办</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--muted-fg)">象限</span><span class="badge q2"><span class="dot"></span>重要 · 不紧急</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--muted-fg)">重复</span><span>每天 · 完成后自动生成下一次</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--muted-fg)">标签</span><span class="tag-badge" style="background:rgba(22,163,74,.12);color:#16a34a"><span class="dot"></span>健康</span></div>
+      </div>
+      <div class="hint">允许后才会真实执行该写操作。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn outline">拒绝</button>
+      <button class="btn primary">允许</button>
+    </div>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

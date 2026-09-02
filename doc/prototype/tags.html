@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>标签 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="tags" data-title="标签">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-sm">
+
+        <div class="page-header">
+          <div>
+            <h1>标签</h1>
+            <div class="desc">给事项打标，便于跨分类、跨象限筛选同一主题。拖动左侧手柄可排序。</div>
+          </div>
+        </div>
+
+        <!-- 新增 -->
+        <div class="card pad" style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap">
+          <div class="field" style="flex:1;min-width:180px">
+            <label>新增标签</label>
+            <input class="input" placeholder="如：效率、运维、内部管理">
+          </div>
+          <div class="field">
+            <label>颜色</label>
+            <input type="color" class="color-well" value="#2563eb">
+          </div>
+          <button class="btn primary"><i data-icon="plus"></i>添加</button>
+        </div>
+
+        <!-- 标签列表 -->
+        <div class="section-stack">
+          <div class="tag-row">
+            <i data-icon="grip-vertical" class="grip"></i>
+            <span class="dot" style="width:10px;height:10px;border-radius:999px;background:#2563eb;display:inline-block"></span>
+            <input class="input" value="工作">
+            <input type="color" class="color-well" value="#2563eb">
+            <div class="actions">
+              <button class="icon-btn" title="在收件箱中查看"><i data-icon="external-link"></i></button>
+              <button class="icon-btn danger" title="删除"><i data-icon="trash-2"></i></button>
+            </div>
+          </div>
+          <div class="tag-row">
+            <i data-icon="grip-vertical" class="grip"></i>
+            <span class="dot" style="width:10px;height:10px;border-radius:999px;background:#16a34a;display:inline-block"></span>
+            <input class="input" value="健康">
+            <input type="color" class="color-well" value="#16a34a">
+            <div class="actions">
+              <button class="icon-btn" title="在收件箱中查看"><i data-icon="external-link"></i></button>
+              <button class="icon-btn danger" title="删除"><i data-icon="trash-2"></i></button>
+            </div>
+          </div>
+          <div class="tag-row">
+            <i data-icon="grip-vertical" class="grip"></i>
+            <span class="dot" style="width:10px;height:10px;border-radius:999px;background:#d97706;display:inline-block"></span>
+            <input class="input" value="学习">
+            <input type="color" class="color-well" value="#d97706">
+            <div class="actions">
+              <button class="icon-btn" title="在收件箱中查看"><i data-icon="external-link"></i></button>
+              <button class="icon-btn danger" title="删除"><i data-icon="trash-2"></i></button>
+            </div>
+          </div>
+          <div class="tag-row">
+            <i data-icon="grip-vertical" class="grip"></i>
+            <span class="dot" style="width:10px;height:10px;border-radius:999px;background:#0891b2;display:inline-block"></span>
+            <input class="input" value="效率">
+            <input type="color" class="color-well" value="#0891b2">
+            <div class="actions">
+              <button class="icon-btn" title="在收件箱中查看"><i data-icon="external-link"></i></button>
+              <button class="icon-btn danger" title="删除"><i data-icon="trash-2"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hint">删除标签会把它从所有事项上移除，事项本身会保留，此操作不可撤销。</div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

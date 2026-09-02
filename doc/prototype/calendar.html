@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日历 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="calendar" data-title="日历">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-lg">
+
+        <div class="page-header">
+          <div>
+            <h1>日历</h1>
+            <div class="desc">按截止日查看待办；可导出 .ics 导入系统日历 / Outlook。</div>
+          </div>
+          <div class="actions">
+            <button class="btn outline"><i data-icon="download"></i>导出 .ics</button>
+          </div>
+        </div>
+
+        <div class="cal-grid-two">
+          <!-- 月视图 -->
+          <div class="card pad">
+            <div class="cal-toolbar">
+              <span class="cal-title">2026 年 9 月</span>
+              <span style="margin-left:auto;display:flex;gap:6px;align-items:center">
+                <button class="btn outline icon-sm"><i data-icon="chevron-left"></i></button>
+                <button class="btn outline sm">今天</button>
+                <button class="btn outline icon-sm"><i data-icon="chevron-right"></i></button>
+              </span>
+            </div>
+            <div class="cal-week">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div class="cal-days">
+              <button class="cal-cell out"><span class="d-num">31</span></button>
+              <button class="cal-cell"><span class="d-num">1</span><span class="c-count">1 项</span></button>
+              <button class="cal-cell today selected"><span class="d-num">2</span><span class="c-count">2 项</span></button>
+              <button class="cal-cell"><span class="d-num">3</span><span class="c-count">1 项</span></button>
+              <button class="cal-cell"><span class="d-num">4</span></button>
+              <button class="cal-cell"><span class="d-num">5</span><span class="c-count">1 项</span></button>
+              <button class="cal-cell"><span class="d-num">6</span></button>
+
+              <button class="cal-cell"><span class="d-num">7</span></button>
+              <button class="cal-cell"><span class="d-num">8</span><span class="c-count">1 项</span></button>
+              <button class="cal-cell"><span class="d-num">9</span></button>
+              <button class="cal-cell"><span class="d-num">10</span><span class="c-count">1 项</span></button>
+              <button class="cal-cell"><span class="d-num">11</span></button>
+              <button class="cal-cell"><span class="d-num">12</span></button>
+              <button class="cal-cell"><span class="d-num">13</span></button>
+
+              <button class="cal-cell"><span class="d-num">14</span></button>
+              <button class="cal-cell"><span class="d-num">15</span></button>
+              <button class="cal-cell"><span class="d-num">16</span></button>
+              <button class="cal-cell"><span class="d-num">17</span></button>
+              <button class="cal-cell"><span class="d-num">18</span></button>
+              <button class="cal-cell"><span class="d-num">19</span></button>
+              <button class="cal-cell"><span class="d-num">20</span></button>
+
+              <button class="cal-cell"><span class="d-num">21</span></button>
+              <button class="cal-cell"><span class="d-num">22</span></button>
+              <button class="cal-cell"><span class="d-num">23</span></button>
+              <button class="cal-cell"><span class="d-num">24</span></button>
+              <button class="cal-cell"><span class="d-num">25</span></button>
+              <button class="cal-cell"><span class="d-num">26</span></button>
+              <button class="cal-cell"><span class="d-num">27</span></button>
+
+              <button class="cal-cell"><span class="d-num">28</span></button>
+              <button class="cal-cell"><span class="d-num">29</span></button>
+              <button class="cal-cell"><span class="d-num">30</span></button>
+              <button class="cal-cell out"><span class="d-num">1</span></button>
+              <button class="cal-cell out"><span class="d-num">2</span></button>
+              <button class="cal-cell out"><span class="d-num">3</span></button>
+              <button class="cal-cell out"><span class="d-num">4</span></button>
+            </div>
+          </div>
+
+          <!-- 选中日 -->
+          <div class="card pad">
+            <div class="card-title">9 月 2 日</div>
+            <div class="card-sub">当日有截止的待办</div>
+            <div class="section-stack" style="margin-top:12px">
+              <article class="item-card pinned">
+                <span class="checkbox"></span>
+                <div class="item-main">
+                  <div class="item-content"><i data-icon="pin" class="pin"></i>写周报</div>
+                  <div class="item-meta">
+                    <span class="badge q1"><span class="dot"></span>重要 · 紧急</span>
+                    <span>截止 18:00</span>
+                    <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>工作</span>
+                  </div>
+                  <div class="progress-line">
+                    <div class="progress-track"><div class="progress-fill" style="width:50%"></div></div>
+                    <span class="progress-num">50%</span>
+                  </div>
+                </div>
+                <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+              </article>
+              <article class="item-card">
+                <span class="checkbox"></span>
+                <div class="item-main">
+                  <div class="item-content">健身 30 分钟</div>
+                  <div class="item-meta">
+                    <span class="badge q3"><span class="dot"></span>不重要 · 紧急</span>
+                    <span>截止 20:00</span>
+                    <span style="display:inline-flex;align-items:center;gap:4px"><i data-icon="repeat"></i>每天</span>
+                  </div>
+                </div>
+                <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+              </article>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

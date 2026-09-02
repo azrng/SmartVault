@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四象限 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="matrix" data-title="四象限">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-full">
+
+        <div class="page-header">
+          <div>
+            <h1>四象限</h1>
+            <div class="desc">按重要 / 紧急排定优先级，拖拽即可在象限间切换。已完成的待办移出看板。</div>
+          </div>
+        </div>
+
+        <div class="quadrant-grid">
+          <!-- q1 -->
+          <section class="quadrant">
+            <div class="quadrant-head">
+              <span class="dot" style="background:var(--q1)"></span>
+              <span class="q-label" style="color:var(--q1)">重要 · 紧急</span>
+              <span class="q-sub">立即做</span>
+              <span class="q-count">2</span>
+            </div>
+            <div class="q-card">
+              <span class="checkbox"></span>
+              <div class="q-content">写周报<span class="due">截止 09-02 18:00</span></div>
+              <i data-icon="pin" style="color:var(--primary);font-size:13px;margin-top:3px"></i>
+              <button class="icon-btn"><i data-icon="pencil"></i></button>
+            </div>
+            <div class="q-card">
+              <span class="checkbox"></span>
+              <div class="q-content">回复客户邮件<span class="due overdue">截止 09-01 17:00</span></div>
+              <button class="icon-btn"><i data-icon="pencil"></i></button>
+            </div>
+          </section>
+
+          <!-- q2 -->
+          <section class="quadrant">
+            <div class="quadrant-head">
+              <span class="dot" style="background:var(--q2)"></span>
+              <span class="q-label" style="color:var(--q2)">重要 · 不紧急</span>
+              <span class="q-sub">计划做</span>
+              <span class="q-count">3</span>
+            </div>
+            <div class="q-card">
+              <span class="checkbox"></span>
+              <div class="q-content">准备季度 OKR 草稿<span class="due">截止 09-05 12:00</span></div>
+              <button class="icon-btn"><i data-icon="pencil"></i></button>
+            </div>
+            <div class="q-card">
+              <span class="checkbox"></span>
+              <div class="q-content">预约体检<span class="due">截止 09-10 12:00</span></div>
+              <button class="icon-btn"><i data-icon="pencil"></i></button>
+            </div>
+            <div class="q-card">
+              <span class="checkbox"></span>
+              <div class="q-content">搭建本地知识库 demo<span class="due">截止 09-08 12:00</span></div>
+              <button class="icon-btn"><i data-icon="pencil"></i></button>
+            </div>
+          </section>
+
+          <!-- q3 -->
+          <section class="quadrant">
+            <div class="quadrant-head">
+              <span class="dot" style="background:var(--q3)"></span>
+              <span class="q-label" style="color:var(--q3)">不重要 · 紧急</span>
+              <span class="q-sub">委托 / 快做</span>
+              <span class="q-count">2</span>
+            </div>
+            <div class="q-card">
+              <span class="checkbox"></span>
+              <div class="q-content">修厨房水龙头<span class="due">截止 09-03 19:00</span></div>
+              <button class="icon-btn"><i data-icon="pencil"></i></button>
+            </div>
+            <div class="q-card">
+              <span class="checkbox"></span>
+              <div class="q-content">健身 30 分钟<span class="due">截止 09-02 20:00</span></div>
+              <button class="icon-btn"><i data-icon="pencil"></i></button>
+            </div>
+          </section>
+
+          <!-- q4 -->
+          <section class="quadrant">
+            <div class="quadrant-head">
+              <span class="dot" style="background:var(--q4)"></span>
+              <span class="q-label" style="color:var(--q4)">不重要 · 不紧急</span>
+              <span class="q-sub">尽量少做</span>
+              <span class="q-count">1</span>
+            </div>
+            <div class="q-card">
+              <span class="checkbox"></span>
+              <div class="q-content">刷短视频学速读技巧<span class="due">无截止</span></div>
+              <button class="icon-btn"><i data-icon="pencil"></i></button>
+            </div>
+            <div class="q-slot">拖入待办</div>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

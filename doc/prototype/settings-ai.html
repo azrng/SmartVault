@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设置 · AI 智能体 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="settings" data-title="设置">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-sm">
+
+        <div class="page-header">
+          <div>
+            <h1>设置</h1>
+            <div class="desc">外观、快速记录、AI 智能体与应用信息。</div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab" onclick="location.href='settings.html'">通用</button>
+          <button class="tab active">AI 智能体</button>
+          <button class="tab" onclick="location.href='settings-about.html'">关于</button>
+        </div>
+
+        <div class="settings-card">
+          <div class="card-head">
+            <i data-icon="sparkles"></i>
+            <span class="title">AI 智能体</span>
+          </div>
+          <div class="field">
+            <label>Base Url（OpenAI 兼容）</label>
+            <input class="input mono" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1">
+          </div>
+          <div class="field">
+            <label>API Key（已设置）</label>
+            <input class="input mono" type="password" value="••••••••••••••••" placeholder="留空则保留原密钥">
+          </div>
+          <div style="margin-top:-8px"><a href="#" style="font-size:12.5px;color:var(--danger)">清除已保存的 API Key</a></div>
+          <div class="field">
+            <label>模型</label>
+            <input class="input mono" value="gpt-4o-mini" placeholder="gpt-4o-mini">
+          </div>
+          <div class="field">
+            <label>温度（低 = 更稳定）</label>
+            <button class="select-box" style="max-width:200px"><span>0.2</span><i data-icon="chevron-down"></i></button>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn primary">保存</button>
+            <button class="btn outline">测试连接</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="field">
+            <label>智匣 Agent 系统提示词（可选）</label>
+            <textarea class="textarea" rows="4" placeholder="留空则使用智匣内置默认（事项助手：创建/查询/完成/整理事项）。可自定义 Agent 的人设与行为。"></textarea>
+          </div>
+          <div class="hint">智匣 Agent 对话页使用上面的模型；API Key 加密存储，不出本机。</div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

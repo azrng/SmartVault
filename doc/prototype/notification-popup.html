@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通知弹窗 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+<style>
+  body { min-height: 100vh; display: flex; align-items: flex-start; justify-content: flex-end; padding: 16px; background: var(--bg); }
+</style>
+</head>
+<body>
+<!-- 独立通知小窗（360px，屏幕右下角，置顶无边框） -->
+<div class="notif-window">
+  <div class="notif-accent"></div>
+  <button class="notif-close"><i data-icon="x"></i></button>
+  <div class="notif-body">
+    <div class="notif-head">
+      <div class="notif-icon"><i data-icon="bell"></i></div>
+      <div style="min-width:0">
+        <div class="notif-title">健身 30 分钟</div>
+        <div class="notif-text">20:00 截止 · 现在是开始的好时机 🏃</div>
+      </div>
+    </div>
+    <div class="notif-actions">
+      <button class="btn success xs">完成</button>
+      <button class="btn outline xs">10 分钟后</button>
+      <button class="btn outline xs">明天 09:00</button>
+      <button class="btn ghost xs">打开 →</button>
+    </div>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

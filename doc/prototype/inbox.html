@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>收件箱 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="inbox" data-title="收件箱">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-md">
+
+        <div class="page-header">
+          <div>
+            <h1>收件箱</h1>
+            <div class="desc">随手记录的想法与待办，按时间倒序排列。</div>
+          </div>
+          <div class="actions">
+            <button class="btn outline"><i data-icon="check-square"></i>多选</button>
+            <button class="btn primary"><i data-icon="plus"></i>快速记录</button>
+          </div>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+          <div style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap">
+            <div class="tabs">
+              <button class="tab active">全部</button>
+              <button class="tab">记录</button>
+              <button class="tab">待办</button>
+              <button class="tab">已完成</button>
+              <button class="tab">已归档</button>
+            </div>
+            <div style="position:relative;width:220px">
+              <i data-icon="search" style="position:absolute;left:10px;top:9px;font-size:14px;color:var(--gray-400)"></i>
+              <input class="input" style="padding-left:32px" placeholder="搜索内容…">
+            </div>
+          </div>
+          <div class="chip-row">
+            <span class="chip-label">标签</span>
+            <button class="chip active">全部</button>
+            <button class="chip"><span class="dot" style="background:#2563eb"></span>工作</button>
+            <button class="chip"><span class="dot" style="background:#16a34a"></span>健康</button>
+            <button class="chip"><span class="dot" style="background:#d97706"></span>学习</button>
+            <button class="chip"><span class="dot" style="background:#0891b2"></span>效率</button>
+          </div>
+          <div class="chip-row">
+            <span class="chip-label">分类</span>
+            <button class="chip active">全部</button>
+            <button class="chip">🤖 AI 做的事情</button>
+            <button class="chip">💼 工作</button>
+            <button class="chip">🏃 健康</button>
+            <button class="chip">💰 理财</button>
+          </div>
+          <div style="text-align:right"><a href="#" style="font-size:12.5px">清除筛选</a></div>
+        </div>
+
+        <!-- 今天 -->
+        <section class="page-section">
+          <div class="group-title">今天</div>
+          <div class="section-stack">
+            <article class="item-card pinned">
+              <span class="checkbox"></span>
+              <div class="item-main">
+                <div class="item-content"><i data-icon="pin" class="pin"></i>写周报</div>
+                <div class="item-meta">
+                  <span class="badge q1"><span class="dot"></span>重要 · 紧急</span>
+                  <span>截止 09-02 18:00</span>
+                  <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>工作</span>
+                  <span class="cat">· 💼 工作</span>
+                </div>
+                <div class="progress-line">
+                  <div class="progress-track"><div class="progress-fill" style="width:50%"></div></div>
+                  <span class="progress-num">50%</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+            <article class="item-card">
+              <span class="checkbox"></span>
+              <div class="item-main">
+                <div class="item-content">健身 30 分钟</div>
+                <div class="item-meta">
+                  <span class="badge q3"><span class="dot"></span>不重要 · 紧急</span>
+                  <span>截止 09-02 20:00</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px"><i data-icon="repeat"></i>每天</span>
+                  <span class="tag-badge" style="background:rgba(22,163,74,.12);color:#16a34a"><span class="dot"></span>健康</span>
+                  <span class="cat">· 🏃 健康</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+            <article class="item-card">
+              <i data-icon="sticky-note" class="kind-note" style="margin-top:2px"></i>
+              <div class="item-main">
+                <div class="item-content">整理 AI 学习笔记：先整理 RAG 调研要点，再补充向量库选型对比</div>
+                <div class="item-meta">
+                  <span class="tag-badge" style="background:rgba(217,119,6,.12);color:#d97706"><span class="dot"></span>学习</span>
+                  <span class="cat">· 🤖 AI 做的事情</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 昨天 -->
+        <section class="page-section">
+          <div class="group-title">昨天</div>
+          <div class="section-stack">
+            <article class="item-card">
+              <i data-icon="sticky-note" class="kind-note" style="margin-top:2px"></i>
+              <div class="item-main">
+                <div class="item-content">给爸妈打电话，问问周末回家吃饭的安排</div>
+                <div class="item-meta">
+                  <span class="cat">· 💰 理财</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+            <article class="item-card">
+              <span class="checkbox"></span>
+              <div class="item-main">
+                <div class="item-content">准备季度 OKR 草稿</div>
+                <div class="item-meta">
+                  <span class="badge q2"><span class="dot"></span>重要 · 不紧急</span>
+                  <span>截止 09-05 12:00</span>
+                  <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb"><span class="dot"></span>工作</span>
+                  <span class="cat">· 💼 工作</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 2026-08-31 -->
+        <section class="page-section">
+          <div class="group-title">2026-08-31</div>
+          <div class="section-stack">
+            <article class="item-card">
+              <span class="checkbox"></span>
+              <div class="item-main">
+                <div class="item-content">预约体检</div>
+                <div class="item-meta">
+                  <span class="badge q2"><span class="dot"></span>重要 · 不紧急</span>
+                  <span>截止 09-10 12:00</span>
+                  <span class="tag-badge" style="background:rgba(22,163,74,.12);color:#16a34a"><span class="dot"></span>健康</span>
+                  <span class="cat">· 🏃 健康</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+            <article class="item-card">
+              <span class="checkbox"></span>
+              <div class="item-main">
+                <div class="item-content">修厨房水龙头</div>
+                <div class="item-meta">
+                  <span class="badge q3"><span class="dot"></span>不重要 · 紧急</span>
+                  <span>截止 09-03 19:00</span>
+                </div>
+              </div>
+              <div class="item-side"><button class="icon-btn"><i data-icon="more-horizontal"></i></button></div>
+            </article>
+          </div>
+        </section>
+
+        <div class="load-more">
+          <button class="btn outline">加载更多</button>
+          <span class="caption">已加载 7 / 共 23 项</span>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

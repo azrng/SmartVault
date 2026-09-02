@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弹窗 · 快速记录 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="inbox" data-title="快速记录弹窗">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-md">
+        <div class="page-header">
+          <div><h1>收件箱</h1><div class="desc">随手记录的想法与待办，按时间倒序排列。</div></div>
+        </div>
+        <div class="section-stack">
+          <article class="item-card pinned"><span class="checkbox"></span><div class="item-main"><div class="item-content"><i data-icon="pin" class="pin"></i>写周报</div></div></article>
+          <article class="item-card"><span class="checkbox"></span><div class="item-main"><div class="item-content">健身 30 分钟</div></div></article>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 快速记录弹窗（Ctrl+K） -->
+<div class="overlay">
+  <div class="dialog" style="width:min(448px,92vw)">
+    <button class="dialog-close"><i data-icon="x"></i></button>
+    <div class="dialog-title">快速记录</div>
+    <div class="dialog-desc">先写下念头，需要时再补待办选项。Ctrl+Enter 提交。</div>
+    <div class="dialog-body">
+      <textarea class="textarea" placeholder="记点什么…">给学习小组准备下周分享的大纲</textarea>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="segment">
+          <button class="seg">记录</button>
+          <button class="seg active">待办</button>
+        </div>
+        <div class="field" style="flex:1;min-width:180px">
+          <label>创建时间</label>
+          <input class="input" type="datetime-local" value="2026-09-02T14:30">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="field">
+          <label>象限</label>
+          <button class="select-box"><span class="badge q2"><span class="dot"></span>重要 · 不紧急</span><i data-icon="chevron-down"></i></button>
+        </div>
+        <div class="field">
+          <label>截止时间</label>
+          <input class="input" type="datetime-local" value="2026-09-04T12:00">
+        </div>
+      </div>
+      <div>
+        <button class="btn ghost sm" style="padding-left:0"><i data-icon="chevron-down"></i>更多设置</button>
+        <div class="divider-y" style="border-top-width:1px;padding:14px 0 0;margin-top:6px;display:grid;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <label class="check-row" style="flex:none"><input type="checkbox" checked>到点提醒</label>
+            <button class="select-box" style="width:160px"><span>提前 30 分钟</span><i data-icon="chevron-down"></i></button>
+          </div>
+          <div class="field">
+            <label>重复</label>
+            <button class="select-box" style="max-width:200px"><span>不重复</span><i data-icon="chevron-down"></i></button>
+            <div class="hint">完成后自动生成下一次</div>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label>标签（可选）</label>
+        <div class="chip-row">
+          <span class="tag-badge" style="background:rgba(37,99,235,.12);color:#2563eb;outline:1.5px solid rgba(37,99,235,.4);outline-offset:-1.5px"><span class="dot"></span>工作</span>
+          <span class="tag-badge" style="background:rgba(22,163,74,.12);color:#16a34a"><span class="dot"></span>健康</span>
+          <span class="tag-badge" style="background:rgba(217,119,6,.12);color:#d97706"><span class="dot"></span>学习</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>分类（可选）</label>
+        <div class="chip-row">
+          <span class="category-badge active" style="background:#d97706">💼 工作</span>
+          <span class="category-badge">🏃 健康</span>
+          <span class="category-badge">🤖 AI 做的事情</span>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <div class="spacer">
+        <label class="check-row" style="font-size:13px"><input type="checkbox">创建后继续下一条</label>
+        <span class="hint mono">Ctrl+Enter</span>
+      </div>
+      <button class="btn outline">取消</button>
+      <button class="btn primary">创建</button>
+    </div>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>

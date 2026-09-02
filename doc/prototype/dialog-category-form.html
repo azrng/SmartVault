@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弹窗 · 新建分类 · 智匣高保真原型</title>
+<link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body data-active="categories" data-title="新建分类弹窗">
+<div class="window">
+  <div class="shell">
+    <main class="main">
+      <div class="page page-4xl">
+        <div class="page-header">
+          <div><h1>分类</h1><div class="desc">把事项按主题串起来。点击分类查看其下事项；拖动卡片左上角手柄可排序。</div></div>
+        </div>
+        <div class="cat-grid">
+          <div class="cat-card"><div class="cat-icon">🤖</div><div class="cat-name">AI 做的事情</div><div class="cat-desc">收集 AI 相关的实验、笔记与产出事项，跟踪学习进度。</div></div>
+          <div class="cat-card"><div class="cat-icon">💼</div><div class="cat-name">工作</div><div class="cat-desc">日常工作、会议纪要与项目推进，与季度 OKR 对齐。</div></div>
+          <div class="cat-card"><div class="cat-icon">🏃</div><div class="cat-name">健康</div><div class="cat-desc">运动、体检、作息相关的事，坚持每天动一动。</div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 新建分类弹窗 -->
+<div class="overlay">
+  <div class="dialog">
+    <button class="dialog-close"><i data-icon="x"></i></button>
+    <div class="dialog-title">新建分类</div>
+    <div class="dialog-body">
+      <div class="field">
+        <label>图标</label>
+        <div class="emoji-grid">
+          <button class="emoji-cell">📁</button>
+          <button class="emoji-cell active">📂</button>
+          <button class="emoji-cell">🤖</button>
+          <button class="emoji-cell">🌿</button>
+          <button class="emoji-cell">💼</button>
+          <button class="emoji-cell">📚</button>
+          <button class="emoji-cell">💡</button>
+          <button class="emoji-cell">🎯</button>
+          <button class="emoji-cell">🛠️</button>
+          <button class="emoji-cell">🔧</button>
+          <button class="emoji-cell">🏠</button>
+          <button class="emoji-cell">✈️</button>
+          <button class="emoji-cell">🎨</button>
+          <button class="emoji-cell">🏃</button>
+          <button class="emoji-cell">💰</button>
+          <button class="emoji-cell">📈</button>
+          <button class="emoji-cell">🧪</button>
+          <button class="emoji-cell">🎓</button>
+          <button class="emoji-cell">☕</button>
+          <button class="emoji-cell">🛒</button>
+          <button class="emoji-cell">⭐</button>
+          <button class="emoji-cell">🔥</button>
+          <button class="emoji-cell">🚀</button>
+          <button class="emoji-cell">🧠</button>
+          <button class="emoji-cell">🗂️</button>
+          <button class="emoji-cell">📝</button>
+          <button class="emoji-cell">🎮</button>
+          <button class="emoji-cell">❤️</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-end">
+        <div class="field" style="flex:1">
+          <label>名称</label>
+          <input class="input" placeholder="如：AI 做的事情">
+        </div>
+        <div class="field">
+          <label>颜色</label>
+          <input type="color" class="color-well" value="#2563eb">
+        </div>
+      </div>
+      <div class="field">
+        <label>描述</label>
+        <textarea class="textarea" rows="3" placeholder="这个分类用来串联什么？"></textarea>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn outline">取消</button>
+      <button class="btn primary">创建</button>
+    </div>
+  </div>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>
