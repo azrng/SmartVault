@@ -3,7 +3,7 @@
 # 技术栈：React + Tailwind CSS + Radix Primitive + cva + Electron + .NET (self-contained)
 
 meta:
-  name: "智匣（SmartVault）设计系统"
+  name: "桌面效率工具设计系统"
   version: "1.0.0"
   status: "启用中"
   owners:
@@ -29,21 +29,15 @@ meta:
       - "桌面应用以稳定、可读、可扫描为先"
 
 product:
-  name_zh: "智匣"
-  name_en: "SmartVault"
-  slogan: "智匣 —— 把念头收好，让事情发生。"
-  tagline: "把念头收好，让事情发生。"
   style_keywords:
     - "清晰"
     - "冷静"
     - "高效"
     - "可信"
     - "克制"
-    - "收纳"
   ui_goal:
     - "界面适合长时间桌面使用，不追求移动端式大留白"
     - "操作路径明确，反馈即时，错误可恢复"
-    - "品牌气质贴近「把念头收好」：安静、可托付、不喧哗"
 
 tokens:
   colors:
