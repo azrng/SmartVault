@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Inbox as InboxIcon, AlertCircle, CheckSquare, X } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
@@ -15,8 +15,8 @@ import {
 } from '@/components/ui/select'
 import { ItemCard } from '@/components/business/ItemCard'
 import { InboxFilterBar, type InboxTab } from '@/components/business/InboxFilterBar'
+import { useItemTaxonomy } from '@/components/business/ItemTaxonomyProvider'
 import { useInfiniteItems, useBatchItems } from '@/lib/query/items'
-import { useTags } from '@/lib/query/taxonomy'
 import { useUiStore } from '@/stores/uiStore'
 import { toast } from '@/stores/toastStore'
 import { groupByDay } from '@/lib/utils/date'
@@ -32,11 +32,11 @@ const TAB_QUERY: Record<InboxTab, Pick<ItemQuery, 'kind' | 'done' | 'archived'>>
 }
 
 export function InboxPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [tab, setTab] = useState<InboxTab>('all')
   const [keyword, setKeyword] = useState('')
   const [debounced, setDebounced] = useState('')
-  const [tagId, setTagId] = useState(searchParams.get('tagId') || 'all')
+  const tagId = searchParams.get('tagId') || 'all'
   const [categoryId, setCategoryId] = useState('all')
   const [batchQuadrant, setBatchQuadrant] = useState<Quadrant>('q2')
   const [batchTagId, setBatchTagId] = useState('')
@@ -48,12 +48,26 @@ export function InboxPage() {
   const clearSelection = useUiStore((s) => s.clearSelection)
   const selectAll = useUiStore((s) => s.selectAll)
   const batch = useBatchItems()
-  const { data: tags = [] } = useTags()
+  const { tags } = useItemTaxonomy()
 
-  useEffect(() => {
-    const t = searchParams.get('tagId')
-    if (t) setTagId(t)
-  }, [searchParams])
+  function setTagId(id: string) {
+    if (id === tagId) return
+    const next = new URLSearchParams(searchParams)
+    if (id === 'all') next.delete('tagId')
+    else next.set('tagId', id)
+    setSearchParams(next, { replace: true })
+  }
+
+  function changeKeyword(value: string) {
+    setKeyword(value)
+    if (!value) setDebounced('')
+  }
+
+  function clearFilters() {
+    changeKeyword('')
+    setTagId('all')
+    setCategoryId('all')
+  }
 
   useEffect(() => {
     const handle = setTimeout(() => setDebounced(keyword), 220)
@@ -76,9 +90,12 @@ export function InboxPage() {
     hasNextPage,
     isFetchingNextPage
   } = useInfiniteItems(query)
-  const items = data?.pages.flatMap((p) => p.items) ?? []
-  const total = data?.pages[0]?.total ?? 0
-  const groups = groupByDay(items)
+  const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data])
+  const total = data?.pages[0]?.total
+  // 跨午夜后，下次渲染仍会更新「今天 / 昨天」分组。
+  const today = new Date().toDateString()
+  const groups = useMemo(() => groupByDay(items), [items, today])
+  const filtered = tab !== 'all' || Boolean(debounced.trim()) || tagId !== 'all' || categoryId !== 'all'
 
   const runBatch = (action: string, extra?: { quadrant?: string; tagIds?: string[] }) => {
     if (selectedIds.length === 0) {
@@ -98,7 +115,7 @@ export function InboxPage() {
   }
 
   return (
-    <PageContainer className="mx-auto max-w-5xl">
+    <PageContainer className="max-w-5xl space-y-5">
       <PageHeader
         title="收件箱"
         description="随手记录的想法与待办，按时间倒序排列。"
@@ -106,7 +123,7 @@ export function InboxPage() {
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
-              size="sm"
+              aria-pressed={selectionMode}
               onClick={() =>
                 selectionMode ? clearSelection() : setSelectionMode(true)
               }
@@ -125,11 +142,13 @@ export function InboxPage() {
         tab={tab}
         onTabChange={setTab}
         keyword={keyword}
-        onKeywordChange={setKeyword}
+        onKeywordChange={changeKeyword}
         tagId={tagId}
         onTagIdChange={setTagId}
         categoryId={categoryId}
         onCategoryIdChange={setCategoryId}
+        onClear={clearFilters}
+        total={total}
       />
 
       {selectionMode ? (
@@ -146,7 +165,7 @@ export function InboxPage() {
           </Button>
           <div className="flex items-center gap-1">
             <Select value={batchQuadrant} onValueChange={(v) => setBatchQuadrant(v as Quadrant)}>
-              <SelectTrigger className="h-8 w-36">
+              <SelectTrigger aria-label="批量设置象限" className="h-8 w-36">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -167,12 +186,12 @@ export function InboxPage() {
           </div>
           <div className="flex items-center gap-1">
             <Select value={batchTagId || 'none'} onValueChange={(v) => setBatchTagId(v === 'none' ? '' : v)}>
-              <SelectTrigger className="h-8 w-32">
+              <SelectTrigger aria-label="批量添加标签" className="h-8 w-32">
                 <SelectValue placeholder="标签" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">选择标签</SelectItem>
-                {tags.map((t) => (
+                {Array.from(tags.values(), (t) => (
                   <SelectItem key={t.id} value={t.id}>
                     {t.name}
                   </SelectItem>
@@ -188,14 +207,14 @@ export function InboxPage() {
               打标
             </Button>
           </div>
-          <Button size="sm" variant="ghost" onClick={clearSelection}>
+          <Button size="sm" variant="ghost" onClick={clearSelection} aria-label="退出多选">
             <X className="h-4 w-4" />
           </Button>
         </div>
       ) : null}
 
       {isLoading ? (
-        <div className="space-y-2">
+        <div role="status" aria-label="正在加载事项" className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-16 w-full" />
           ))}
@@ -214,20 +233,27 @@ export function InboxPage() {
       ) : groups.length === 0 ? (
         <Empty
           icon={<InboxIcon className="h-6 w-6" />}
-          title="没有匹配的事项"
-          description="试试换个筛选条件，或随手记一条。"
+          title={filtered ? '没有匹配的事项' : '收件箱还是空的'}
+          description={filtered ? '调整搜索或筛选条件，再试一次。' : '用快速记录写下第一条想法或待办。'}
           action={
-            <Button onClick={openCapture}>
-              <Plus className="h-4 w-4" /> 快速记录
-            </Button>
+            filtered ? (
+              <Button variant="outline" onClick={() => { setTab('all'); clearFilters() }}>
+                查看全部事项
+              </Button>
+            ) : (
+              <Button onClick={openCapture}>
+                <Plus className="h-4 w-4" /> 快速记录
+              </Button>
+            )
           }
         />
       ) : (
         <div className="space-y-6">
           {groups.map((group) => (
             <section key={group.label} className="space-y-2">
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex items-center gap-3">
                 <h2 className="text-sm font-semibold text-foreground">{group.label}</h2>
+                <span aria-hidden className="h-px flex-1 bg-border" />
                 <span className="text-xs tabular-nums text-muted-foreground">
                   {group.items.length} 项
                 </span>

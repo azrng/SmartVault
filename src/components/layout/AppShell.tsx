@@ -1,9 +1,12 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { SidebarNav } from './SidebarNav'
 import { WindowTitleBar } from './WindowTitleBar'
 import { QuickCapture } from '@/components/business/QuickCapture'
 import { Onboarding } from '@/components/business/Onboarding'
+import { ItemTaxonomyProvider } from '@/components/business/ItemTaxonomyProvider'
+import { PageContainer } from './PageContainer'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useUiStore } from '@/stores/uiStore'
 
 export function AppShell() {
@@ -42,7 +45,19 @@ export function AppShell() {
         <SidebarNav />
         <div className="flex min-w-0 flex-1 flex-col">
           <main className="flex-1 overflow-y-auto">
-            <Outlet />
+            <ItemTaxonomyProvider>
+              <Suspense fallback={
+                <PageContainer>
+                  <div role="status" className="space-y-4">
+                    <span className="sr-only">正在加载页面</span>
+                    <Skeleton className="h-8 w-32" />
+                    <Skeleton className="h-20 w-full" />
+                  </div>
+                </PageContainer>
+              }>
+                <Outlet />
+              </Suspense>
+            </ItemTaxonomyProvider>
           </main>
         </div>
       </div>

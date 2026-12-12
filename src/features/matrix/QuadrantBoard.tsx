@@ -21,17 +21,16 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { TagBadge } from '@/components/business/TagBadge'
 import { ItemEditDialog } from '@/components/business/ItemEditDialog'
 import { useItems, useMoveQuadrant, useToggleDone } from '@/lib/query/items'
-import { useTags } from '@/lib/query/taxonomy'
+import { useItemTaxonomy } from '@/components/business/ItemTaxonomyProvider'
 import { QUADRANT_ORDER, QUADRANTS } from '@/lib/quadrant'
 import { cn } from '@/lib/utils/cn'
 import { formatDateTime, isOverdue } from '@/lib/utils/date'
 
 function SortableTodo({ item }: { item: Item }) {
-  const { data: tags = [] } = useTags()
+  const { tags } = useItemTaxonomy()
   const toggleDone = useToggleDone()
   const [editing, setEditing] = useState(false)
-  const tagMap = new Map<string, Tag>(tags.map((t) => [t.id, t]))
-  const itemTags = item.tagIds.map((id) => tagMap.get(id)).filter((t): t is Tag => Boolean(t))
+  const itemTags = item.tagIds.map((id) => tags.get(id)).filter((t): t is Tag => Boolean(t))
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
@@ -59,6 +58,7 @@ function SortableTodo({ item }: { item: Item }) {
     >
       <div className="pt-0.5" onPointerDown={(e) => e.stopPropagation()}>
         <Checkbox
+          aria-label={`标记完成：${item.content}`}
           checked={done}
           onCheckedChange={(v) => toggleDone.mutate({ id: item.id, done: Boolean(v) })}
         />
@@ -83,6 +83,7 @@ function SortableTodo({ item }: { item: Item }) {
       </div>
       <button
         type="button"
+        aria-label={`编辑事项：${item.content}`}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => setEditing(true)}
         className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"

@@ -84,9 +84,28 @@ export function useCreateItem() {
 export function useUpdateItem() {
   const invalidate = useInvalidateItems()
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Parameters<typeof ipc.item.update>[1] }) =>
-      ipc.item.update(id, patch),
-    onSuccess: invalidate
+    mutationFn: async ({ id, patch, progress, quadrant }: {
+      id: string
+      patch: Parameters<typeof ipc.item.update>[1]
+      progress?: number
+      quadrant?: Quadrant
+    }) => {
+      let result = await ipc.item.update(id, patch)
+      let field = '进度'
+      try {
+        if (progress !== undefined) result = await ipc.item.setProgress(id, progress)
+        if (quadrant) {
+          field = '象限'
+          result = await ipc.item.moveQuadrant(id, quadrant)
+        }
+        return result
+      } catch (error) {
+        const reason = isIpcError(error) ? error.message : '请重试'
+        throw { code: 'ipc_error', message: `内容已保存，${field}更新失败：${reason}` } satisfies IpcError
+      }
+    },
+    // 一次编辑可能包含多次写入。部分成功时也要刷新列表，回显实际已保存的字段。
+    onSettled: invalidate
   })
 }
 

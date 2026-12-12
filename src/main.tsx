@@ -1,10 +1,11 @@
-import { StrictMode, useEffect } from 'react'
+import { lazy, StrictMode, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App'
-import { Providers } from './app/providers'
 import { NotificationPopup } from '@/components/business/NotificationPopup'
 import { applyTheme, useThemeStore } from '@/stores/themeStore'
 import './styles/globals.css'
+
+// 提醒窗口与主窗口共用 HTML，按入口加载主应用，避免提醒也初始化路由和查询。
+const App = lazy(() => import('./App'))
 
 // 首次加载即应用持久化主题，避免闪烁
 applyTheme(useThemeStore.getState().theme)
@@ -36,10 +37,10 @@ createRoot(rootElement).render(
         reminder={params.get('reminder') === '1'}
       />
     ) : (
-      <Providers>
+      <Suspense fallback={null}>
         <ThemeManager />
         <App />
-      </Providers>
+      </Suspense>
     )}
   </StrictMode>
 )

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import {
   MoreHorizontal,
   Pencil,
@@ -24,7 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { useTags, useCategories } from '@/lib/query/taxonomy'
+import { useItemTaxonomy } from './ItemTaxonomyProvider'
 import {
   useConvertItem,
   useToggleDone,
@@ -58,9 +58,19 @@ const PROGRESS_WIDTH_CLASS: Record<number, string> = {
 
 const QUICK_PROGRESS_VALUES = [0, 25, 50, 75] as const
 
-export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean }) {
-  const { data: tags = [] } = useTags()
-  const { data: categories = [] } = useCategories()
+interface ItemCardProps {
+  item: Item
+  timeOnly?: boolean
+}
+
+export function ItemCard({ item, timeOnly }: ItemCardProps) {
+  // 截止状态随时间变化，即便事项引用相同也要在页面刷新时重新判断。
+  const overdue = !item.doneAt && isOverdue(item.dueAt)
+  return <ItemCardBody item={item} timeOnly={timeOnly} overdue={overdue} />
+}
+
+const ItemCardBody = memo(function ItemCardBody({ item, timeOnly, overdue }: ItemCardProps & { overdue: boolean }) {
+  const { tags, categories } = useItemTaxonomy()
   const convert = useConvertItem()
   const toggleDone = useToggleDone()
   const archive = useArchiveItem()
@@ -69,32 +79,28 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
   const setProgress = useSetProgress()
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const focusItemId = useUiStore((s) => s.focusItemId)
+  const shouldFocus = useUiStore((s) => s.focusItemId === item.id)
   const focusItem = useUiStore((s) => s.focusItem)
   const selectionMode = useUiStore((s) => s.selectionMode)
-  const selectedIds = useUiStore((s) => s.selectedIds)
+  const selected = useUiStore((s) => s.selectedIds.includes(item.id))
   const toggleSelected = useUiStore((s) => s.toggleSelected)
 
   useEffect(() => {
-    if (focusItemId === item.id) {
+    if (shouldFocus) {
       setEditing(true)
       focusItem(null)
     }
-  }, [focusItemId, item.id, focusItem])
+  }, [shouldFocus, focusItem])
 
-  const tagMap = new Map<string, Tag>(tags.map((t) => [t.id, t]))
-  const catMap = new Map<string, Category>(categories.map((c) => [c.id, c]))
-  const itemTags = item.tagIds.map((id) => tagMap.get(id)).filter((t): t is Tag => Boolean(t))
+  const itemTags = item.tagIds.map((id) => tags.get(id)).filter((t): t is Tag => Boolean(t))
   const itemCats = item.categoryIds
-    .map((id) => catMap.get(id))
+    .map((id) => categories.get(id))
     .filter((c): c is Category => Boolean(c))
 
   const isTodo = item.kind === 'todo'
   const done = Boolean(item.doneAt)
-  const overdue = !done && isOverdue(item.dueAt)
   const archived = Boolean(item.archivedAt)
   const pinned = Boolean(item.pinnedAt)
-  const selected = selectedIds.includes(item.id)
   const q = item.quadrant ? QUADRANTS[item.quadrant] : null
   const recurrence = item.recurrence && item.recurrence !== 'none' ? item.recurrence : null
   const progress = done ? 100 : item.progress ?? 0
@@ -104,7 +110,7 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
     <div
       id={`item-${item.id}`}
       className={cn(
-        'group flex gap-3 rounded-lg border border-border/80 bg-card p-3 transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-primary/30 hover:shadow-sm',
+        'flex gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary/30 focus-within:border-primary/40',
         archived && 'opacity-60',
         done && 'bg-muted/40',
         pinned && 'border-primary/40',
@@ -113,9 +119,10 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
     >
       <div className="pt-0.5">
         {selectionMode ? (
-          <Checkbox checked={selected} onCheckedChange={() => toggleSelected(item.id)} />
+          <Checkbox aria-label={`选择事项：${item.content}`} checked={selected} onCheckedChange={() => toggleSelected(item.id)} />
         ) : isTodo ? (
           <Checkbox
+            aria-label={`${done ? '取消完成' : '标记完成'}：${item.content}`}
             checked={done}
             onCheckedChange={(v) => toggleDone.mutate({ id: item.id, done: Boolean(v) })}
           />
@@ -156,8 +163,12 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
           ))}
         </div>
         {isTodo ? (
-          <div className="mt-2 flex items-center gap-2" aria-label={`进度 ${progress}%`}>
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+          <div
+            className="mt-2 flex max-w-48 items-center gap-2"
+            role="progressbar" aria-label="待办进度"
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}
+          >
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted dark:bg-border">
               <div className={cn('h-full rounded-full transition-[width]', progressColor, PROGRESS_WIDTH_CLASS[progress] ?? 'w-0')} />
             </div>
             <span className="text-xs tabular-nums text-muted-foreground">{progress}%</span>
@@ -165,10 +176,10 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
         ) : null}
       </div>
 
-      <div className="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      <div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="更多操作">
+            <Button variant="ghost" size="icon-sm" aria-label="更多操作" className="text-muted-foreground hover:text-foreground">
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -297,20 +308,20 @@ export function ItemCard({ item, timeOnly }: { item: Item; timeOnly?: boolean })
       </div>
 
       <ItemEditDialog item={item} open={editing} onOpenChange={setEditing} />
-      <ConfirmDialog
-        open={confirmDelete}
-        onOpenChange={setConfirmDelete}
-        title="删除事项"
-        description="删除后无法恢复，确定删除该事项？"
-        confirmText="删除"
-        danger
-        onConfirm={() =>
-          deleteItem.mutate(
+      {confirmDelete && (
+        <ConfirmDialog
+          open
+          onOpenChange={setConfirmDelete}
+          title="删除事项"
+          description="删除后无法恢复，确定删除该事项？"
+          confirmText="删除"
+          danger
+          onConfirm={() => deleteItem.mutate(
             { id: item.id },
             { onSuccess: () => toast.success('已删除') }
-          )
-        }
-      />
+          )}
+        />
+      )}
     </div>
   )
-}
+})

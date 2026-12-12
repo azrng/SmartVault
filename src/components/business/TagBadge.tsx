@@ -16,20 +16,23 @@ export function TagBadge({
   active?: boolean
   className?: string
 }) {
+  const Element = onClick ? 'button' : 'span'
   return (
-    <span
+    <Element
+      type={onClick ? 'button' : undefined}
+      aria-pressed={onClick ? active : undefined}
       onClick={onClick}
       title={tag.name}
-      style={{ backgroundColor: `${tag.color}1f`, color: tag.color }}
+      style={{ backgroundColor: `${tag.color}1f` }}
       className={cn(
-        'inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
-        onClick && 'cursor-pointer transition-opacity hover:opacity-80',
-        active && 'ring-2 ring-offset-1',
+        'inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-foreground',
+        onClick && 'cursor-pointer transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        active && 'ring-2 ring-primary ring-offset-1 ring-offset-background',
         className
       )}
     >
       <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: tag.color }} />
       <span className="truncate">{tag.name}</span>
-    </span>
+    </Element>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select'
 import { useTags, useCategories } from '@/lib/query/taxonomy'
 import { REMIND_LEADS, computeRemindAt, datetimeLocalToIso, deriveLeadMinutes, isoToDatetimeLocal, isReminderUpcoming } from '@/lib/utils/date'
-import { useUpdateItem, useMoveQuadrant, useSetProgress, isIpcError } from '@/lib/query/items'
+import { useUpdateItem, isIpcError } from '@/lib/query/items'
 import { toast } from '@/stores/toastStore'
 import { TagBadge } from './TagBadge'
 import { CategoryBadge } from './CategoryBadge'
@@ -37,44 +37,29 @@ interface Props {
 }
 
 export function ItemEditDialog({ item, open, onOpenChange }: Props) {
+  if (!open) return null
+  return <ItemEditForm key={item.id} item={item} onOpenChange={onOpenChange} />
+}
+
+function ItemEditForm({ item, onOpenChange }: Omit<Props, 'open'>) {
   const { data: tags = [] } = useTags()
   const { data: categories = [] } = useCategories()
   const update = useUpdateItem()
-  const moveQuadrant = useMoveQuadrant()
-  const setProgressMutation = useSetProgress()
+  const contentId = useId()
 
   const [content, setContent] = useState(item.content)
   const [tagIds, setTagIds] = useState<string[]>(item.tagIds)
   const [categoryIds, setCategoryIds] = useState<string[]>(item.categoryIds)
-  const [dueAt, setDueAt] = useState('')
+  const [dueAt, setDueAt] = useState(() => isoToDatetimeLocal(item.dueAt))
   const [quadrant, setQuadrant] = useState<Quadrant>(item.quadrant ?? 'q2')
-  const [reminderEnabled, setReminderEnabled] = useState(false)
-  const [lead, setLead] = useState(0)
-  const [recurrence, setRecurrence] = useState('none')
+  const [reminderEnabled, setReminderEnabled] = useState(Boolean(item.remindAt))
+  const [lead, setLead] = useState(() => deriveLeadMinutes(item.dueAt, item.remindAt))
+  const [recurrence, setRecurrence] = useState(item.recurrence || 'none')
   const [progress, setProgress] = useState(item.progress ?? 0)
-  const [createdAt, setCreatedAt] = useState('')
-  const [advancedOptionsOpen, setAdvancedOptionsOpen] = useState(false)
-
-  // 仅在「打开」或「切换到不同事项」时以最新 item 播种；编辑期间后台重取（同 id 新引用）不覆盖未保存编辑
-  const seedSessionRef = useRef<{ open: boolean; id: string } | null>(null)
-  useEffect(() => {
-    const shouldSeed =
-      seedSessionRef.current?.open !== true || seedSessionRef.current?.id !== item.id
-    if (open && shouldSeed) {
-      setContent(item.content)
-      setTagIds(item.tagIds)
-      setCategoryIds(item.categoryIds)
-      setDueAt(isoToDatetimeLocal(item.dueAt))
-      setQuadrant(item.quadrant ?? 'q2')
-      setReminderEnabled(Boolean(item.remindAt))
-      setLead(deriveLeadMinutes(item.dueAt, item.remindAt))
-      setRecurrence(item.recurrence && item.recurrence !== 'none' ? item.recurrence : 'none')
-      setProgress(item.progress ?? 0)
-      setCreatedAt(isoToDatetimeLocal(item.createdAt))
-      setAdvancedOptionsOpen(Boolean(item.remindAt || (item.recurrence && item.recurrence !== 'none')))
-    }
-    seedSessionRef.current = { open, id: item.id }
-  }, [open, item])
+  const [createdAt, setCreatedAt] = useState(() => isoToDatetimeLocal(item.createdAt))
+  const [advancedOptionsOpen, setAdvancedOptionsOpen] = useState(
+    Boolean(item.remindAt || (item.recurrence && item.recurrence !== 'none'))
+  )
 
   const toggle = (list: string[], id: string): string[] =>
     list.includes(id) ? list.filter((x) => x !== id) : [...list, id]
@@ -88,7 +73,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
     .filter(Boolean)
     .join(' · ')
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const trimmed = content.trim()
     if (!trimmed) {
       toast.error('内容不能为空')
@@ -98,9 +83,11 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
       toast.error('提醒时间已过', '请调晚截止时间或减小提前量')
       return
     }
-    update.mutate(
-      {
+    try {
+      await update.mutateAsync({
         id: item.id,
+        progress: item.kind === 'todo' && !item.doneAt && progress !== (item.progress ?? 0) ? progress : undefined,
+        quadrant: item.kind === 'todo' && quadrant !== item.quadrant ? quadrant : undefined,
         patch: {
           content: trimmed,
           dueAt: datetimeLocalToIso(dueAt),
@@ -113,39 +100,15 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
           categoryIds,
           createdAt: datetimeLocalToIso(createdAt)
         }
-      },
-      {
-        onSuccess: () => {
-          const finishSave = () => {
-            if (item.kind === 'todo' && quadrant !== item.quadrant) {
-              moveQuadrant.mutate({ id: item.id, quadrant })
-            }
-            toast.success('已保存')
-            onOpenChange(false)
-          }
-          if (item.kind === 'todo' && !item.doneAt && progress !== (item.progress ?? 0)) {
-            setProgressMutation.mutate(
-              { id: item.id, progress },
-              {
-                onSuccess: finishSave,
-                onError: (error: unknown) => {
-                  toast.error('进度保存失败', isIpcError(error) ? error.message : undefined)
-                }
-              }
-            )
-            return
-          }
-          finishSave()
-        },
-        onError: (error: unknown) => {
-          toast.error('保存失败', isIpcError(error) ? error.message : undefined)
-        }
-      }
-    )
+      }, { onSuccess: () => onOpenChange(false) })
+      toast.success('已保存')
+    } catch (error) {
+      toast.error('保存失败', isIpcError(error) ? error.message : undefined)
+    }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={onOpenChange}>
       <DialogContent
         title="编辑事项"
         className="max-w-lg"
@@ -154,7 +117,7 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               取消
             </Button>
-            <Button onClick={handleSave} disabled={update.isPending || setProgressMutation.isPending}>
+            <Button onClick={handleSave} disabled={update.isPending}>
               保存
             </Button>
           </DialogFooter>
@@ -162,8 +125,9 @@ export function ItemEditDialog({ item, open, onOpenChange }: Props) {
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>内容</Label>
+            <Label htmlFor={contentId}>内容</Label>
             <Textarea
+              id={contentId}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               className="min-h-[96px] focus-visible:ring-0 focus-visible:border-ring"

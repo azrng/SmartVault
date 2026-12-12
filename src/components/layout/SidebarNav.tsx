@@ -34,6 +34,15 @@ const NAV = [
   { to: '/tags', label: '标签', icon: Tag, end: false }
 ]
 
+function navLinkClass({ isActive }: { isActive: boolean }) {
+  return cn(
+    'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+    isActive
+      ? 'border-primary bg-primary/10 text-primary dark:border-primary-400 dark:text-primary-300'
+      : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
+  )
+}
+
 export function SidebarNav() {
   const { data: categories = [] } = useCategories()
   const { data: appConfig } = useAppConfig()
@@ -84,7 +93,7 @@ export function SidebarNav() {
         </button>
       </div>
 
-      <nav className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+      <nav aria-label="工作区" className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
         <ul className="space-y-0.5">
           {navItems
             .filter((item) => !['/agent', '/stats', '/categories', '/tags'].includes(item.to))
@@ -95,14 +104,7 @@ export function SidebarNav() {
                   <NavLink
                     to={item.to}
                     end={item.end}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors',
-                        isActive
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
-                      )
-                    }
+                    className={navLinkClass}
                   >
                     <Icon className="h-4 w-4" />
                     {item.label}
@@ -123,14 +125,7 @@ export function SidebarNav() {
                 <NavLink
                   to={item.to}
                   end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
-                    )
-                  }
+                  className={navLinkClass}
                 >
                   <Icon className="h-4 w-4" />
                   {item.label}
@@ -151,14 +146,7 @@ export function SidebarNav() {
                 <NavLink
                   to={item.to}
                   end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
-                    )
-                  }
+                  className={navLinkClass}
                 >
                   <Icon className="h-4 w-4" />
                   {item.label}
@@ -178,14 +166,7 @@ export function SidebarNav() {
                 <li key={c.id}>
                   <NavLink
                     to={`/categories/${c.id}`}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-1.5 text-sm transition-colors',
-                        isActive
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
-                      )
-                    }
+                    className={(state) => cn(navLinkClass(state), 'py-1.5 font-normal')}
                   >
                     <span className="text-base leading-none">{c.icon}</span>
                     <span className="truncate">{c.name}</span>
@@ -210,14 +191,7 @@ export function SidebarNav() {
               <li key={item.to}>
                 <NavLink
                   to={item.to}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-2.5 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
-                    )
-                  }
+                  className={navLinkClass}
                 >
                   <Icon className="h-4 w-4" />
                   {item.label}

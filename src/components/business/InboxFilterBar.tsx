@@ -1,10 +1,17 @@
-import { Search, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Folder, RotateCcw, Search, Tag, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useTags, useCategories } from '@/lib/query/taxonomy'
-import { cn } from '@/lib/utils/cn'
+import { useItemTaxonomy } from './ItemTaxonomyProvider'
+import type { Category, Tag as ItemTag } from '@/types'
 
-export type InboxTab = 'all' | 'note' | 'todo' | 'done' | 'archived'
+const TABS = [
+  ['all', '全部'], ['note', '记录'], ['todo', '待办'], ['done', '已完成'], ['archived', '已归档']
+] as const
+
+export type InboxTab = typeof TABS[number][0]
 
 interface Props {
   tab: InboxTab
@@ -15,137 +22,107 @@ interface Props {
   onTagIdChange: (id: string) => void
   categoryId: string
   onCategoryIdChange: (id: string) => void
+  onClear: () => void
+  total?: number
 }
 
 export function InboxFilterBar({
-  tab,
-  onTabChange,
-  keyword,
-  onKeywordChange,
-  tagId,
-  onTagIdChange,
-  categoryId,
-  onCategoryIdChange
+  tab, onTabChange, keyword, onKeywordChange, tagId, onTagIdChange,
+  categoryId, onCategoryIdChange, onClear, total
 }: Props) {
-  const { data: tags = [] } = useTags()
-  const { data: categories = [] } = useCategories()
-  const hasExtra = tagId !== 'all' || categoryId !== 'all' || keyword.trim().length > 0
+  const { tags, categories } = useItemTaxonomy()
+  const hasFilters = tagId !== 'all' || categoryId !== 'all' || Boolean(keyword)
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-card/60 p-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <section aria-label="收件箱筛选" className="rounded-lg border border-border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-border px-3">
         <Tabs value={tab} onValueChange={(v) => onTabChange(v as InboxTab)}>
-          <TabsList>
-            <TabsTrigger value="all">全部</TabsTrigger>
-            <TabsTrigger value="note">记录</TabsTrigger>
-            <TabsTrigger value="todo">待办</TabsTrigger>
-            <TabsTrigger value="done">已完成</TabsTrigger>
-            <TabsTrigger value="archived">已归档</TabsTrigger>
+          <TabsList aria-label="事项状态" className="flex flex-wrap gap-1 rounded-none bg-transparent p-0">
+            {TABS.map(([value, label]) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="h-10 rounded-none border-b-2 border-transparent px-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+              >
+                {label}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </Tabs>
-        <div className="relative w-full lg:w-72">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <span aria-live="polite" className="text-xs tabular-nums text-muted-foreground">
+          {total !== undefined && `共 ${total} 项`}
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 p-3">
+        <div className="relative min-w-40 flex-1">
+          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            aria-label="搜索事项内容"
             value={keyword}
             onChange={(e) => onKeywordChange(e.target.value)}
-            placeholder="搜索内容…"
-            className="pl-8 pr-8"
+            placeholder="搜索事项内容…"
+            className="pl-9 pr-9"
           />
-          {keyword ? (
-            <button
-              type="button"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+          {keyword && (
+            <Button
+              type="button" variant="ghost" size="icon-sm"
+              aria-label="清除搜索" title="清除搜索"
+              className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground"
               onClick={() => onKeywordChange('')}
-              title="清除搜索"
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          ) : null}
+              <X className="h-4 w-4" />
+            </Button>
+          )}
         </div>
+
+        <TaxonomyFilter label="标签" options={tags} value={tagId} onChange={onTagIdChange} icon={<Tag className="h-4 w-4" />} />
+        <TaxonomyFilter label="分类" options={categories} value={categoryId} onChange={onCategoryIdChange} icon={<Folder className="h-4 w-4" />} />
+        <Button
+          type="button" variant="ghost" size="icon" disabled={!hasFilters}
+          onClick={onClear} aria-label="清除筛选" title="清除筛选"
+          className="text-muted-foreground"
+        >
+          <RotateCcw className="h-4 w-4" />
+        </Button>
       </div>
-
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            标签
-          </span>
-          <FilterChip active={tagId === 'all'} onClick={() => onTagIdChange('all')}>
-            全部
-          </FilterChip>
-          {tags.map((t) => (
-            <FilterChip key={t.id} active={tagId === t.id} onClick={() => onTagIdChange(t.id)}>
-              <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: t.color }} />
-              {t.name}
-            </FilterChip>
-          ))}
-          {tags.length === 0 ? (
-            <span className="text-xs text-muted-foreground">暂无标签</span>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            分类
-          </span>
-          <FilterChip active={categoryId === 'all'} onClick={() => onCategoryIdChange('all')}>
-            全部
-          </FilterChip>
-          {categories.map((c) => (
-            <FilterChip
-              key={c.id}
-              active={categoryId === c.id}
-              onClick={() => onCategoryIdChange(c.id)}
-            >
-              <span className="mr-1">{c.icon}</span>
-              {c.name}
-            </FilterChip>
-          ))}
-          {categories.length === 0 ? (
-            <span className="text-xs text-muted-foreground">暂无分类</span>
-          ) : null}
-        </div>
-      </div>
-
-      {hasExtra ? (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-            onClick={() => {
-              onKeywordChange('')
-              onTagIdChange('all')
-              onCategoryIdChange('all')
-            }}
-          >
-            清除筛选
-          </button>
-        </div>
-      ) : null}
-    </div>
+    </section>
   )
 }
 
-function FilterChip({
-  active,
-  onClick,
-  children
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
+function TaxonomyFilter({ label, options, value, onChange, icon }: {
+  label: string
+  options: ReadonlyMap<string, ItemTag | Category>
+  value: string
+  onChange: (value: string) => void
+  icon: ReactNode
 }) {
+  // Radix 会在关闭时挂载选项以支持键盘检索，首次聚焦时再准备长列表。
+  const [used, setUsed] = useState(false)
+  const allLabel = `全部${label}`
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-        active
-          ? 'border-primary/40 bg-primary/10 text-foreground'
-          : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
+    <Select value={value} onValueChange={onChange} onOpenChange={(open) => { if (open) setUsed(true) }}>
+      <SelectTrigger
+        aria-label={`按${label}筛选`}
+        onFocus={() => setUsed(true)}
+        className="w-36 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left [&>svg]:shrink-0 [&>svg]:text-muted-foreground"
+      >
+        {icon}
+        <SelectValue>{value === 'all' ? allLabel : options.get(value)?.name ?? `选择${label}`}</SelectValue>
+      </SelectTrigger>
+      {used && (
+        <SelectContent className="max-w-xs">
+          <SelectItem value="all">{allLabel}</SelectItem>
+          {Array.from(options.values(), (option) => (
+            <SelectItem key={option.id} value={option.id} textValue={option.name}>
+              {'icon' in option
+                ? <span className="mr-1.5" aria-hidden>{option.icon}</span>
+                : <span className="mr-2 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: option.color }} />}
+              {option.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
       )}
-    >
-      {children}
-    </button>
+    </Select>
   )
 }

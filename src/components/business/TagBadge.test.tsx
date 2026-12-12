@@ -10,8 +10,10 @@ describe('TagBadge', () => {
 
   it('点击触发回调', () => {
     const onClick = vi.fn()
-    render(<TagBadge tag={{ id: 't1', name: '运维', color: '#16a34a', sortOrder: 0 }} onClick={onClick} />)
-    fireEvent.click(screen.getByText('运维'))
+    render(<TagBadge tag={{ id: 't1', name: '运维', color: '#16a34a', sortOrder: 0 }} active onClick={onClick} />)
+    const button = screen.getByRole('button', { name: '运维', pressed: true })
+    expect(button).toHaveAttribute('type', 'button')
+    fireEvent.click(button)
     expect(onClick).toHaveBeenCalledOnce()
   })
 })
